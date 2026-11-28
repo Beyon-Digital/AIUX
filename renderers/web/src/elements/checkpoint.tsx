@@ -36,8 +36,15 @@ export function CheckpointIcon(props: ComponentProps<typeof MarkerIcon>) {
   );
 }
 
-export function CheckpointLabel(props: ComponentProps<typeof MarkerContent>) {
-  return <MarkerContent data-slot="checkpoint-label" {...props} />;
+/** Truncates instead of pushing the restore button off narrow screens. */
+export function CheckpointLabel({ className, ...props }: ComponentProps<typeof MarkerContent>) {
+  return (
+    <MarkerContent
+      data-slot="checkpoint-label"
+      className={cn("truncate group-data-[variant=separator]/marker:flex-initial", className)}
+      {...props}
+    />
+  );
 }
 
 /** Outline "Restore" button with a tooltip explaining what it does. */

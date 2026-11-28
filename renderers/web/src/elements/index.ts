@@ -21,3 +21,4 @@ export * from "./suggestion.jsx";
 export * from "./task.jsx";
 export * from "./terminal.jsx";
 export * from "./test-results.jsx";
+export * from "./chat.jsx";
