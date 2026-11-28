@@ -16,7 +16,7 @@ Actions: `design/actions.json`. Colours, spacing, type, motion: generated tokens
 
 ## Primitives
 
-**Trace** (most elements use it). Column, gap 8. `TraceLine(status, icon, title, description)`: text sm, muted foreground, icon 16, gap 8, title truncates to one line, description 70% muted with tabular digits and never truncates.
+**Trace** (most elements use it). Column, gap 8. `TraceLine(status, icon, title, description)`: text sm, muted foreground, icon 16, gap 8, title truncates to one line, description muted (full strength, for contrast) with tabular digits and never truncates.
 Status: none = done; `running` = title shimmers; `error` = destructive colour; `pending` = 60% opacity.
 `TraceCollapsible`: default closed; trigger is the line plus a 16 chevron that rotates 90 degrees when open; reads as a button with expanded state. Content: top gap 8, bottom 4, left inset 7, 1 px left border, padding-left 16, muted text. `keepMounted` keeps nested open state.
 
