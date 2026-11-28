@@ -152,6 +152,17 @@ pub struct AiuxError {
     pub extra: BTreeMap<String, Value>,
 }
 
+/// Upload/processing state of an attachment.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum AttachmentState {
+    Idle,
+    Uploading,
+    Processing,
+    Error,
+    Done,
+}
+
 /// A file/media reference carried by parts or messages.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -171,6 +182,15 @@ pub struct Attachment {
     /// Size in bytes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size_bytes: Option<u64>,
+    /// Upload/processing state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<AttachmentState>,
+    /// Upload progress, `0.0..=1.0` (enforced by the reducer on parts).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub progress: Option<f64>,
+    /// Why the upload or processing failed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_text: Option<String>,
     /// Unknown optional fields preserved for forward compatibility.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -213,6 +233,39 @@ pub struct Progress {
     /// Progress label.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// Token and cost accounting for a run.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    /// Prompt tokens.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_tokens: Option<u64>,
+    /// Completion tokens.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_tokens: Option<u64>,
+    /// Reasoning tokens.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reasoning_tokens: Option<u64>,
+    /// Prompt tokens served from cache.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cached_tokens: Option<u64>,
+    /// Total tokens.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total_tokens: Option<u64>,
+    /// Context window size.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<u64>,
+    /// Cost in US dollars.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_usd: Option<f64>,
+    /// Model that produced the usage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
     /// Unknown optional fields preserved for forward compatibility.
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
@@ -398,6 +451,9 @@ pub struct Run {
     /// Error on failure.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<AiuxError>,
+    /// Token and cost accounting.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub usage: Option<Usage>,
     /// Start timestamp (ISO-8601, host-supplied).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub started_at: Option<String>,
@@ -594,8 +650,340 @@ pub struct ErrorPart {
     pub extra: BTreeMap<String, Value>,
 }
 
-/// A typed part within a message (all 13 protocol part kinds; plan §3).
-/// Serialized internally tagged: `{"type": "text", "text": "..."}`.
+/// Progress of a step, plan, task or subagent.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum StepStatus {
+    Pending,
+    Running,
+    Complete,
+    Error,
+}
+
+/// Streaming state of a `reasoning` part.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum ReasoningState {
+    Streaming,
+    Done,
+}
+
+/// `reasoning` part — model reasoning text.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReasoningPart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Reasoning text; `text.delta` events append here.
+    pub text: String,
+    /// Streaming state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<ReasoningState>,
+    /// Time spent reasoning, in milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// Presentation of a `steps` part.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum StepsVariant {
+    ChainOfThought,
+    Plan,
+    Task,
+    Queue,
+    Subagent,
+}
+
+/// One entry of a `steps` part; may nest further steps.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StepItem {
+    /// Stable identifier.
+    pub id: String,
+    /// Step title.
+    pub title: String,
+    /// Step status.
+    pub status: StepStatus,
+    /// Longer description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Icon hint (`none`, `search`, `file`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// Files the step touched.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+    /// Result labels, e.g. host names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub results: Vec<String>,
+    /// Nested steps.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<StepItem>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// `steps` part — chain of thought, plan, task, queue or subagent.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StepsPart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Presentation variant.
+    pub variant: StepsVariant,
+    /// Title (a subagent's name).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Longer description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// Overall status.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub status: Option<StepStatus>,
+    /// Ordered steps.
+    pub items: Vec<StepItem>,
+    /// Model running a subagent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// Elapsed time in milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// Subagent task description.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
+    /// Tools available to a subagent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<String>,
+    /// Subagent output text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// `checkpoint` part — a labelled restore point.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckpointPart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Checkpoint label.
+    pub label: String,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// One suggested follow-up.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestionItem {
+    /// Stable identifier.
+    pub id: String,
+    /// Display label.
+    pub label: String,
+    /// Prompt to send; the renderer falls back to `label`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// `suggestions` part — suggested follow-ups.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestionsPart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Ordered suggestions.
+    pub items: Vec<SuggestionItem>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// Kind of a file tree entry.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum FileTreeEntryKind {
+    File,
+    Folder,
+}
+
+/// One path in a `fileTree` part.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FileTreeEntry {
+    /// Slash-separated path.
+    pub path: String,
+    /// File or folder.
+    pub kind: FileTreeEntryKind,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// `fileTree` part.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FileTreePart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Entries in display order.
+    pub entries: Vec<FileTreeEntry>,
+    /// Selected path.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selected_path: Option<String>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// One frame of a `stackTrace` part.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StackFrame {
+    /// Function name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub function_name: Option<String>,
+    /// Source file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// Line number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
+    /// Column number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub column: Option<u32>,
+    /// Framework or dependency frame.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub internal: Option<bool>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// `stackTrace` part.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StackTracePart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Error class name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_type: Option<String>,
+    /// Error message.
+    pub message: String,
+    /// Frames, innermost first as the producer reports them.
+    pub frames: Vec<StackFrame>,
+    /// Unparsed trace text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub raw: Option<String>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// Lifecycle status of a `terminal` part.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TerminalStatus {
+    Running,
+    Done,
+    Error,
+}
+
+/// `terminal` part — command output.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TerminalPart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Command line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// Output, possibly with ANSI SGR codes; `text.delta` events append here.
+    pub output: String,
+    /// Command status.
+    pub status: TerminalStatus,
+    /// Process exit code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exit_code: Option<i32>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// Outcome of one test case.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum TestStatus {
+    Passed,
+    Failed,
+    Skipped,
+    Running,
+}
+
+/// One test case.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TestCase {
+    /// Test name.
+    pub name: String,
+    /// Outcome.
+    pub status: TestStatus,
+    /// Run time in milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// Failure message.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_message: Option<String>,
+    /// Failure stack.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error_stack: Option<String>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// A named group of test cases.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TestSuite {
+    /// Suite name.
+    pub name: String,
+    /// Test cases.
+    pub tests: Vec<TestCase>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// `testResults` part.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TestResultsPart {
+    /// Stable part identifier within its message.
+    pub id: String,
+    /// Suites in run order.
+    pub suites: Vec<TestSuite>,
+    /// Total run time in milliseconds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// Unknown optional fields preserved for forward compatibility.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
+}
+
+/// A typed part within a message (all 21 protocol part kinds; plan §3,
+/// ADR 0008). Serialized internally tagged: `{"type": "text", "text": "..."}`.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Part {
@@ -638,6 +1026,30 @@ pub enum Part {
     /// Error content.
     #[serde(rename = "error")]
     Error(ErrorPart),
+    /// Model reasoning (supports `text.delta` append).
+    #[serde(rename = "reasoning")]
+    Reasoning(ReasoningPart),
+    /// Chain of thought, plan, task, queue or subagent.
+    #[serde(rename = "steps")]
+    Steps(StepsPart),
+    /// Labelled restore point.
+    #[serde(rename = "checkpoint")]
+    Checkpoint(CheckpointPart),
+    /// Suggested follow-ups.
+    #[serde(rename = "suggestions")]
+    Suggestions(SuggestionsPart),
+    /// File tree.
+    #[serde(rename = "fileTree")]
+    FileTree(FileTreePart),
+    /// Stack trace.
+    #[serde(rename = "stackTrace")]
+    StackTrace(StackTracePart),
+    /// Command output (supports `text.delta` append).
+    #[serde(rename = "terminal")]
+    Terminal(TerminalPart),
+    /// Test run results.
+    #[serde(rename = "testResults")]
+    TestResults(TestResultsPart),
 }
 
 impl Part {
@@ -657,6 +1069,14 @@ impl Part {
             Self::Progress(p) => &p.id,
             Self::Surface(p) => &p.id,
             Self::Error(p) => &p.id,
+            Self::Reasoning(p) => &p.id,
+            Self::Steps(p) => &p.id,
+            Self::Checkpoint(p) => &p.id,
+            Self::Suggestions(p) => &p.id,
+            Self::FileTree(p) => &p.id,
+            Self::StackTrace(p) => &p.id,
+            Self::Terminal(p) => &p.id,
+            Self::TestResults(p) => &p.id,
         }
     }
 
@@ -676,6 +1096,14 @@ impl Part {
             Self::Progress(_) => "progress",
             Self::Surface(_) => "surface",
             Self::Error(_) => "error",
+            Self::Reasoning(_) => "reasoning",
+            Self::Steps(_) => "steps",
+            Self::Checkpoint(_) => "checkpoint",
+            Self::Suggestions(_) => "suggestions",
+            Self::FileTree(_) => "fileTree",
+            Self::StackTrace(_) => "stackTrace",
+            Self::Terminal(_) => "terminal",
+            Self::TestResults(_) => "testResults",
         }
     }
 }

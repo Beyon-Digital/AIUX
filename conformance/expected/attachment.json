@@ -1,7 +1,7 @@
 {
   "bufferedEvents": [],
   "nextExpectedSequence": 4,
-  "protocolVersion": "0.1",
+  "protocolVersion": "0.2",
   "seenEventIds": [
     "attachment-0",
     "attachment-1",

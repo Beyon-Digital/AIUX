@@ -1,0 +1,78 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 7,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "file-tree-stack-trace-0",
+    "file-tree-stack-trace-1",
+    "file-tree-stack-trace-2",
+    "file-tree-stack-trace-3",
+    "file-tree-stack-trace-4",
+    "file-tree-stack-trace-5",
+    "file-tree-stack-trace-6"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "messages": [
+      {
+        "id": "m1",
+        "parts": [
+          {
+            "entries": [
+              {
+                "kind": "folder",
+                "path": "src"
+              },
+              {
+                "kind": "file",
+                "path": "src/main.ts"
+              },
+              {
+                "kind": "file",
+                "path": "package.json"
+              }
+            ],
+            "id": "p1",
+            "selectedPath": "src/main.ts",
+            "type": "fileTree"
+          },
+          {
+            "errorType": "TypeError",
+            "frames": [
+              {
+                "column": 5,
+                "file": "src/main.ts",
+                "functionName": "main",
+                "line": 12
+              },
+              {
+                "file": "node:internal/run",
+                "functionName": "run",
+                "internal": true,
+                "line": 90
+              }
+            ],
+            "id": "p2",
+            "message": "Cannot read properties of undefined",
+            "raw": "TypeError: Cannot read properties of undefined",
+            "type": "stackTrace"
+          }
+        ],
+        "role": "assistant",
+        "status": "complete"
+      }
+    ],
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed"
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "File tree and stack trace"
+    }
+  }
+}

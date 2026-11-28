@@ -1,0 +1,56 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 10,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "terminal-stream-0",
+    "terminal-stream-1",
+    "terminal-stream-2",
+    "terminal-stream-3",
+    "terminal-stream-4",
+    "terminal-stream-5",
+    "terminal-stream-6",
+    "terminal-stream-7",
+    "terminal-stream-8",
+    "terminal-stream-9"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "messages": [
+      {
+        "id": "m1",
+        "parts": [
+          {
+            "command": "cargo test",
+            "exitCode": 0,
+            "id": "p1",
+            "output": "running 2 tests\n\u001b[32mok\u001b[0m\n",
+            "status": "done",
+            "type": "terminal"
+          },
+          {
+            "exitCode": -1,
+            "id": "p2",
+            "output": "killed",
+            "status": "error",
+            "type": "terminal"
+          }
+        ],
+        "role": "assistant",
+        "status": "complete"
+      }
+    ],
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed"
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "Terminal stream"
+    }
+  }
+}

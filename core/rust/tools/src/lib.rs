@@ -30,14 +30,24 @@ pub fn started(tools: &mut dyn ToolStore, tool: Tool) -> Result<(), ProtocolErro
     Ok(())
 }
 
-/// `tool.progress`: update progress on a running tool.
+/// `tool.progress`: update progress and/or input on a running tool. Absent
+/// values leave the current ones untouched; an empty update is invalid.
 pub fn progress(
     tools: &mut dyn ToolStore,
     tool_id: &str,
-    progress: Progress,
+    progress: Option<Progress>,
+    input: Option<Value>,
 ) -> Result<(), ProtocolError> {
     let tool = running(tools, tool_id, "tool.progress")?;
-    tool.progress = Some(progress);
+    if progress.is_none() && input.is_none() {
+        return Err(invalid("tool.progress: needs \"progress\" or \"input\""));
+    }
+    if progress.is_some() {
+        tool.progress = progress;
+    }
+    if input.is_some() {
+        tool.input = input;
+    }
     Ok(())
 }
 
@@ -137,16 +147,16 @@ mod tests {
     fn happy_path() {
         let mut store = Map(BTreeMap::new());
         started(&mut store, tool("t1")).unwrap();
-        progress(&mut store, "t1", Progress::default()).unwrap();
+        progress(&mut store, "t1", Some(Progress::default()), None).unwrap();
         completed(&mut store, "t1", None, None).unwrap();
         assert!(matches!(store.0["t1"].status, ToolStatus::Completed));
-        assert!(progress(&mut store, "t1", Progress::default()).is_err());
+        assert!(progress(&mut store, "t1", Some(Progress::default()), None).is_err());
     }
 
     #[test]
     fn rejects_unknown_and_duplicates() {
         let mut store = Map(BTreeMap::new());
-        assert!(progress(&mut store, "ghost", Progress::default()).is_err());
+        assert!(progress(&mut store, "ghost", Some(Progress::default()), None).is_err());
         started(&mut store, tool("t1")).unwrap();
         assert!(started(&mut store, tool("t1")).is_err());
     }

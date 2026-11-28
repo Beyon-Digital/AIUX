@@ -1,7 +1,7 @@
 {
   "bufferedEvents": [],
   "nextExpectedSequence": 7,
-  "protocolVersion": "0.1",
+  "protocolVersion": "0.2",
   "seenEventIds": [
     "tool-success-0",
     "tool-success-1",

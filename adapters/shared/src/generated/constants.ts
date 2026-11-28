@@ -4,7 +4,7 @@
 /* eslint-disable */
 
 /** Protocol version carried by envelopes and payloads (protocol/versions/v1.json). */
-export const PROTOCOL_VERSION = "0.1" as const;
+export const PROTOCOL_VERSION = "0.2" as const;
 
 /** The 20 lifecycle event type names of Protocol v1 (plan §3). */
 export const EVENT_TYPES = [

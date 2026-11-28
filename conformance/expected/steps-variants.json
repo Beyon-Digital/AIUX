@@ -1,0 +1,152 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 11,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "steps-variants-0",
+    "steps-variants-1",
+    "steps-variants-10",
+    "steps-variants-2",
+    "steps-variants-3",
+    "steps-variants-4",
+    "steps-variants-5",
+    "steps-variants-6",
+    "steps-variants-7",
+    "steps-variants-8",
+    "steps-variants-9"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "messages": [
+      {
+        "id": "m1",
+        "parts": [
+          {
+            "id": "p-cot",
+            "items": [
+              {
+                "id": "c1",
+                "results": [
+                  "docs.rs",
+                  "crates.io"
+                ],
+                "status": "complete",
+                "title": "Search the docs"
+              }
+            ],
+            "status": "complete",
+            "type": "steps",
+            "variant": "chainOfThought"
+          },
+          {
+            "description": "Three stages",
+            "id": "p-plan",
+            "items": [
+              {
+                "detail": "All targets",
+                "id": "s1",
+                "status": "complete",
+                "title": "Build"
+              },
+              {
+                "id": "s2",
+                "status": "complete",
+                "title": "Publish"
+              }
+            ],
+            "status": "complete",
+            "title": "Ship the release",
+            "type": "steps",
+            "variant": "plan"
+          },
+          {
+            "id": "p-task",
+            "items": [
+              {
+                "files": [
+                  "src/lib.rs",
+                  "src/parse.rs"
+                ],
+                "icon": "search",
+                "id": "t1",
+                "status": "complete",
+                "title": "Find call sites"
+              },
+              {
+                "icon": "file",
+                "id": "t2",
+                "status": "error",
+                "title": "Edit file"
+              }
+            ],
+            "status": "error",
+            "title": "Refactor parser",
+            "type": "steps",
+            "variant": "task"
+          },
+          {
+            "id": "p-queue",
+            "items": [
+              {
+                "detail": "Reducer first",
+                "id": "q1",
+                "status": "complete",
+                "title": "Write tests"
+              },
+              {
+                "id": "q2",
+                "status": "pending",
+                "title": "Update docs"
+              }
+            ],
+            "type": "steps",
+            "variant": "queue"
+          },
+          {
+            "durationMs": 5100,
+            "id": "p-sub",
+            "items": [
+              {
+                "id": "a1",
+                "items": [
+                  {
+                    "id": "a1a",
+                    "status": "complete",
+                    "title": "Fetch result"
+                  }
+                ],
+                "status": "complete",
+                "title": "Search"
+              }
+            ],
+            "model": "example-small",
+            "output": "Two candidates found.",
+            "status": "complete",
+            "task": "Find prior art",
+            "title": "Researcher",
+            "tools": [
+              "search",
+              "fetch"
+            ],
+            "type": "steps",
+            "variant": "subagent"
+          }
+        ],
+        "role": "assistant",
+        "status": "complete"
+      }
+    ],
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed"
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "Steps variants"
+    }
+  }
+}

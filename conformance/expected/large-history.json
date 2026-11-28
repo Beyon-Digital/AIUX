@@ -1,7 +1,7 @@
 {
   "bufferedEvents": [],
   "nextExpectedSequence": 203,
-  "protocolVersion": "0.1",
+  "protocolVersion": "0.2",
   "seenEventIds": [
     "large-history-0",
     "large-history-1",

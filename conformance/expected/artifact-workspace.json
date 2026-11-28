@@ -1,7 +1,7 @@
 {
   "bufferedEvents": [],
   "nextExpectedSequence": 10,
-  "protocolVersion": "0.1",
+  "protocolVersion": "0.2",
   "seenEventIds": [
     "artifact-workspace-0",
     "artifact-workspace-1",

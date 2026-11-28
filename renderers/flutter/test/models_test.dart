@@ -34,7 +34,7 @@ void main() {
       for (final file in files) {
         final envelope =
             AiuxPersistedEnvelope.fromJson(jsonDecode(file.readAsStringSync()));
-        expect(envelope.protocolVersion, '0.1', reason: file.path);
+        expect(envelope.protocolVersion, '0.2', reason: file.path);
         expect(envelope.nextExpectedSequence, greaterThanOrEqualTo(0),
             reason: file.path);
       }

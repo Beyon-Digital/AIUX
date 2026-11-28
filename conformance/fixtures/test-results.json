@@ -1,0 +1,123 @@
+{
+  "events": [
+    {
+      "eventId": "test-results-0",
+      "payload": {
+        "protocolVersion": "0.2",
+        "session": {
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "s1",
+          "title": "Test results"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 0,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "type": "session.created"
+    },
+    {
+      "eventId": "test-results-1",
+      "payload": {
+        "protocolVersion": "0.2",
+        "run": {
+          "id": "r1",
+          "startedAt": "2026-01-01T00:00:01Z",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 1,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:01Z",
+      "type": "run.started"
+    },
+    {
+      "eventId": "test-results-2",
+      "payload": {
+        "message": {
+          "id": "m1",
+          "role": "assistant",
+          "status": "streaming"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 2,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:02Z",
+      "type": "message.created"
+    },
+    {
+      "eventId": "test-results-3",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "durationMs": 310,
+          "id": "p1",
+          "suites": [
+            {
+              "name": "reducer",
+              "tests": [
+                {
+                  "durationMs": 4,
+                  "name": "appends deltas",
+                  "status": "passed"
+                },
+                {
+                  "durationMs": 9,
+                  "errorMessage": "expected error",
+                  "errorStack": "at reducer.rs:42",
+                  "name": "rejects gaps",
+                  "status": "failed"
+                },
+                {
+                  "name": "restores",
+                  "status": "skipped"
+                },
+                {
+                  "name": "streams",
+                  "status": "running"
+                }
+              ]
+            }
+          ],
+          "type": "testResults"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 3,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:03Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "test-results-4",
+      "payload": {
+        "messageId": "m1",
+        "protocolVersion": "0.2",
+        "status": "complete"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 4,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:04Z",
+      "type": "message.updated"
+    },
+    {
+      "eventId": "test-results-5",
+      "payload": {
+        "protocolVersion": "0.2",
+        "runId": "r1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 5,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:05Z",
+      "type": "run.completed"
+    }
+  ],
+  "name": "test-results",
+  "protocolVersion": "0.2"
+}

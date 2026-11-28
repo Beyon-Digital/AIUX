@@ -38,13 +38,17 @@ export interface ToolProgressEvent {
   [k: string]: unknown | undefined;
 }
 /**
- * `tool.progress`.
+ * `tool.progress` — at least one of `progress` and `input` must be present.
  */
 export interface ToolProgress {
   /**
-   * Latest progress.
+   * Replacement invocation input (e.g. as arguments stream in).
    */
-  progress: Progress;
+  input?: unknown;
+  /**
+   * Latest progress; absent leaves the tool's progress untouched.
+   */
+  progress?: Progress | null;
   /**
    * Protocol version carried by the payload.
    */

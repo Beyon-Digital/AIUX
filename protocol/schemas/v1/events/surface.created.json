@@ -205,7 +205,7 @@
       "description": "`surface.created`.",
       "properties": {
         "protocolVersion": {
-          "default": "0.1",
+          "default": "0.2",
           "description": "Protocol version carried by the payload.",
           "type": "string"
         },
@@ -3285,7 +3285,7 @@
       "description": "Type-specific payload."
     },
     "protocolVersion": {
-      "default": "0.1",
+      "default": "0.2",
       "description": "Protocol version of this event.",
       "type": "string"
     },

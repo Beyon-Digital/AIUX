@@ -27,8 +27,8 @@ producer ──▶ transport/batcher ──▶ dispatch()/dispatchBatch()
    (`eventId`, `sessionId`, `sequence`, `timestamp`, `type`, `payload`)
    → `invalidEvent`. Nothing is applied.
 2. **Version gate** — `protocolVersion` must be supported by this build
-   (`0.1`); otherwise `unsupported`. Missing field is treated as the
-   envelope's default (`0.1`) per schema.
+   (`0.1` or `0.2`); otherwise `unsupported`. A missing field takes the
+   schema default (`0.2`).
 3. **Session gate** — events for a different `sessionId` → `invalidEvent`.
 4. **Dedup** — `eventId` already in `seen_event_ids` → counted in
    `duplicatesIgnored`, state untouched. This makes transport retries and
@@ -56,7 +56,8 @@ Expo `createAIUXTransport` coalesce into it automatically).
   → `message.updated` (status `complete`/`error`/`cancelled`). A `text.delta`
   for a missing/terminal part → `invalidEvent`.
 - **Tool call**: `tool.started` → `tool.progress`* → `tool.completed` |
-  `tool.failed`. Post-terminal events for the same `toolCallId` →
+  `tool.failed`. A `tool.progress` carrying `input` replaces the tool's input
+  (use it while arguments stream in). Post-terminal events for the same `toolCallId` →
   `invalidEvent` (replays of the *same* event id are still ignored).
 - **Approval**: `approval.requested` → `approval.resolved` (one terminal
   resolution: `approved`/`rejected`/`expired`/`executed`). A second
@@ -68,6 +69,7 @@ Expo `createAIUXTransport` coalesce into it automatically).
   must increase; the replacement tree re-validates).
 - **Run**: `run.started` → `run.completed` | `run.failed` | `run.cancelled`.
   `activeRunId` in the snapshot tracks the latest open run.
+  `run.completed.usage` is stored on the run.
 
 ## Persistence across the lifecycle
 

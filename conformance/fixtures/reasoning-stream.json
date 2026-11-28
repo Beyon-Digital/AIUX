@@ -1,0 +1,162 @@
+{
+  "events": [
+    {
+      "eventId": "reasoning-stream-0",
+      "payload": {
+        "protocolVersion": "0.2",
+        "session": {
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "s1",
+          "title": "Reasoning stream"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 0,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "type": "session.created"
+    },
+    {
+      "eventId": "reasoning-stream-1",
+      "payload": {
+        "protocolVersion": "0.2",
+        "run": {
+          "id": "r1",
+          "startedAt": "2026-01-01T00:00:01Z",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 1,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:01Z",
+      "type": "run.started"
+    },
+    {
+      "eventId": "reasoning-stream-2",
+      "payload": {
+        "message": {
+          "id": "m1",
+          "role": "assistant",
+          "status": "streaming"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 2,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:02Z",
+      "type": "message.created"
+    },
+    {
+      "eventId": "reasoning-stream-3",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "id": "p1",
+          "state": "streaming",
+          "text": "",
+          "type": "reasoning"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 3,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:03Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "reasoning-stream-4",
+      "payload": {
+        "delta": "Compare both ",
+        "messageId": "m1",
+        "partId": "p1",
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 4,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:04Z",
+      "type": "text.delta"
+    },
+    {
+      "eventId": "reasoning-stream-5",
+      "payload": {
+        "delta": "options.",
+        "messageId": "m1",
+        "partId": "p1",
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 5,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:05Z",
+      "type": "text.delta"
+    },
+    {
+      "eventId": "reasoning-stream-6",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "durationMs": 2400,
+          "id": "p1",
+          "state": "done",
+          "text": "Compare both options.",
+          "type": "reasoning"
+        },
+        "partId": "p1",
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 6,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:06Z",
+      "type": "part.updated"
+    },
+    {
+      "eventId": "reasoning-stream-7",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "id": "p2",
+          "text": "Use the first.",
+          "type": "text"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 7,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:07Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "reasoning-stream-8",
+      "payload": {
+        "messageId": "m1",
+        "protocolVersion": "0.2",
+        "status": "complete"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 8,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:08Z",
+      "type": "message.updated"
+    },
+    {
+      "eventId": "reasoning-stream-9",
+      "payload": {
+        "protocolVersion": "0.2",
+        "runId": "r1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 9,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:09Z",
+      "type": "run.completed"
+    }
+  ],
+  "name": "reasoning-stream",
+  "protocolVersion": "0.2"
+}

@@ -129,6 +129,17 @@
             }
           ],
           "description": "Lifecycle status."
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Usage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Token and cost accounting."
         }
       },
       "required": [
@@ -148,7 +159,7 @@
           "type": "array"
         },
         "protocolVersion": {
-          "default": "0.1",
+          "default": "0.2",
           "description": "Protocol version carried by the payload.",
           "type": "string"
         },
@@ -175,6 +186,82 @@
         "cancelled"
       ],
       "type": "string"
+    },
+    "Usage": {
+      "additionalProperties": true,
+      "description": "Token and cost accounting for a run.",
+      "properties": {
+        "cachedTokens": {
+          "description": "Prompt tokens served from cache.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "costUsd": {
+          "description": "Cost in US dollars.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "inputTokens": {
+          "description": "Prompt tokens.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "maxTokens": {
+          "description": "Context window size.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "modelId": {
+          "description": "Model that produced the usage.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outputTokens": {
+          "description": "Completion tokens.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reasoningTokens": {
+          "description": "Reasoning tokens.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "totalTokens": {
+          "description": "Total tokens.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     }
   },
   "description": "The canonical event envelope. `P` defaults to a raw JSON payload for dispatch-time parsing; typed instantiations (`AiuxEvent<SessionCreated>`) are used for schema generation and typed producers.",
@@ -192,7 +279,7 @@
       "description": "Type-specific payload."
     },
     "protocolVersion": {
-      "default": "0.1",
+      "default": "0.2",
       "description": "Protocol version of this event.",
       "type": "string"
     },

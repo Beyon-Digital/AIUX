@@ -27,6 +27,25 @@
 #   surface-created         Surface Schema v1 tree accepted
 #   surface-updated         created -> updated (revision bumps)
 #
+# Surface Schema v1 fixtures (ADR 0007):
+#   surface-form            form controls + validation states
+#   surface-table           table cells, keyValue tone, badge icon
+#   surface-list            list items + menu
+#   surface-custom          custom node contract
+#   artifact-workspace      artifact preview + workspace contract
+#
+# Protocol 0.2 fixtures (ADR 0008; the fixtures above stay on 0.1 as the
+# backward-compatibility gate):
+#   reasoning-stream        reasoning part, text.delta, state done
+#   steps-variants          all five steps variants, nesting, status update
+#   checkpoint-suggestions  checkpoint + suggestions parts
+#   file-tree-stack-trace   fileTree + stackTrace parts
+#   terminal-stream         terminal output deltas, exit codes
+#   test-results            testResults part, all four outcomes
+#   tool-input-progress     tool.progress with input and/or progress
+#   run-usage               run.completed usage stored on the run
+#   attachment-upload       attachment state, progress, errorText
+#
 # Deferred to Phase 3+ (renderer-facing fixtures — render adapters do not
 # exist yet, so these are listed but not authored):
 #   dark-mode               surface/message rendering under dark theme

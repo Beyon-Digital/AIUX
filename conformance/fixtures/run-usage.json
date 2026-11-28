@@ -1,0 +1,60 @@
+{
+  "events": [
+    {
+      "eventId": "run-usage-0",
+      "payload": {
+        "protocolVersion": "0.2",
+        "session": {
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "s1",
+          "title": "Run usage"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 0,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "type": "session.created"
+    },
+    {
+      "eventId": "run-usage-1",
+      "payload": {
+        "protocolVersion": "0.2",
+        "run": {
+          "id": "r1",
+          "startedAt": "2026-01-01T00:00:01Z",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 1,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:01Z",
+      "type": "run.started"
+    },
+    {
+      "eventId": "run-usage-2",
+      "payload": {
+        "protocolVersion": "0.2",
+        "runId": "r1",
+        "usage": {
+          "cachedTokens": 800,
+          "costUsd": 0.0125,
+          "inputTokens": 1200,
+          "maxTokens": 200000,
+          "modelId": "example-large",
+          "outputTokens": 340,
+          "reasoningTokens": 90,
+          "totalTokens": 1540
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 2,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:02Z",
+      "type": "run.completed"
+    }
+  ],
+  "name": "run-usage",
+  "protocolVersion": "0.2"
+}

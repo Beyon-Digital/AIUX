@@ -14,6 +14,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 pub use store::{HasId, OrderedMap};
 
+/// Maximum `steps` item nesting. Unbounded nesting could apply from an event
+/// yet exceed the JSON recursion limit when persisted state is restored.
+pub const MAX_STEP_DEPTH: usize = 32;
+
 /// The complete reduced session state. Pure function of the applied event
 /// sequence — this is what `serialize()` persists and `snapshot()` projects.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -114,6 +118,9 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
             let run = running_run(state, &p.run_id, "run.completed")?;
             run.status = RunStatus::Completed;
             run.result = p.result;
+            if p.usage.is_some() {
+                run.usage = p.usage;
+            }
             if state.active_run_id.as_deref() == Some(p.run_id.as_str()) {
                 state.active_run_id = None;
             }
@@ -167,6 +174,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
                         part.id()
                     )));
                 }
+                validate_part(part, "message.created")?;
             }
             state.messages.insert(p.message);
         }
@@ -205,6 +213,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
                     p.message_id
                 )));
             }
+            validate_part(&p.part, "part.added")?;
             message.parts.push(p.part);
         }
         EventType::PartUpdated => {
@@ -234,6 +243,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
                     p.part_id
                 )));
             }
+            validate_part(&p.part, "part.updated")?;
             message.parts[idx] = p.part;
         }
         EventType::TextDelta => {
@@ -255,9 +265,11 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
             match part {
                 Part::Text(t) => t.text.push_str(&p.delta),
                 Part::Markdown(m) => m.markdown.push_str(&p.delta),
+                Part::Reasoning(r) => r.text.push_str(&p.delta),
+                Part::Terminal(t) => t.output.push_str(&p.delta),
                 other => {
                     return Err(invalid(format!(
-                        "text.delta: part \"{}\" is \"{}\", not text/markdown",
+                        "text.delta: part \"{}\" is \"{}\", not text/markdown/reasoning/terminal",
                         p.part_id,
                         other.kind()
                     )))
@@ -272,7 +284,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
         EventType::ToolProgress => {
             let p: ToolProgress = payload(event)?;
             check_protocol_version(&p.protocol_version)?;
-            aiux_tools::progress(&mut state.tools, &p.tool_id, p.progress)?;
+            aiux_tools::progress(&mut state.tools, &p.tool_id, p.progress, p.input)?;
         }
         EventType::ToolCompleted => {
             let p: ToolCompleted = payload(event)?;
@@ -372,6 +384,39 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
         }
     }
     Ok(())
+}
+
+/// Semantic checks serde cannot express, applied before a part is stored.
+fn validate_part(part: &Part, event: &str) -> Result<(), ProtocolError> {
+    match part {
+        Part::Image(ImagePart { attachment, .. })
+        | Part::Attachment(AttachmentPart { attachment, .. }) => {
+            if let Some(progress) = attachment.progress {
+                if !(0.0..=1.0).contains(&progress) {
+                    return Err(invalid(format!(
+                        "{event}: part \"{}\" attachment progress {progress} is outside 0..1",
+                        part.id()
+                    )));
+                }
+            }
+        }
+        Part::Steps(steps) if !steps_within_depth(&steps.items, MAX_STEP_DEPTH) => {
+            return Err(invalid(format!(
+                "{event}: part \"{}\" nests steps deeper than {MAX_STEP_DEPTH}",
+                part.id()
+            )));
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+fn steps_within_depth(items: &[StepItem], depth: usize) -> bool {
+    items.is_empty()
+        || (depth > 0
+            && items
+                .iter()
+                .all(|item| steps_within_depth(&item.items, depth - 1)))
 }
 
 /// Raw-validate embedded surface descriptor roots under `container`

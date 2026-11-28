@@ -53,5 +53,47 @@ export interface RunCompleted {
    * Run id.
    */
   runId: string;
+  /**
+   * Token and cost accounting, stored on the run.
+   */
+  usage?: Usage | null;
+  [k: string]: unknown | undefined;
+}
+/**
+ * Token and cost accounting for a run.
+ */
+export interface Usage {
+  /**
+   * Prompt tokens served from cache.
+   */
+  cachedTokens?: number | null;
+  /**
+   * Cost in US dollars.
+   */
+  costUsd?: number | null;
+  /**
+   * Prompt tokens.
+   */
+  inputTokens?: number | null;
+  /**
+   * Context window size.
+   */
+  maxTokens?: number | null;
+  /**
+   * Model that produced the usage.
+   */
+  modelId?: string | null;
+  /**
+   * Completion tokens.
+   */
+  outputTokens?: number | null;
+  /**
+   * Reasoning tokens.
+   */
+  reasoningTokens?: number | null;
+  /**
+   * Total tokens.
+   */
+  totalTokens?: number | null;
   [k: string]: unknown | undefined;
 }

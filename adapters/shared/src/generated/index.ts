@@ -5,8 +5,8 @@
 
 export type { Action } from "./action";
 export type { Approval, ApprovalDecision, ApprovalResolution, ApprovalStatus } from "./approval";
-export type { Artifact } from "./artifact";
-export type { Attachment } from "./attachment";
+export type { Alignment, Artifact, ArtifactPreview, ArtifactWorkspace, ButtonVariant, ColumnAlign, Distribution, Gap, IconSize, InputType, KeyValueItem, MenuItem, Padding, Radius, SelectOption, StackDirection, SurfaceDescriptor, SurfaceNode, TableCell, TableColumn, TextVariant, Tone, TypedTableCell, WorkspaceMode } from "./artifact";
+export type { Attachment, AttachmentState } from "./attachment";
 export type { Capability } from "./capability";
 export type { Citation } from "./citation";
 export type { ContextEntity } from "./contextEntity";
@@ -14,10 +14,10 @@ export type { DispatchReport } from "./dispatchReport";
 export type { AiuxError } from "./error";
 export type { AiuxEvent } from "./event";
 export type { AiuxEventFor_AnyValue, Fixture } from "./fixture";
-export type { Message, MessageRole, MessageStatus, Part, Progress, StatusLevel } from "./message";
+export type { FileTreeEntry, FileTreeEntryKind, Message, MessageRole, MessageStatus, Part, Progress, ReasoningState, StackFrame, StatusLevel, StepItem, StepStatus, StepsVariant, SuggestionItem, TerminalStatus, TestCase, TestStatus, TestSuite } from "./message";
 export type { ProtocolError } from "./protocolError";
 export type { Session } from "./session";
-export type { Alignment, ButtonVariant, Distribution, Gap, IconSize, InputType, KeyValueItem, MenuItem, Padding, Radius, SelectOption, StackDirection, Surface, SurfaceNode, TextVariant, Tone } from "./surface";
+export type { Surface } from "./surface";
 export type { Tool, ToolStatus } from "./tool";
 export type { ApprovalRequested, ApprovalRequestedEvent } from "./events/approval-requested";
 export type { ApprovalResolved, ApprovalResolvedEvent } from "./events/approval-resolved";
@@ -28,7 +28,7 @@ export type { MessageUpdated, MessageUpdatedEvent } from "./events/message-updat
 export type { PartAdded, PartAddedEvent } from "./events/part-added";
 export type { PartUpdated, PartUpdatedEvent } from "./events/part-updated";
 export type { RunCancelled, RunCancelledEvent } from "./events/run-cancelled";
-export type { RunCompleted, RunCompletedEvent } from "./events/run-completed";
+export type { RunCompleted, RunCompletedEvent, Usage } from "./events/run-completed";
 export type { RunFailed, RunFailedEvent } from "./events/run-failed";
 export type { Run, RunStarted, RunStartedEvent, RunStatus } from "./events/run-started";
 export type { SessionCreated, SessionCreatedEvent } from "./events/session-created";

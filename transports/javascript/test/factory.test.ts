@@ -48,8 +48,8 @@ describe("createEventFactory", () => {
     expect(b.sequence).toBe(1);
     expect(a.timestamp).toBe(NOW);
     expect(a.eventId).not.toBe(b.eventId);
-    expect(a.protocolVersion).toBe("0.1");
-    expect(a.payload.protocolVersion).toBe("0.1");
+    expect(a.protocolVersion).toBe("0.2");
+    expect(a.payload.protocolVersion).toBe("0.2");
     expect(f.peekSequence()).toBe(2);
   });
 

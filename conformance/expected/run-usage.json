@@ -1,0 +1,35 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 3,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "run-usage-0",
+    "run-usage-1",
+    "run-usage-2"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed",
+        "usage": {
+          "cachedTokens": 800,
+          "costUsd": 0.0125,
+          "inputTokens": 1200,
+          "maxTokens": 200000,
+          "modelId": "example-large",
+          "outputTokens": 340,
+          "reasoningTokens": 90,
+          "totalTokens": 1540
+        }
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "Run usage"
+    }
+  }
+}

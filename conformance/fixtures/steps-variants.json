@@ -1,0 +1,283 @@
+{
+  "events": [
+    {
+      "eventId": "steps-variants-0",
+      "payload": {
+        "protocolVersion": "0.2",
+        "session": {
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "s1",
+          "title": "Steps variants"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 0,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "type": "session.created"
+    },
+    {
+      "eventId": "steps-variants-1",
+      "payload": {
+        "protocolVersion": "0.2",
+        "run": {
+          "id": "r1",
+          "startedAt": "2026-01-01T00:00:01Z",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 1,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:01Z",
+      "type": "run.started"
+    },
+    {
+      "eventId": "steps-variants-2",
+      "payload": {
+        "message": {
+          "id": "m1",
+          "role": "assistant",
+          "status": "streaming"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 2,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:02Z",
+      "type": "message.created"
+    },
+    {
+      "eventId": "steps-variants-3",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "id": "p-cot",
+          "items": [
+            {
+              "id": "c1",
+              "results": [
+                "docs.rs",
+                "crates.io"
+              ],
+              "status": "complete",
+              "title": "Search the docs"
+            }
+          ],
+          "status": "complete",
+          "type": "steps",
+          "variant": "chainOfThought"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 3,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:03Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "steps-variants-4",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "description": "Three stages",
+          "id": "p-plan",
+          "items": [
+            {
+              "detail": "All targets",
+              "id": "s1",
+              "status": "complete",
+              "title": "Build"
+            },
+            {
+              "id": "s2",
+              "status": "running",
+              "title": "Publish"
+            }
+          ],
+          "status": "running",
+          "title": "Ship the release",
+          "type": "steps",
+          "variant": "plan"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 4,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:04Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "steps-variants-5",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "id": "p-task",
+          "items": [
+            {
+              "files": [
+                "src/lib.rs",
+                "src/parse.rs"
+              ],
+              "icon": "search",
+              "id": "t1",
+              "status": "complete",
+              "title": "Find call sites"
+            },
+            {
+              "icon": "file",
+              "id": "t2",
+              "status": "error",
+              "title": "Edit file"
+            }
+          ],
+          "status": "error",
+          "title": "Refactor parser",
+          "type": "steps",
+          "variant": "task"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 5,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:05Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "steps-variants-6",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "id": "p-queue",
+          "items": [
+            {
+              "detail": "Reducer first",
+              "id": "q1",
+              "status": "complete",
+              "title": "Write tests"
+            },
+            {
+              "id": "q2",
+              "status": "pending",
+              "title": "Update docs"
+            }
+          ],
+          "type": "steps",
+          "variant": "queue"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 6,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:06Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "steps-variants-7",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "durationMs": 5100,
+          "id": "p-sub",
+          "items": [
+            {
+              "id": "a1",
+              "items": [
+                {
+                  "id": "a1a",
+                  "status": "complete",
+                  "title": "Fetch result"
+                }
+              ],
+              "status": "complete",
+              "title": "Search"
+            }
+          ],
+          "model": "example-small",
+          "output": "Two candidates found.",
+          "status": "complete",
+          "task": "Find prior art",
+          "title": "Researcher",
+          "tools": [
+            "search",
+            "fetch"
+          ],
+          "type": "steps",
+          "variant": "subagent"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 7,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:07Z",
+      "type": "part.added"
+    },
+    {
+      "eventId": "steps-variants-8",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "description": "Three stages",
+          "id": "p-plan",
+          "items": [
+            {
+              "detail": "All targets",
+              "id": "s1",
+              "status": "complete",
+              "title": "Build"
+            },
+            {
+              "id": "s2",
+              "status": "complete",
+              "title": "Publish"
+            }
+          ],
+          "status": "complete",
+          "title": "Ship the release",
+          "type": "steps",
+          "variant": "plan"
+        },
+        "partId": "p-plan",
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 8,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:08Z",
+      "type": "part.updated"
+    },
+    {
+      "eventId": "steps-variants-9",
+      "payload": {
+        "messageId": "m1",
+        "protocolVersion": "0.2",
+        "status": "complete"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 9,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:09Z",
+      "type": "message.updated"
+    },
+    {
+      "eventId": "steps-variants-10",
+      "payload": {
+        "protocolVersion": "0.2",
+        "runId": "r1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 10,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:10Z",
+      "type": "run.completed"
+    }
+  ],
+  "name": "steps-variants",
+  "protocolVersion": "0.2"
+}

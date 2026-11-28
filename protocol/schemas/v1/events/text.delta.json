@@ -3,7 +3,7 @@
   "additionalProperties": true,
   "definitions": {
     "TextDelta": {
-      "description": "`text.delta` — append a streaming delta to a `text` or `markdown` part.",
+      "description": "`text.delta` — append a streaming delta to a `text`, `markdown`, `reasoning` (`text`) or `terminal` (`output`) part.",
       "properties": {
         "delta": {
           "description": "Text to append.",
@@ -18,7 +18,7 @@
           "type": "string"
         },
         "protocolVersion": {
-          "default": "0.1",
+          "default": "0.2",
           "description": "Protocol version carried by the payload.",
           "type": "string"
         }
@@ -46,7 +46,7 @@
       "description": "Type-specific payload."
     },
     "protocolVersion": {
-      "default": "0.1",
+      "default": "0.2",
       "description": "Protocol version of this event.",
       "type": "string"
     },

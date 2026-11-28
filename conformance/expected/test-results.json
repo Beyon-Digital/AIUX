@@ -1,0 +1,69 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 6,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "test-results-0",
+    "test-results-1",
+    "test-results-2",
+    "test-results-3",
+    "test-results-4",
+    "test-results-5"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "messages": [
+      {
+        "id": "m1",
+        "parts": [
+          {
+            "durationMs": 310,
+            "id": "p1",
+            "suites": [
+              {
+                "name": "reducer",
+                "tests": [
+                  {
+                    "durationMs": 4,
+                    "name": "appends deltas",
+                    "status": "passed"
+                  },
+                  {
+                    "durationMs": 9,
+                    "errorMessage": "expected error",
+                    "errorStack": "at reducer.rs:42",
+                    "name": "rejects gaps",
+                    "status": "failed"
+                  },
+                  {
+                    "name": "restores",
+                    "status": "skipped"
+                  },
+                  {
+                    "name": "streams",
+                    "status": "running"
+                  }
+                ]
+              }
+            ],
+            "type": "testResults"
+          }
+        ],
+        "role": "assistant",
+        "status": "complete"
+      }
+    ],
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed"
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "Test results"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 9,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "tool-input-progress-0",
+    "tool-input-progress-1",
+    "tool-input-progress-2",
+    "tool-input-progress-3",
+    "tool-input-progress-4",
+    "tool-input-progress-5",
+    "tool-input-progress-6",
+    "tool-input-progress-7",
+    "tool-input-progress-8"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed"
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "Tool input progress"
+    },
+    "tools": [
+      {
+        "id": "t1",
+        "input": {
+          "limit": 5,
+          "q": "aiux protocol 0.2"
+        },
+        "name": "search",
+        "progress": {
+          "current": 2.0,
+          "total": 2.0
+        },
+        "result": {
+          "hits": 5
+        },
+        "status": "completed"
+      }
+    ]
+  }
+}

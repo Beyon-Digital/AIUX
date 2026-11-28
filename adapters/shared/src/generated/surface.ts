@@ -6,7 +6,7 @@
 /**
  * AIUX Surface Schema v1 node. Serialized as `{"type": "<kind>", ...}`.
  *
- * The primitive set is closed: `surface`, `card`, `stack`, `row`, `grid`, `heading`, `text`, `markdown`, `code`, `icon`, `image`, `badge`, `divider`, `spacer`, `keyValue`, `list`, `table`, `button`, `menu`, `progress`, `status`, `input`, `textarea`, `select`, `checkbox`, `actions`.
+ * The primitive set is closed: `surface`, `card`, `stack`, `row`, `grid`, `heading`, `text`, `markdown`, `code`, `icon`, `image`, `badge`, `divider`, `spacer`, `keyValue`, `list`, `listItem`, `table`, `button`, `menu`, `progress`, `status`, `input`, `textarea`, `select`, `checkbox`, `radio`, `field`, `form`, `actions`, `custom`.
  */
 export type SurfaceNode =
   | {
@@ -363,6 +363,10 @@ export type SurfaceNode =
        */
       gap?: Gap | null;
       /**
+       * Optional leading icon.
+       */
+      icon?: string | null;
+      /**
        * Inner padding.
        */
       padding?: Padding | null;
@@ -503,6 +507,10 @@ export type SurfaceNode =
        */
       caption?: string | null;
       /**
+       * Column descriptors (richer alternative to `headers`).
+       */
+      columns?: TableColumn[];
+      /**
        * Main-axis distribution.
        */
       distribution?: Distribution | null;
@@ -511,9 +519,9 @@ export type SurfaceNode =
        */
       gap?: Gap | null;
       /**
-       * Column headers.
+       * Column headers (shorthand; `headers` or `columns` required).
        */
-      headers: string[];
+      headers?: string[];
       /**
        * Inner padding.
        */
@@ -523,9 +531,9 @@ export type SurfaceNode =
        */
       radius?: Radius | null;
       /**
-       * Rows; each row must match `headers` length.
+       * Rows; each row must match the effective column count. Cells may be bare strings (text cells) or typed cell objects.
        */
-      rows: string[][];
+      rows: TableCell[][];
       type: "table";
       [k: string]: unknown | undefined;
     }
@@ -683,13 +691,17 @@ export type SurfaceNode =
        */
       distribution?: Distribution | null;
       /**
+       * Author-provided validation message rendered by the renderer.
+       */
+      errorText?: string | null;
+      /**
        * Gap between children.
        */
       gap?: Gap | null;
       /**
        * Semantic input type.
        */
-      input_type?: InputType | null;
+      inputType?: InputType | null;
       /**
        * Field label.
        */
@@ -735,6 +747,10 @@ export type SurfaceNode =
        */
       distribution?: Distribution | null;
       /**
+       * Author-provided validation message rendered by the renderer.
+       */
+      errorText?: string | null;
+      /**
        * Gap between children.
        */
       gap?: Gap | null;
@@ -759,6 +775,10 @@ export type SurfaceNode =
        */
       radius?: Radius | null;
       /**
+       * Whether input is required.
+       */
+      required?: boolean;
+      /**
        * Visible row hint.
        */
       rows?: number | null;
@@ -782,6 +802,10 @@ export type SurfaceNode =
        * Main-axis distribution.
        */
       distribution?: Distribution | null;
+      /**
+       * Author-provided validation message rendered by the renderer.
+       */
+      errorText?: string | null;
       /**
        * Gap between children.
        */
@@ -810,6 +834,10 @@ export type SurfaceNode =
        * Corner radius.
        */
       radius?: Radius | null;
+      /**
+       * Whether input is required.
+       */
+      required?: boolean;
       type: "select";
       /**
        * Selected value.
@@ -835,6 +863,10 @@ export type SurfaceNode =
        */
       distribution?: Distribution | null;
       /**
+       * Author-provided validation message rendered by the renderer.
+       */
+      errorText?: string | null;
+      /**
        * Gap between children.
        */
       gap?: Gap | null;
@@ -854,7 +886,233 @@ export type SurfaceNode =
        * Corner radius.
        */
       radius?: Radius | null;
+      /**
+       * Whether input is required (must be checked before submission).
+       */
+      required?: boolean;
       type: "checkbox";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Cross-axis alignment.
+       */
+      alignment?: Alignment | null;
+      /**
+       * Whether input is disabled.
+       */
+      disabled?: boolean;
+      /**
+       * Main-axis distribution.
+       */
+      distribution?: Distribution | null;
+      /**
+       * Author-provided validation message rendered by the renderer.
+       */
+      errorText?: string | null;
+      /**
+       * Gap between children.
+       */
+      gap?: Gap | null;
+      /**
+       * Field label.
+       */
+      label?: string | null;
+      /**
+       * Field name submitted in action payloads.
+       */
+      name: string;
+      /**
+       * Options (must be non-empty; `value` must be one of them).
+       */
+      options: SelectOption[];
+      /**
+       * Inner padding.
+       */
+      padding?: Padding | null;
+      /**
+       * Corner radius.
+       */
+      radius?: Radius | null;
+      /**
+       * Whether input is required.
+       */
+      required?: boolean;
+      type: "radio";
+      /**
+       * Selected value.
+       */
+      value?: string | null;
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Cross-axis alignment.
+       */
+      alignment?: Alignment | null;
+      /**
+       * Child nodes (typically one or more field controls).
+       */
+      children?: SurfaceNode[];
+      /**
+       * Whether the field is disabled.
+       */
+      disabled?: boolean;
+      /**
+       * Main-axis distribution.
+       */
+      distribution?: Distribution | null;
+      /**
+       * Author-provided validation message rendered by the renderer.
+       */
+      errorText?: string | null;
+      /**
+       * Gap between children.
+       */
+      gap?: Gap | null;
+      /**
+       * Helper text rendered under the controls.
+       */
+      helperText?: string | null;
+      /**
+       * Field label.
+       */
+      label?: string | null;
+      /**
+       * Inner padding.
+       */
+      padding?: Padding | null;
+      /**
+       * Corner radius.
+       */
+      radius?: Radius | null;
+      /**
+       * Whether the field is required (display semantics).
+       */
+      required?: boolean;
+      type: "field";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Cross-axis alignment.
+       */
+      alignment?: Alignment | null;
+      /**
+       * Child nodes.
+       */
+      children?: SurfaceNode[];
+      /**
+       * Whether the form is disabled.
+       */
+      disabled?: boolean;
+      /**
+       * Main-axis distribution.
+       */
+      distribution?: Distribution | null;
+      /**
+       * Gap between children.
+       */
+      gap?: Gap | null;
+      /**
+       * Inner padding.
+       */
+      padding?: Padding | null;
+      /**
+       * Corner radius.
+       */
+      radius?: Radius | null;
+      /**
+       * Action emitted on submit; `fields` is merged into its payload.
+       */
+      submit: Action;
+      /**
+       * Submit button label (renderer-chosen default when omitted).
+       */
+      submitLabel?: string | null;
+      type: "form";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Action emitted when the row is activated.
+       */
+      action?: Action | null;
+      /**
+       * Cross-axis alignment.
+       */
+      alignment?: Alignment | null;
+      /**
+       * Nested content rendered under the row.
+       */
+      children?: SurfaceNode[];
+      /**
+       * Main-axis distribution.
+       */
+      distribution?: Distribution | null;
+      /**
+       * Gap between children.
+       */
+      gap?: Gap | null;
+      /**
+       * Optional leading icon.
+       */
+      icon?: string | null;
+      /**
+       * Inner padding.
+       */
+      padding?: Padding | null;
+      /**
+       * Corner radius.
+       */
+      radius?: Radius | null;
+      /**
+       * Optional secondary text.
+       */
+      subtitle?: string | null;
+      /**
+       * Row title.
+       */
+      title: string;
+      type: "listItem";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Cross-axis alignment.
+       */
+      alignment?: Alignment | null;
+      /**
+       * Child nodes.
+       */
+      children?: SurfaceNode[];
+      /**
+       * Main-axis distribution.
+       */
+      distribution?: Distribution | null;
+      /**
+       * Gap between children.
+       */
+      gap?: Gap | null;
+      /**
+       * Host-namespaced node kind (`aiux.*` reserved for built-ins).
+       */
+      kind: string;
+      /**
+       * Inner padding.
+       */
+      padding?: Padding | null;
+      /**
+       * Free-form props passed to the registered renderer.
+       */
+      props?: {
+        [k: string]: unknown | undefined;
+      };
+      /**
+       * Corner radius.
+       */
+      radius?: Radius | null;
+      type: "custom";
       [k: string]: unknown | undefined;
     }
   | {
@@ -922,6 +1180,58 @@ export type IconSize = "sm" | "md" | "lg";
  */
 export type Tone = "default" | "accent" | "muted" | "success" | "warning" | "destructive";
 /**
+ * Semantic cell alignment within a `table` column.
+ */
+export type ColumnAlign = "start" | "center" | "end";
+/**
+ * A `table` cell: a bare string renders as text; an object is a typed cell.
+ */
+export type TableCell = TypedTableCell | string;
+/**
+ * A typed `table` cell.
+ */
+export type TypedTableCell =
+  | {
+      /**
+       * Cell text.
+       */
+      text: string;
+      type: "text";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      type: "number";
+      /**
+       * Cell value.
+       */
+      value: number;
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Badge text.
+       */
+      text: string;
+      /**
+       * Semantic tone.
+       */
+      tone?: Tone | null;
+      type: "badge";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Action emitted on activation.
+       */
+      action: Action;
+      /**
+       * Affordance label.
+       */
+      label: string;
+      type: "action";
+      [k: string]: unknown | undefined;
+    };
+/**
  * Button hierarchy variant.
  */
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
@@ -961,9 +1271,31 @@ export interface KeyValueItem {
    */
   key: string;
   /**
+   * Semantic tone for the value (e.g. status-ish rows).
+   */
+  tone?: Tone | null;
+  /**
    * Item value (rendered as text).
    */
   value: string;
+  [k: string]: unknown | undefined;
+}
+/**
+ * A `table` column descriptor.
+ */
+export interface TableColumn {
+  /**
+   * Semantic cell alignment for the column.
+   */
+  align?: ColumnAlign | null;
+  /**
+   * Stable column key (used for alignment/cell mapping).
+   */
+  key: string;
+  /**
+   * Column header title.
+   */
+  title: string;
   [k: string]: unknown | undefined;
 }
 /**
