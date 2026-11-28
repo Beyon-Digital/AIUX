@@ -182,3 +182,22 @@ test('staleFiles: changed, missing and orphaned generated pages', (t) => {
     orphans: [`${OUT_DIR}/removed.md`],
   });
 });
+
+// A repeated `??.` must not make the declaration patterns backtrack exponentially.
+test('declaration patterns stay linear on repeated optional receivers', () => {
+  const hostile = `fun\t${'??.'.repeat(28)}!`;
+  for (const run of [() => scanPublicNames(hostile, 'kotlin'), () => parseNative(hostile, 'kotlin')]) {
+    const started = performance.now();
+    run();
+    assert.ok(performance.now() - started < 500, `took ${Math.round(performance.now() - started)} ms`);
+  }
+});
+
+test('extension receivers with nullable and nested generic types still resolve', () => {
+  const source = [
+    'fun String?.shout(): String = this ?: ""',
+    'fun <T> Map<String, List<T>>.firstOf(key: String): T? = null',
+    'val a.b.Outer<Inner<Int>>?.size2: Int get() = 0',
+  ].join('\n');
+  assert.deepEqual(scanPublicNames(source, 'kotlin'), ['shout', 'firstOf', 'size2']);
+});

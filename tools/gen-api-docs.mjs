@@ -77,8 +77,10 @@ function prose(text) {
     })
     .join('\n');
 }
-const cell = (text) => text.replace(/\n+/g, ' ').replace(/\|/g, '\\|');
-const code = (text) => `\`${cell(text)}\``;
+/** Prose in a table cell: backslashes first, so they cannot undo the pipe escape. */
+const cell = (text) => text.replace(/\n+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
+/** A code span, where a backslash is literal unless it sits before a table pipe. */
+const code = (text) => `\`${text.replace(/\n+/g, ' ').replace(/(\\*)\|/g, (_, slashes) => `${slashes}${slashes}\\|`)}\``;
 const table = (head, rows) =>
   [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
@@ -410,13 +412,13 @@ export function scanPublicNames(source, lang) {
   const pattern = lang === 'swift'
     ? /^[ \t]*(?:@\w+(?:\([^)\n]*\))?\s+)*(?:public|open)[ \t]+(?:(?:final|static|indirect|nonisolated|mutating|override|convenience|class(?=[ \t]+(?:func|var)\b))[ \t]+)*(?:struct|class|enum|protocol|actor|typealias|func)[ \t]+(\w+)/gm
     // Column zero is top level; Kotlin is public unless it says otherwise.
-    : /^(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|data|sealed|enum|value|annotation|abstract|open|inline|suspend|const|operator|infix)[ \t]+)*(?:fun[ \t]+interface|fun|class|object|interface|val|var|typealias)[ \t]+(?:<[^\n(]*?>[ \t]+)?(?:[\w?]+(?:<[^\n()]*?>)?\??\.)*(\w+)/gm;
+    : /^(?:@[\w.]+(?:\([^)\n]*\))?[ \t]+)*(?:(?:public|data|sealed|enum|value|annotation|abstract|open|inline|suspend|const|operator|infix)[ \t]+)*(?:fun[ \t]+interface|fun|class|object|interface|val|var|typealias)[ \t]+(?:<[^\n(]*?>[ \t]+)?(?:\w+(?:<(?:[^<>\n()]|<(?:[^<>\n()]|<[^<>\n()]*>)*>)*>)?\??\.)*(\w+)/gm;
   return [...text.matchAll(pattern)].map((m) => m[1]);
 }
 
 const DECLARED = {
   swift: /\b(?:struct|class|enum|protocol|actor|typealias|func)\s+(\w+)/g,
-  kotlin: /\b(?:fun\s+interface|fun|class|object|interface|val|var|typealias)\s+(?:<[^\n(]*?>\s+)?(?:[\w?]+(?:<[^\n()]*?>)?\??\.)*(\w+)/g,
+  kotlin: /\b(?:fun\s+interface|fun|class|object|interface|val|var|typealias)\s+(?:<[^\n(]*?>\s+)?(?:\w+(?:<(?:[^<>\n()]|<(?:[^<>\n()]|<[^<>\n()]*>)*>)*>)?\??\.)*(\w+)/g,
 };
 
 /** Public names in source that the generated pages do not declare. */

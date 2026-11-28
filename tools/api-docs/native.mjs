@@ -250,7 +250,7 @@ function declName(lang, kind, rest) {
   }
   if (kind === 'fun' || kind === 'val' || kind === 'var') {
     // Drop an extension receiver, then take the last dotted part.
-    const head = /^((?:[\w?]+(?:<[^()=:]*?>)?\??\.)*)(\w+|`[^`]+`)/.exec(text);
+    const head = /^((?:\w+(?:<(?:[^<>()=:]|<(?:[^<>()=:]|<[^<>()=:]*>)*>)*>)?\??\.)*)(\w+|`[^`]+`)/.exec(text);
     return head?.[2].replace(/`/g, '') ?? '';
   }
   return /^(\w+)/.exec(text)?.[1] ?? '';
