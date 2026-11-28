@@ -50,8 +50,9 @@ A step is one of:
 - Sent text picks the turn whose `prompt` matches exactly (a pressed
   suggestion), otherwise the next turn in order, wrapping around. A second send
   while a run is active is ignored.
-- `aiux.composer.cancel`: stop all timers, dispatch `run.cancelled` and mark
-  streaming messages cancelled.
+- `aiux.composer.cancel`: stop all timers, resolve a pending approval with
+  decision `expired`, dispatch `run.cancelled` and mark streaming messages
+  cancelled.
 - `aiux.checkpoint.restore`: restart the demo from the beginning.
 - `aiux.error.retry`: run the same turn again.
 - Other actions are shown briefly in the app (action id and payload), so the

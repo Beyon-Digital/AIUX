@@ -15,6 +15,7 @@ Actions: `design/actions.json`. Colours, spacing, type, motion: generated tokens
 - No hard-coded colours or off-scale sizes.
 
 - Chat adds `messageId` and `partId` to the payload of every event raised by a message part, so hosts can identify the target.
+- A stopped or failed reply keeps nothing spinning: in a cancelled or failed message, reasoning is no longer streaming, a pending tool call is no longer streaming, running steps and tasks show as pending, a running terminal shows as failed and running tests show as skipped.
 - Remote images in markdown are never loaded automatically: show the alt text as a link. Text from tool, system and user roles is literal, not markdown.
 
 ## Primitives
