@@ -11,7 +11,7 @@ Actions: `design/actions.json`. Colours, spacing, type, motion: generated tokens
 - Open state: `open = userChoice ?? automatic`. Once the reader toggles, their choice wins.
 - Sentence case. No emoji. Lucide icons. Touch targets 44 pt / 48 dp. Never colour alone for state.
 - Icon-only buttons have an accessibility label. Decorative icons are hidden.
-- Animate opacity and transform only, 120-200 ms. Collapsibles fade content; no height animation. Honour reduced motion.
+- 120-200 ms, ease-out. Animate opacity and transform; collapsibles are the one exception and also animate height (see Collapsible motion). Honour reduced motion.
 - No hard-coded colours or off-scale sizes.
 
 - Chat adds `messageId` and `partId` to the payload of every event raised by a message part, so hosts can identify the target.
@@ -21,7 +21,16 @@ Actions: `design/actions.json`. Colours, spacing, type, motion: generated tokens
 
 **Trace** (most elements use it). Column, gap 8. `TraceLine(status, icon, title, description)`: text sm, muted foreground, icon 16, gap 8, title truncates to one line, description muted (full strength, for contrast) with tabular digits and never truncates.
 Status: none = done; `running` = title shimmers; `error` = destructive colour; `pending` = 60% opacity.
-`TraceCollapsible`: default closed; trigger is the line plus a 16 chevron that rotates 90 degrees when open; reads as a button with expanded state. Content: top gap 8, bottom 4, left inset 7, 1 px left border, padding-left 16, muted text. `keepMounted` keeps nested open state.
+`TraceCollapsible`: default closed; trigger is the line plus a 16 chevron that rotates 90 degrees when open; reads as a button with expanded state. Opens and closes with the Collapsible motion. Content: top gap 8, bottom 4, left inset 7, 1 px left border, padding-left 16, muted text. `keepMounted` keeps nested open state.
+
+**Collapsible motion** (default for every collapsible, trace row group, file-tree folder, test suite and element built on them):
+- Open: height from 0 to content height with content opacity 0 to 1, `motion.collapseOpen` (200 ms), ease-out.
+- Close: the reverse over `motion.collapseClose` (160 ms). Content stays clipped while moving; it is not interactive or read by screen readers once closing.
+- The chevron rotates with the same duration and easing.
+- Content that is open on first render appears without animation. Only open and close animate: content that grows while open (streaming) resizes immediately.
+- Automatic open and close (for example reasoning finishing) animate the same way as a reader's press.
+- Reduced motion (system setting) or motion turned off: instant, no height animation, no fade.
+- Apps can turn it off: web sets `--aie-collapse-open` and `--aie-collapse-close` to `0ms`; SwiftUI `.aieMotion(.none)`; Compose `AIETheme(motion = AIEMotionSettings.None)`. Both native settings also accept custom durations: `AIEMotionSettings(collapseOpen:, collapseClose:)` (seconds in Swift, milliseconds in Kotlin).
 
 **Shimmer**: highlight sweeping across text, 2000 ms, loops, reading direction, off under reduced motion.
 **Scroll fade**: edge fade of 12% capped at 40 px, only on edges with more content.

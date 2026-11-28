@@ -57,6 +57,6 @@
     "xl": [20, 28],
     "2xl": [24, 32]
   },
-  "motion": { "fast": 120, "base": 200, "shimmer": 2000 },
+  "motion": { "fast": 120, "base": 200, "collapseOpen": 200, "collapseClose": 160, "shimmer": 2000 },
   "size": { "control": 40, "controlSm": 32, "controlXs": 24, "icon": 16, "iconLg": 20, "column": 720, "bubbleMaxFraction": 0.8, "scrollPeek": 64, "scrollEdge": 8 }
 }

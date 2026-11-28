@@ -180,5 +180,7 @@ public enum AIESize {
 public enum AIEMotion {
     public static let fast: Double = 0.12
     public static let base: Double = 0.2
+    public static let collapseOpen: Double = 0.2
+    public static let collapseClose: Double = 0.16
     public static let shimmer: Double = 2
 }

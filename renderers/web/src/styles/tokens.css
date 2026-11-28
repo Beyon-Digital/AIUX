@@ -27,6 +27,9 @@
   --syntax-function: #8250df;
   --syntax-type: #953800;
   --radius: 0.625rem;
+  --aie-collapse-open: 200ms;
+  --aie-collapse-close: 160ms;
+  --aie-collapse-easing: cubic-bezier(0, 0, 0.2, 1);
 }
 
 .dark {

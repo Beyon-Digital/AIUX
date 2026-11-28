@@ -147,5 +147,7 @@ object AIEText {
 object AIEMotion {
     const val fast: Int = 120
     const val base: Int = 200
+    const val collapseOpen: Int = 200
+    const val collapseClose: Int = 160
     const val shimmer: Int = 2000
 }
