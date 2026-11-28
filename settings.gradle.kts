@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 
-include("renderers:compose", "renderers:compose-elements", "examples:android-native", "bindings:kotlin")
+include("renderers:compose", "renderers:compose-elements", "examples:android-native", "examples:android-gallery", "bindings:kotlin")
