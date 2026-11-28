@@ -1,5 +1,6 @@
 package aiux.compose.model
 
+import kotlin.math.roundToLong
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -799,8 +800,12 @@ object AIUXModelParser {
     internal fun JsonElement?.arr(): List<JsonElement> = (this as? JsonArray) ?: emptyList()
     private fun JsonElement?.objects(): List<JsonObject> = arr().filterIsInstance<JsonObject>()
     private fun JsonElement?.strings(): List<String>? = (this as? JsonArray)?.mapNotNull { it.str() }
-    internal fun JsonElement?.int(): Int? = (this as? JsonPrimitive)?.longOrNull?.toInt()
-    internal fun JsonElement?.long(): Long? = (this as? JsonPrimitive)?.longOrNull
+    internal fun JsonElement?.int(): Int? = long()?.toInt()
+
+    /** A fractional number rounds, so `durationMs: 1200.5` is not lost. */
+    internal fun JsonElement?.long(): Long? = (this as? JsonPrimitive)?.let { number ->
+        number.longOrNull ?: number.doubleOrNull?.takeIf { it.isFinite() }?.roundToLong()
+    }
     internal fun JsonElement?.dbl(): Double? = (this as? JsonPrimitive)?.doubleOrNull
     internal fun JsonElement?.bool(): Boolean? = (this as? JsonPrimitive)?.booleanOrNull
 }

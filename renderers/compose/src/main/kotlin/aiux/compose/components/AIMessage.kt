@@ -44,6 +44,7 @@ import aiux.compose.model.AIUXMessage
 import aiux.compose.model.AIUXPart
 import aiux.compose.model.AIUXProgress
 import aiux.compose.model.AIUXSnapshot
+import aiux.compose.model.AIRole
 import aiux.compose.model.AIStatusLevel
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -87,16 +88,23 @@ fun AIPart(
     onAction: (AIUXAction) -> Unit,
 ) {
     val theme = AIUX.theme
+    // Surfaces and artifacts keep their own payloads; the part's other actions say where they came from.
+    val partAction: (AIUXAction) -> Unit = { onAction(it.fromPart(message.id, part.id)) }
     when (part) {
         is AIUXPart.Text -> Text(
             text = part.text,
             style = theme.typography.body,
             color = theme.colors.foreground,
         )
-        is AIUXPart.Markdown -> AIMarkdown(
-            markdown = part.markdown,
-            onLink = { url -> onAction(AIUXAction(AIUXActions.LINK_OPEN, buildJsonObject { put("url", JsonPrimitive(url)) })) },
-        )
+        // Only the assistant writes markdown; other roles are shown as written.
+        is AIUXPart.Markdown -> if (message.role == AIRole.Assistant) {
+            AIMarkdown(
+                markdown = part.markdown,
+                onLink = { url -> partAction(AIUXAction(AIUXActions.LINK_OPEN, buildJsonObject { put("url", JsonPrimitive(url)) })) },
+            )
+        } else {
+            Text(part.markdown, style = theme.typography.body, color = theme.colors.foreground)
+        }
         is AIUXPart.Code -> AICodeBlock(code = part.code, language = part.language)
         is AIUXPart.Image -> AIAttachmentRow(part.attachment, isImage = true, onAction = onAction)
         is AIUXPart.Attachment -> AIAttachmentRow(part.attachment, isImage = false, onAction = onAction)
@@ -112,7 +120,11 @@ fun AIPart(
         is AIUXPart.ApprovalRef -> {
             val approval = snapshot.approvalById[part.approvalId]
             if (approval != null) {
-                AIApproval(approval = approval, onAction = onAction)
+                AIApproval(
+                    approval = approval,
+                    tool = approval.toolId?.let(snapshot.toolById::get),
+                    onAction = partAction,
+                )
             } else {
                 AIMissingRef("approval", part.approvalId)
             }
@@ -135,7 +147,7 @@ fun AIPart(
                 AIMissingRef("surface", part.surfaceId)
             }
         }
-        is AIUXPart.Error -> AIErrorRow(part.error, messageId = message.id, onAction = onAction)
+        is AIUXPart.Error -> AIErrorRow(part.error, messageId = message.id, onAction = partAction)
         is AIUXPart.Reasoning,
         is AIUXPart.Steps,
         is AIUXPart.Checkpoint,
@@ -145,7 +157,7 @@ fun AIPart(
         is AIUXPart.Terminal,
         is AIUXPart.TestResults,
         -> aiuxElementPart(part)?.let { element ->
-            AIUXElementTheme { AIEChatPart(element, onEvent = { onAction(it.toAction()) }) }
+            AIUXElementTheme { AIEChatPart(element, onEvent = { partAction(it.toAction()) }) }
         }
         is AIUXPart.Unknown -> AIUnknownPart(part)
     }

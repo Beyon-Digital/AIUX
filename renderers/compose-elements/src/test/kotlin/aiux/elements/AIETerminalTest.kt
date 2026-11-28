@@ -3,6 +3,7 @@ package aiux.elements
 import aiux.elements.elements.AIETerminalPresentation
 import aiux.elements.elements.aieTerminalClearEvent
 import aiux.elements.elements.aieTerminalCopyText
+import aiux.elements.elements.aieTerminalTail
 import aiux.elements.elements.aieTerminalHasOutput
 import aiux.elements.elements.aieTerminalPresentation
 import aiux.elements.foundation.AIEEvent
@@ -82,5 +83,20 @@ class AIETerminalTest {
     @Test
     fun clearEmitsTheActionWithNoFields() {
         assertEquals(AIEEvent.of("aiux.terminal.clear"), aieTerminalClearEvent())
+    }
+
+    @Test
+    fun onlyTheLastLinesAreDrawn() {
+        assertEquals("", aieTerminalTail("", 2))
+        assertEquals("a\nb\n", aieTerminalTail("a\nb\n", 2))
+        assertEquals("b\nc", aieTerminalTail("a\nb\nc", 2))
+        assertEquals("b\nc\n", aieTerminalTail("a\nb\nc\n", 2))
+        assertEquals("\n", aieTerminalTail("a\n\n", 1))
+        val long = (1..2500).joinToString("\n") { "line $it" }
+        val drawn = aieTerminalTail(long).split('\n')
+        assertEquals(2000, drawn.size)
+        assertEquals("line 501" to "line 2500", drawn.first() to drawn.last())
+        // Copy still takes everything.
+        assertEquals(long, aieTerminalCopyText(long))
     }
 }

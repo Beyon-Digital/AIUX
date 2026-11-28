@@ -1,8 +1,12 @@
+@file:UseSerializers(AIERoundedIntSerializer::class, AIERoundedLongSerializer::class)
+
 package aiux.elements.model
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,9 +21,17 @@ import kotlinx.serialization.json.JsonContentPolymorphicSerializer
 @Serializable(with = AIEChatPartSerializer::class)
 sealed interface AIEChatPartData {
 
+    /**
+     * @param literal shows [text] as written instead of as markdown. Null follows the message role:
+     * only the assistant writes markdown. Set by the host; it is not part of the wire format.
+     */
     @Immutable
     @Serializable
-    data class Text(val id: String, val text: String) : AIEChatPartData
+    data class Text(
+        val id: String,
+        val text: String,
+        @Transient val literal: Boolean? = null,
+    ) : AIEChatPartData
 
     @Immutable
     @Serializable
@@ -197,6 +209,30 @@ sealed interface AIEChatPartData {
     @Serializable
     data class Unsupported(val type: String = "") : AIEChatPartData
 }
+
+/** The part's id, which identifies it in event payloads; null for [AIEChatPartData.Unsupported]. */
+val AIEChatPartData.partId: String?
+    get() = when (this) {
+        is AIEChatPartData.Text -> id
+        is AIEChatPartData.Reasoning -> id
+        is AIEChatPartData.Tool -> id
+        is AIEChatPartData.ChainOfThought -> id
+        is AIEChatPartData.Checkpoint -> id
+        is AIEChatPartData.Confirmation -> id
+        is AIEChatPartData.Context -> id
+        is AIEChatPartData.FileTree -> id
+        is AIEChatPartData.InlineCitation -> id
+        is AIEChatPartData.Plan -> id
+        is AIEChatPartData.Queue -> id
+        is AIEChatPartData.Sources -> id
+        is AIEChatPartData.StackTrace -> id
+        is AIEChatPartData.Subagent -> id
+        is AIEChatPartData.Suggestion -> id
+        is AIEChatPartData.Task -> id
+        is AIEChatPartData.Terminal -> id
+        is AIEChatPartData.TestResults -> id
+        is AIEChatPartData.Unsupported -> null
+    }
 
 /** Dispatches on the `type` field; unknown or missing types become [AIEChatPartData.Unsupported]. */
 object AIEChatPartSerializer : JsonContentPolymorphicSerializer<AIEChatPartData>(AIEChatPartData::class) {

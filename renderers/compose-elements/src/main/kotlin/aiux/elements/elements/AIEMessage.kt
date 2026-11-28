@@ -169,10 +169,22 @@ internal fun aieMessageAttachmentOpenEvent(attachmentId: String): AIEEvent =
 
 internal fun aieMessageLinkEvent(url: String): AIEEvent = AIEEvent.of("aiux.link.open", "url" to url)
 
+private val CitationLink = Regex("\\[([^\\[\\]]*)]\\(<?(?i:aiux-cite):([^\\s)>]+)>?[\\s)]")
+
+/** Citation id to the text of its first link in [markdown]. One pass for the whole message. */
+internal fun aieMessageCitationLabels(markdown: String): Map<String, String> = buildMap {
+    for (match in CitationLink.findAll(markdown)) {
+        val (label, id) = match.destructured
+        if (id !in this) put(id, label)
+    }
+}
+
 /** The link text of the citation [id] in [markdown]; shown when no source has that id. */
 internal fun aieMessageCitationText(markdown: String, id: String): String =
-    Regex("\\[([^\\[\\]]*)]\\(<?(?i:aiux-cite):${Regex.escape(id)}>?[\\s)]")
-        .find(markdown)?.groupValues?.get(1)?.takeIf { it.isNotEmpty() } ?: id
+    aieMessageCitationLabels(markdown)[id]?.takeIf { it.isNotEmpty() } ?: id
+
+/** Only the assistant writes markdown; text from every other role is shown as written. */
+internal fun aieMessageIsLiteral(role: AIEMessageRole): Boolean = role != AIEMessageRole.ASSISTANT
 
 // Copy state.
 
@@ -336,8 +348,9 @@ private fun RowScope.AIEMessageAttachmentItems(
 }
 
 /**
- * The text in its bubble, as markdown, with a caret while [streaming]. `aiux-cite:<id>` links
- * become citation buttons for the matching entry of [sources]; unknown ids stay plain text.
+ * The text in its bubble, with a caret while [streaming]. It is markdown unless [literal], which
+ * is the default for every role but the assistant. In markdown, `aiux-cite:<id>` links become
+ * citation buttons for the matching entry of [sources]; unknown ids stay plain text.
  */
 @Composable
 fun AIEMessageContent(
@@ -348,8 +361,11 @@ fun AIEMessageContent(
     sources: List<AIESourceData> = emptyList(),
     onLink: (String) -> Unit = {},
     onCitationOpen: (AIESourceData) -> Unit = {},
+    literal: Boolean = aieMessageIsLiteral(role),
 ) {
     val user = role == AIEMessageRole.USER
+    // Scanned once per text, and only if a citation has no source.
+    val labels = remember(text) { lazy { aieMessageCitationLabels(text) } }
     val latestOpen by rememberUpdatedState(onCitationOpen)
     AIEBubble(
         modifier = modifier,
@@ -357,7 +373,9 @@ fun AIEMessageContent(
         align = aieMessageAlign(role),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(AIESpace.s2)) {
-            if (text.isNotEmpty()) {
+            if (text.isNotEmpty() && literal) {
+                Text(text, color = AIE.colors.foreground, style = AIEType.sm)
+            } else if (text.isNotEmpty()) {
                 AIEMarkdown(
                     text = text,
                     streaming = streaming,
@@ -367,7 +385,8 @@ fun AIEMessageContent(
                         if (source != null) {
                             AIEInlineCitation(listOf(source), onOpen = { latestOpen(it) })
                         } else {
-                            Text(aieMessageCitationText(text, id), style = AIEType.sm, maxLines = 1)
+                            val label = labels.value[id]?.takeIf { it.isNotEmpty() } ?: id
+                            Text(label, style = AIEType.sm, maxLines = 1)
                         }
                     },
                 )

@@ -2,6 +2,7 @@ package aiux.elements
 
 import aiux.elements.elements.AIEToolApprovalState
 import aiux.elements.elements.AIEToolPresentation
+import aiux.elements.elements.aieToolApprovalDescription
 import aiux.elements.elements.aieToolApprovalId
 import aiux.elements.elements.aieToolCode
 import aiux.elements.elements.aieToolHasResult
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AIEToolTest {
@@ -84,6 +86,16 @@ class AIEToolTest {
     fun approvalIdFallsBackToTheCallId() {
         assertEquals("t", aieToolApprovalId(tool(AIEToolState.APPROVAL_REQUESTED)))
         assertEquals("ap-201", aieToolApprovalId(cases.getValue("approval requested")))
+    }
+
+    @Test
+    fun anApprovalNamesTheToolAboveItsDescription() {
+        assertEquals("Tool: grep", aieToolApprovalDescription("grep", null))
+        assertEquals("Tool: grep", aieToolApprovalDescription("grep", ""))
+        assertEquals("Tool: grep\nSearches src", aieToolApprovalDescription("grep", "Searches src"))
+        // A confirmation has no tool to name.
+        assertEquals("Why", aieToolApprovalDescription(null, "Why"))
+        assertNull(aieToolApprovalDescription(null, null))
     }
 
     @Test

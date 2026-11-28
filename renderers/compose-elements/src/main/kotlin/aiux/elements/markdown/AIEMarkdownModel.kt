@@ -325,13 +325,8 @@ private class MarkdownReader(private val source: String, root: ASTNode) {
                         link(destination.removeSurrounding("<", ">"), shown.brackets(), current)
                     }
                 }
-                // Images are not rendered; the alt text stands in.
-                MarkdownElementTypes.IMAGE -> {
-                    val target = node.children.lastOrNull()
-                    val label = target?.child(MarkdownElementTypes.LINK_TEXT)
-                        ?: target?.child(MarkdownElementTypes.LINK_LABEL)
-                    children(label.brackets(), current)
-                }
+                // Images are never loaded: the alt text stands in, as a link to a remote image.
+                MarkdownElementTypes.IMAGE -> image(node, current)
                 MarkdownElementTypes.AUTOLINK -> {
                     val target = node.children.filter {
                         it.type != MarkdownTokenTypes.LT && it.type != MarkdownTokenTypes.GT
@@ -400,6 +395,20 @@ private class MarkdownReader(private val source: String, root: ASTNode) {
             }
             val styled = current.copy(link = link)
             if (label.isEmpty()) append(link.citation ?: link.url, styled) else children(label, styled)
+        }
+
+        private fun image(node: ASTNode, current: MdRun) {
+            val target = node.children.lastOrNull()
+            val reference = target?.child(MarkdownElementTypes.LINK_LABEL)
+            val label = (target?.child(MarkdownElementTypes.LINK_TEXT) ?: reference).brackets()
+            val written = target?.child(MarkdownElementTypes.LINK_DESTINATION)?.let { text(it) }
+                ?: reference?.let { definitions[normalizeLabel(text(it))] }
+            val destination = written?.removeSurrounding("<", ">").orEmpty()
+            val url = decode(destination).trim()
+            val remote = url.startsWith("http:", ignoreCase = true) || url.startsWith("https:", ignoreCase = true)
+            val link = if (remote) newLink(url, current) else null
+            val style = if (link == null) current else current.copy(link = link)
+            if (label.isEmpty()) append("Image", style) else children(label, style)
         }
 
         private fun autolink(destination: String, shown: String, current: MdRun) {

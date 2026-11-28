@@ -63,6 +63,20 @@ internal fun aieTerminalClearEvent(): AIEEvent = AIEEvent.of("aiux.terminal.clea
 
 private val AnsiSequence = Regex("\u001B\\[[0-9;?]*[ -/]*[@-~]")
 
+/** Lines of output that are drawn. Copy still takes everything. */
+internal const val AIETerminalMaxLines = 2000
+
+/** The last [maxLines] lines of [output]; a final newline does not count as a line. */
+internal fun aieTerminalTail(output: String, maxLines: Int = AIETerminalMaxLines): String {
+    var end = output.length
+    if (output.endsWith('\n')) end--
+    repeat(maxLines) {
+        end = if (end <= 0) -1 else output.lastIndexOf('\n', end - 1)
+        if (end < 0) return output
+    }
+    return output.substring(end + 1)
+}
+
 // Slot components.
 
 // SPEC: code blocks scroll beyond 256.
@@ -70,11 +84,11 @@ private val TerminalMaxHeight = 256.dp
 private const val CopiedMillis = 2000L
 
 /**
- * Copies [text] and shows a check for two seconds, as the code block does. Icon-only, so [label]
+ * Copies [text], built on each press, and shows a check for two seconds, as the code block does. Icon-only, so [label]
  * names it for screen readers.
  */
 @Composable
-internal fun AIETraceCopyButton(text: String, label: String, enabled: Boolean = true) {
+internal fun AIETraceCopyButton(label: String, enabled: Boolean = true, text: () -> String) {
     val clipboard = LocalClipboardManager.current
     var presses by remember { mutableIntStateOf(0) }
     var copied by remember { mutableStateOf(false) }
@@ -87,7 +101,7 @@ internal fun AIETraceCopyButton(text: String, label: String, enabled: Boolean = 
     }
     AIEButton(
         onClick = {
-            clipboard.setText(AnnotatedString(text))
+            clipboard.setText(AnnotatedString(text()))
             presses++
         },
         variant = AIEButtonVariant.Ghost,
@@ -102,8 +116,9 @@ internal fun AIETraceCopyButton(text: String, label: String, enabled: Boolean = 
  * A command and its output, closed until there is output. [trailing] buttons sit beside the
  * trigger: copy, then clear when [onClear] is set.
  * ```
- * AIETerminal("Ran git status", copyText = "M  src/app.ts") { AIETerminalOutput(output, running = false) }
+ * AIETerminal("Ran git status", copyText = { output }) { AIETerminalOutput(output, running = false) }
  * ```
+ * @param copyText what Copy writes, built when pressed; null disables Copy.
  */
 @Composable
 fun AIETerminal(
@@ -112,7 +127,7 @@ fun AIETerminal(
     status: AIETraceStatus = AIETraceStatus.Done,
     automaticOpen: Boolean = false,
     defaultOpen: Boolean? = null,
-    copyText: String = "",
+    copyText: (() -> String)? = null,
     onClear: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -124,7 +139,7 @@ fun AIETerminal(
         defaultOpen = defaultOpen,
         modifier = modifier,
         trailing = {
-            AIETraceCopyButton(text = copyText, label = "Copy output", enabled = copyText.isNotEmpty())
+            AIETraceCopyButton(label = "Copy output", enabled = copyText != null) { copyText?.invoke().orEmpty() }
             if (onClear != null) {
                 AIEButton(
                     onClick = onClear,
@@ -140,7 +155,8 @@ fun AIETerminal(
 }
 
 /**
- * ANSI output in a wrapping block. It scrolls within 256 dp and, while [running], follows the end.
+ * ANSI output in a wrapping block, limited to its last 2000 lines. It scrolls within 256 dp and,
+ * while [running], follows the end.
  * The code block has no maxHeight of its own, so the scroll container owns the height.
  */
 @Composable
@@ -153,8 +169,9 @@ fun AIETerminalOutput(output: String, running: Boolean, modifier: Modifier = Mod
             scroll.scrollTo(scroll.maxValue)
         }
     }
+    val tail = remember(output) { aieTerminalTail(output) }
     AIECodeBlock(
-        code = output,
+        code = tail,
         language = "ansi",
         modifier = modifier.heightIn(max = TerminalMaxHeight).verticalScroll(scroll),
         wrap = true,
@@ -179,7 +196,7 @@ fun AIETerminalView(
         status = presentation.status,
         automaticOpen = aieTerminalHasOutput(data),
         defaultOpen = data.defaultOpen,
-        copyText = aieTerminalCopyText(data.output),
+        copyText = if (data.output.isEmpty()) null else { { aieTerminalCopyText(data.output) } },
         onClear = { onEvent(aieTerminalClearEvent()) },
     ) {
         if (aieTerminalHasOutput(data)) {

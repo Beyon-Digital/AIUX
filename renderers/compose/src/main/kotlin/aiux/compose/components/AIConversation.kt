@@ -34,6 +34,7 @@ import aiux.compose.model.AIUXSnapshot
 import aiux.elements.elements.AIEChatEmpty
 import aiux.elements.elements.AIEChatThinking
 import aiux.elements.elements.AIESuggestionView
+import aiux.elements.elements.aieChatSuggestionEvent
 import aiux.elements.model.AIEChatStatus
 import aiux.elements.model.AIESuggestionData
 import aiux.elements.scroller.AIEMessageScroller
@@ -146,7 +147,9 @@ private fun ConversationFooter(
         ) {
             AIESuggestionView(
                 data = AIESuggestionData(layout.suggestions),
-                onEvent = { onAction(it.toAction()) },
+                onEvent = {
+                    onAction(aieChatSuggestionEvent(it, data.chat.messages.lastOrNull()).toAction())
+                },
                 modifier = Modifier.padding(horizontal = AIESpace.s4),
             )
             AIComposer(

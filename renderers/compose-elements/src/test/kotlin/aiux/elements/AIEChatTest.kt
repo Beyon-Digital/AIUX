@@ -5,6 +5,9 @@ import aiux.elements.elements.AIEChatThinkingPlace
 import aiux.elements.elements.aieChatCitedSources
 import aiux.elements.elements.aieChatMessageData
 import aiux.elements.elements.aieChatPartGroups
+import aiux.elements.elements.aieChatPartHandler
+import aiux.elements.elements.aieChatSuggestionEvent
+import aiux.elements.elements.aieMessageIsLiteral
 import aiux.elements.elements.aieChatPartKey
 import aiux.elements.elements.aieChatPartVisible
 import aiux.elements.elements.aieChatParts
@@ -21,6 +24,8 @@ import aiux.elements.model.AIEChatMessageData
 import aiux.elements.model.AIEChatPartData
 import aiux.elements.model.AIEChatStatus
 import aiux.elements.model.AIECheckpointData
+import aiux.elements.model.AIEAttachmentData
+import aiux.elements.model.AIEStackFrameData
 import aiux.elements.model.AIEConfirmationData
 import aiux.elements.model.AIEContextData
 import aiux.elements.model.AIEFileTreeData
@@ -246,6 +251,93 @@ class AIEChatTest {
     fun copyTextJoinsEveryTextPart() {
         val message = AIEChatMessageData("a", parts = listOf(text, tool, AIEChatPartData.Text("y", "Next")))
         assertEquals("Done\n\nNext", aieChatMessageData(message).text)
+    }
+
+    @Test
+    fun everyPartEventCarriesItsMessageAndPartIds() {
+        val events = mutableListOf<AIEEvent>()
+        val checkpoint = AIEChatPartData.Checkpoint("c1", "Saved")
+        aieChatPartHandler("m1", checkpoint, events::add)(
+            AIEEvent.of("aiux.checkpoint.restore", "checkpointId" to "c1"),
+        )
+        val terminal = AIEChatPartData.Terminal("t1", output = "ok")
+        aieChatPartHandler("m1", terminal, events::add)(AIEEvent.of("aiux.terminal.clear"))
+        assertEquals(
+            listOf(
+                AIEEvent.of("aiux.checkpoint.restore", "checkpointId" to "c1", "messageId" to "m1", "partId" to "c1"),
+                AIEEvent.of("aiux.terminal.clear", "messageId" to "m1", "partId" to "t1"),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun partIdsNeverReplaceWhatAnEventAlreadyHolds() {
+        val event = AIEEvent.of("aiux.error.retry", "messageId" to "own")
+        assertEquals(
+            AIEEvent.of("aiux.error.retry", "messageId" to "own", "partId" to "p"),
+            event.fromPart("other", "p"),
+        )
+        assertEquals(event, event.fromPart("", null))
+    }
+
+    @Test
+    fun aSuggestionNamesThePartThatOfferedIt() {
+        fun suggestion(id: String) = AIEChatPartData.Suggestion(id, listOf(AIESuggestionItemData("$id-1", id)))
+        val message = AIEChatMessageData("m", parts = listOf(suggestion("a"), suggestion("b")))
+        val pressed = AIEEvent.of("aiux.suggestion.select", "suggestionId" to "b-1", "prompt" to "b")
+        assertEquals(
+            AIEEvent.of(
+                "aiux.suggestion.select",
+                "suggestionId" to "b-1", "prompt" to "b", "messageId" to "m", "partId" to "b",
+            ),
+            aieChatSuggestionEvent(pressed, message),
+        )
+        assertEquals(pressed, aieChatSuggestionEvent(pressed, null))
+    }
+
+    @Test
+    fun onlyTheAssistantWritesMarkdown() {
+        assertEquals(
+            listOf(AIEMessageRole.USER, AIEMessageRole.SYSTEM),
+            AIEMessageRole.entries.filter(::aieMessageIsLiteral).sortedBy { it != AIEMessageRole.USER },
+        )
+    }
+
+    @Test
+    fun fractionalNumbersRoundInsteadOfBlankingTheElement() {
+        fun part(json: String) = AIEJson.decodeFromString(AIEChatPartData.serializer(), json)
+        val reasoning = part("""{"type":"reasoning","id":"r","text":"hm","durationMs":1200.5}""")
+        assertEquals(1201, (reasoning as AIEChatPartData.Reasoning).durationMs)
+        val terminal = part("""{"type":"terminal","id":"t","output":"x","exitCode":1.0}""")
+        assertEquals(1, (terminal as AIEChatPartData.Terminal).exitCode)
+        val context = part(
+            """{"type":"context","id":"c","usedTokens":10.4,"maxTokens":100.0,"inputTokens":2.6,
+                "outputTokens":1.2,"reasoningTokens":0.5,"cachedTokens":null}""",
+        ) as AIEChatPartData.Context
+        assertEquals(
+            listOf<Long?>(10, 100, 3, 1, 1, null),
+            with(context) {
+                listOf(usedTokens, maxTokens, inputTokens, outputTokens, reasoningTokens, cachedTokens)
+            },
+        )
+        val subagent = part("""{"type":"subagent","id":"s","name":"a","durationMs":4999.9}""")
+        assertEquals(5000, (subagent as AIEChatPartData.Subagent).durationMs)
+    }
+
+    @Test
+    fun standaloneElementDataRoundsFractionalNumbersToo() {
+        fun <T> decode(serializer: KSerializer<T>, json: String) = AIEJson.decodeFromString(serializer, json)
+        val frame = decode(AIEStackFrameData.serializer(), """{"file":"a","line":3.0,"column":4.6}""")
+        assertEquals(3 to 5, frame.line to frame.column)
+        val results = decode(
+            AIETestResultsData.serializer(),
+            """{"durationMs":9.5,"suites":[{"name":"s","tests":[{"name":"t","durationMs":0.4}]}]}""",
+        )
+        assertEquals(10, results.durationMs)
+        assertEquals(0, results.suites.single().tests.single().durationMs)
+        val file = decode(AIEAttachmentData.serializer(), """{"id":"f","name":"f","sizeBytes":1.5}""")
+        assertEquals(2, file.sizeBytes)
     }
 
     /** Every element fixture, sent as a chat part, reaches its view with the same data. */

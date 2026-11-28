@@ -2,10 +2,12 @@ package aiux.compose
 
 import aiux.AiuxSession
 import aiux.compose.components.aiuxComposerSendAction
+import aiux.compose.components.fromPart
 import aiux.compose.mapping.AIUXChatData
 import aiux.compose.mapping.aiuxChatData
 import aiux.compose.mapping.aiuxChatLayout
 import aiux.compose.mapping.partGroups
+import aiux.compose.model.AIUXAction
 import aiux.compose.model.AIUXCapability
 import aiux.compose.model.AIUXModelParser
 import aiux.compose.model.AIUXPart
@@ -29,7 +31,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Snapshot to element data, one rule per protocol part kind. */
@@ -185,6 +190,104 @@ class ChatMappingTest {
         assertNull(confirmation("rejected").resolvedLabel)
         assertEquals(AIEConfirmationState.OUTPUT_AVAILABLE, confirmation("approved").state)
         assertEquals(true, confirmation("executed").approved)
+    }
+
+    @Test
+    fun aPendingApprovalAwayFromItsToolNamesItAndShowsItsInput() {
+        val extra = ""","tools":[{"id":"t1","name":"run","status":"running","input":{"cmd":"rm -rf dist"}}],
+            "approvals":[{"id":"a1","prompt":"Go?","description":"Why","toolId":"t1","status":"requested"}]"""
+        val data = map("""{"id":"p","type":"approval","approvalId":"a1"}""", extra)
+        val call = assertIs<AIEChatPartData.Tool>(data.parts().single())
+        assertEquals("t1:a1", call.id)
+        assertEquals("run", call.name)
+        assertEquals(AIEToolState.APPROVAL_REQUESTED, call.state)
+        assertEquals("rm -rf dist", call.input!!.jsonObject.getValue("cmd").jsonPrimitive.content)
+        assertEquals("a1", call.approval?.id)
+        assertEquals("Why", call.approval?.description)
+        // The request stands in for the call, so it gets no second row.
+        assertTrue(data.activity.isEmpty())
+    }
+
+    @Test
+    fun aSecondPendingApprovalAlsoNamesItsToolAndHidesNeither() {
+        val data = map(
+            """{"id":"p","type":"tool","toolId":"t1"},{"id":"q","type":"approval","approvalId":"a2"}""",
+            ""","tools":[{"id":"t1","name":"run","status":"running","input":{"q":1}}],
+                "approvals":[{"id":"a1","prompt":"One?","toolId":"t1","status":"requested"},
+                  {"id":"a2","prompt":"Two?","toolId":"t1","status":"requested"}]""",
+        )
+        val calls = data.parts().map { assertIs<AIEChatPartData.Tool>(it) }
+        assertEquals(listOf("a1", "a2"), calls.map { it.approval?.id })
+        assertEquals(listOf("run", "run"), calls.map { it.name })
+        assertTrue(calls.all { it.input != null })
+        assertEquals(2, calls.map { it.id }.distinct().size)
+
+        val loose = aiuxChatData(
+            snapshot(
+                """"tools":[{"id":"t1","name":"run","status":"running"}],
+                    "approvals":[{"id":"a1","prompt":"One?","toolId":"t1","status":"requested"},
+                      {"id":"a2","prompt":"Two?","toolId":"t1","status":"requested"}]""",
+            ),
+        )
+        assertEquals(
+            listOf("a1", "a2"),
+            loose.activity.map { assertIs<AIEChatPartData.Tool>(it).approval?.id },
+        )
+    }
+
+    @Test
+    fun toolAndApprovalRowsAppearOnceInTheWholeSnapshot() {
+        val data = aiuxChatData(
+            snapshot(
+                """"messages":[
+                      {"id":"m1","role":"assistant","status":"complete","parts":[
+                        {"id":"a","type":"tool","toolId":"t1"},{"id":"b","type":"approval","approvalId":"a1"}]},
+                      {"id":"m2","role":"assistant","status":"complete","parts":[
+                        {"id":"c","type":"tool","toolId":"t1"},{"id":"d","type":"approval","approvalId":"a1"},
+                        {"id":"e","type":"approval","approvalId":"a2"}]}],
+                    "tools":[{"id":"t1","name":"run","status":"completed"},
+                      {"id":"t2","name":"loose","status":"completed"},{"id":"t2","name":"loose","status":"completed"}],
+                    "approvals":[{"id":"a1","prompt":"One?","status":"approved"},
+                      {"id":"a2","prompt":"Two?","toolId":"t1","status":"approved"},
+                      {"id":"a3","prompt":"Three?","status":"requested"},
+                      {"id":"a3","prompt":"Three?","status":"requested"}]""",
+            ),
+        )
+        val (first, second) = data.chat.messages.map { it.parts.orEmpty() }
+        assertEquals(2, first.size)
+        assertTrue(second.isEmpty())
+        assertEquals(2, data.activity.size)
+        assertEquals("t2", assertIs<AIEChatPartData.Tool>(data.activity[0]).id)
+        assertEquals("a3", assertIs<AIEChatPartData.Confirmation>(data.activity[1]).id)
+    }
+
+    @Test
+    fun onlyAssistantMarkdownIsMarkdown() {
+        val parts = """{"id":"a","type":"text","text":"**a**"},{"id":"b","type":"markdown","markdown":"**b**"},
+            {"id":"c","type":"code","code":"c"}"""
+        fun literal(role: String) = aiuxChatData(snapshot(message(parts, role = role)))
+            .parts().map { assertIs<AIEChatPartData.Text>(it).literal }
+        assertEquals(listOf(true, null, false), literal("assistant"))
+        listOf("user", "system", "tool").forEach { assertEquals(listOf(true, true, false), literal(it), it) }
+    }
+
+    @Test
+    fun fractionalNumbersInASnapshotAreRounded() {
+        val reasoning = only<AIEChatPartData.Reasoning>(
+            """{"id":"r","type":"reasoning","text":"hm","state":"done","durationMs":1200.5}""",
+        )
+        assertEquals(1201, reasoning.durationMs)
+    }
+
+    @Test
+    fun passthroughAndElementActionsNameTheirPart() {
+        val retry = AIUXAction("aiux.error.retry", JsonObject(mapOf("messageId" to JsonPrimitive("m1"))))
+        assertEquals(
+            mapOf("messageId" to JsonPrimitive("m1"), "partId" to JsonPrimitive("p")),
+            retry.fromPart("m1", "p").payload.toMap(),
+        )
+        // Activity belongs to no message.
+        assertEquals(retry, retry.fromPart("", "p"))
     }
 
     @Test

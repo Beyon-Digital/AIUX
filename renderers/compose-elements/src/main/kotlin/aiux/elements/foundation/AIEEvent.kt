@@ -20,6 +20,17 @@ data class AIEEvent(
     val action: String,
     val payload: JsonObject = JsonObject(emptyMap()),
 ) {
+    /**
+     * This event with the `messageId` and `partId` of the chat part that raised it. Blank ids are
+     * left out, and fields the payload already holds are kept.
+     */
+    fun fromPart(messageId: String?, partId: String?): AIEEvent {
+        val target = listOf("messageId" to messageId, "partId" to partId)
+            .filter { !it.second.isNullOrEmpty() }
+            .associate { (key, id) -> key to JsonPrimitive(id) }
+        return copy(payload = JsonObject(target + payload))
+    }
+
     companion object {
         /** `AIEEvent.of("aiux.file.select", "path" to path)`. Null values are omitted. */
         fun of(action: String, vararg fields: Pair<String, Any?>): AIEEvent =

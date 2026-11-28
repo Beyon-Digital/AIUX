@@ -5,6 +5,7 @@ import aiux.elements.model.AIEChatPartData
 import aiux.elements.model.AIEChatStatus
 import aiux.elements.model.AIEMessageRole
 import aiux.elements.model.AIESuggestionItemData
+import aiux.elements.model.partId
 
 // Row layout of the conversation. Pure, no Compose. It follows the element chat, whose own
 // helpers cannot see passthrough parts.
@@ -123,26 +124,7 @@ internal fun AIUXChatData.partGroups(parts: List<AIEChatPartData>): List<AIUXCha
 
 /** Follows the part, so the reader's open choices survive new parts arriving. */
 internal fun aiuxChatPartKey(part: AIEChatPartData): String {
-    val id = when (part) {
-        is AIEChatPartData.Text -> part.id
-        is AIEChatPartData.Reasoning -> part.id
-        is AIEChatPartData.Tool -> part.id
-        is AIEChatPartData.ChainOfThought -> part.id
-        is AIEChatPartData.Checkpoint -> part.id
-        is AIEChatPartData.Confirmation -> part.id
-        is AIEChatPartData.Context -> part.id
-        is AIEChatPartData.FileTree -> part.id
-        is AIEChatPartData.InlineCitation -> part.id
-        is AIEChatPartData.Plan -> part.id
-        is AIEChatPartData.Queue -> part.id
-        is AIEChatPartData.Sources -> part.id
-        is AIEChatPartData.StackTrace -> part.id
-        is AIEChatPartData.Subagent -> part.id
-        is AIEChatPartData.Suggestion -> part.id
-        is AIEChatPartData.Task -> part.id
-        is AIEChatPartData.Terminal -> part.id
-        is AIEChatPartData.TestResults -> part.id
-        is AIEChatPartData.Unsupported -> part.type
-    }
+    // Only a placeholder has no id; its type is its passthrough key.
+    val id = part.partId ?: (part as? AIEChatPartData.Unsupported)?.type
     return "${part.javaClass.simpleName}:$id"
 }

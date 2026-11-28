@@ -1,5 +1,6 @@
 package aiux.elements.elements
 
+import aiux.elements.foundation.AIEEvent
 import aiux.elements.foundation.AIEEventHandler
 import aiux.elements.model.AIEChainOfThoughtData
 import aiux.elements.model.AIEChatData
@@ -28,6 +29,7 @@ import aiux.elements.model.AIETaskData
 import aiux.elements.model.AIETerminalData
 import aiux.elements.model.AIETestResultsData
 import aiux.elements.model.AIEToolData
+import aiux.elements.model.partId
 import aiux.elements.primitives.AIEFlowRow
 import aiux.elements.primitives.AIETrace
 import aiux.elements.primitives.AIETraceLine
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonPrimitive
 
 // Presentation: pure, no Compose.
 
@@ -231,6 +234,27 @@ internal fun aieChatCitedSources(parts: List<AIEChatPartData>): List<AIESourceDa
     }
 }
 
+/** [onEvent] for one part of a message: every event also carries `messageId` and `partId`. */
+internal fun aieChatPartHandler(
+    messageId: String,
+    part: AIEChatPartData,
+    onEvent: AIEEventHandler,
+): AIEEventHandler = { onEvent(it.fromPart(messageId, part.partId)) }
+
+/**
+ * A suggestion pressed above the input, with the `messageId` and `partId` of the part of [message]
+ * that offered it. Other events come back unchanged.
+ */
+fun aieChatSuggestionEvent(event: AIEEvent, message: AIEChatMessageData?): AIEEvent {
+    if (message == null) return event
+    val id = (event.payload["suggestionId"] as? JsonPrimitive)?.content ?: return event
+    val part = aieChatParts(message)
+        .filterIsInstance<AIEChatPartData.Suggestion>()
+        .firstOrNull { part -> part.suggestions.any { it.id == id } }
+        ?: return event
+    return event.fromPart(message.id, part.id)
+}
+
 /** The message as the message element reads it. Its text is every text part, and is what Copy writes. */
 internal fun aieChatMessageData(message: AIEChatMessageData): AIEMessageData = AIEMessageData(
     id = message.id,
@@ -386,6 +410,7 @@ fun AIEChatPart(
             sources = sources,
             onLink = { onEvent(aieMessageLinkEvent(it)) },
             onCitationOpen = { onEvent(aieSourceOpenEvent(it)) },
+            literal = part.literal ?: aieMessageIsLiteral(role),
         )
         is AIEChatPartData.Reasoning -> AIEReasoningView(part.toData(), onEvent, modifier)
         is AIEChatPartData.Tool -> AIEToolView(part.toData(), onEvent, modifier)
@@ -409,7 +434,7 @@ fun AIEChatPart(
 
 /**
  * One message and its parts: text, element parts and shared trace columns, in order. Footer and
- * error events carry the message's id.
+ * error events carry the message's id; events raised by a part also carry the part's id.
  *
  * @param thinking shows the "Thinking" line in the body.
  */
@@ -420,10 +445,11 @@ fun AIEChatMessage(
     thinking: Boolean = false,
     onEvent: AIEEventHandler = {},
 ) {
-    val parts = aieChatParts(message)
-    val data = aieChatMessageData(message)
+    val parts = remember(message) { aieChatParts(message) }
+    // Joins every text part, so it is rebuilt only when the message changes.
+    val data = remember(message) { aieChatMessageData(message) }
     val actions = aieMessagePresentation(data).actions
-    val sources = aieChatCitedSources(parts)
+    val sources = remember(parts) { aieChatCitedSources(parts) }
     // Suggestions and unknown parts after the text must not stop it streaming.
     val tail = parts.lastOrNull(::aieChatPartVisible)
     // Keyed so the copied state never carries over to another message.
@@ -498,7 +524,9 @@ fun AIEChatMessage(
                     if (group.trace) {
                         AIETrace(Modifier.fillMaxWidth()) {
                             group.parts.forEach { part ->
-                                key(aieChatPartKey(part)) { AIEChatPart(part, onEvent = onEvent) }
+                                key(aieChatPartKey(part)) {
+                                    AIEChatPart(part, onEvent = aieChatPartHandler(data.id, part, onEvent))
+                                }
                             }
                         }
                     } else {
@@ -508,7 +536,7 @@ fun AIEChatMessage(
                             role = data.role,
                             streaming = data.streaming == true && part == tail,
                             sources = sources,
-                            onEvent = onEvent,
+                            onEvent = aieChatPartHandler(data.id, part, onEvent),
                         )
                     }
                 }
@@ -584,7 +612,10 @@ fun AIEChatView(
                     .padding(start = AIESpace.s4, top = AIESpace.s2, end = AIESpace.s4, bottom = AIESpace.s4),
                 verticalArrangement = Arrangement.spacedBy(AIESpace.s2),
             ) {
-                AIESuggestionView(AIESuggestionData(presentation.suggestions), onEvent)
+                AIESuggestionView(
+                    data = AIESuggestionData(presentation.suggestions),
+                    onEvent = { onEvent(aieChatSuggestionEvent(it, data.messages.lastOrNull())) },
+                )
                 AIEPromptInputView(presentation.input, onEvent)
             }
         }

@@ -130,6 +130,9 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
     private val tools = snapshot.toolById
     private val approvals = snapshot.approvalById
 
+    /** Tool and approval rows already placed, so each appears once in the whole snapshot. */
+    private val seen = HashSet<String>()
+
     private val referencedParts = snapshot.messages.flatMap { it.parts }
     private val referencedTools =
         referencedParts.filterIsInstance<AIUXPart.ToolRef>().mapTo(HashSet()) { it.toolId }
@@ -178,7 +181,8 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
         val aliases = HashMap<String, String>()
         // Indices of the text parts that came from prose, where citation links live.
         val prose = mutableListOf<Int>()
-        val seen = HashSet<String>()
+        // Only the assistant writes markdown; other roles are shown as written.
+        val literal = if (message.role == AIRole.Assistant) null else true
         val run = mutableListOf<AIESourceData>()
         var runId = ""
 
@@ -199,15 +203,18 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
             flushSources()
 
             when (part) {
-                is AIUXPart.Text -> {
-                    prose += parts.size
-                    parts += AIEChatPartData.Text(part.id, part.text)
-                }
+                // A `text` part is never markdown, whoever wrote it.
+                is AIUXPart.Text -> parts += AIEChatPartData.Text(part.id, part.text, literal = true)
                 is AIUXPart.Markdown -> {
-                    prose += parts.size
-                    parts += AIEChatPartData.Text(part.id, part.markdown)
+                    if (literal == null) prose += parts.size
+                    parts += AIEChatPartData.Text(part.id, part.markdown, literal)
                 }
-                is AIUXPart.Code -> parts += AIEChatPartData.Text(part.id, fencedCode(part.code, part.language))
+                // Fenced here, so it draws as a code block for every role.
+                is AIUXPart.Code -> parts += AIEChatPartData.Text(
+                    part.id,
+                    fencedCode(part.code, part.language),
+                    literal = false,
+                )
                 is AIUXPart.Image -> attachments += attachmentData(part.attachment, part.id, image = true)
                 is AIUXPart.Attachment -> attachments += attachmentData(part.attachment, part.id, image = false)
                 is AIUXPart.ToolRef -> {
@@ -223,7 +230,7 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
                     if (approval == null) {
                         parts += placeholder(part, message.id)
                     } else if (approval.id !in foldedApprovals && seen.add("approval:${approval.id}")) {
-                        parts += aiuxConfirmationPart(approval, approval.toolId?.let(tools::get))
+                        parts += standalonePart(approval)
                     }
                 }
                 else -> parts += aiuxElementPart(part, streaming) ?: placeholder(part, message.id)
@@ -261,19 +268,21 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
         )
     }
 
+    /** An approval that no tool row shows. */
+    private fun standalonePart(approval: AIUXApproval): AIEChatPartData {
+        val tool = approval.toolId?.let(tools::get)
+        // A pending request draws the call, so a tool no message names needs no row of its own.
+        if (tool != null && approval.status == AIApprovalStatus.Requested &&
+            tool.id !in referencedTools && tool.id !in toolApprovals
+        ) {
+            seen.add("tool:${tool.id}")
+        }
+        return aiuxApprovalPart(approval, tool, streaming)
+    }
+
     private fun toolParts(tool: AIUXTool, messageId: String): List<AIEChatPartData> {
-        val approval = toolApprovals[tool.id]
-        val state = toolState(tool, approval)
-        val data = AIEChatPartData.Tool(
-            id = tool.id,
-            name = tool.name,
-            state = state,
-            input = tool.input.present(),
-            output = tool.result.present(),
-            errorText = tool.error?.message,
-            streaming = streaming,
-            approval = approval?.let { AIEToolApprovalData(it.id, it.prompt, approvalDescription(it)) },
-        )
+        val data = toolData(tool, toolApprovals[tool.id], streaming)
+        val state = data.state
         val progress = tool.progress
         if (progress == null || tool.status != AIToolStatus.Running) return listOf(data)
         if (state == AIEToolState.APPROVAL_REQUESTED || state == AIEToolState.OUTPUT_DENIED) {
@@ -287,10 +296,12 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
         val surfaces = referencedParts.filterIsInstance<AIUXPart.SurfaceRef>().mapTo(HashSet()) { it.surfaceId }
         val artifacts = referencedParts.filterIsInstance<AIUXPart.ArtifactRef>().mapTo(HashSet()) { it.artifactId }
         return buildList {
-            snapshot.tools.filter { it.id !in referencedTools }
+            snapshot.tools.filter { it.id !in referencedTools && seen.add("tool:${it.id}") }
                 .forEach { addAll(toolParts(it, "")) }
-            snapshot.approvals.filter { it.id !in referencedApprovals && it.id !in foldedApprovals }
-                .forEach { add(aiuxConfirmationPart(it, it.toolId?.let(tools::get))) }
+            snapshot.approvals
+                .filter { it.id !in referencedApprovals && it.id !in foldedApprovals }
+                .filter { seen.add("approval:${it.id}") }
+                .forEach { add(standalonePart(it)) }
             snapshot.artifacts.filter { it.id !in artifacts }
                 .forEach { add(placeholder(AIUXPart.ArtifactRef("activity-artifact-${it.id}", it.id), "")) }
             snapshot.surfaces.filter { it.id !in surfaces }
@@ -494,7 +505,35 @@ private fun approvalDescription(approval: AIUXApproval): String? = listOfNotNull
     approval.expiresAt?.takeIf { approval.status == AIApprovalStatus.Requested }?.let { "Expires $it" },
 ).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }
 
-/** An approval drawn on its own. [tool] is the call it gates, if any. */
+private fun toolData(tool: AIUXTool, approval: AIUXApproval?, streaming: Boolean?) = AIEChatPartData.Tool(
+    id = tool.id,
+    name = tool.name,
+    state = toolState(tool, approval),
+    input = tool.input.present(),
+    output = tool.result.present(),
+    errorText = tool.error?.message,
+    streaming = streaming,
+    approval = approval?.let { AIEToolApprovalData(it.id, it.prompt, approvalDescription(it)) },
+)
+
+/**
+ * An approval drawn away from its tool's row. [tool] is the call it gates, if any. While it is
+ * pending, a known call is drawn with it, so the reader sees its name and input before deciding;
+ * everything else is a confirmation.
+ */
+fun aiuxApprovalPart(
+    approval: AIUXApproval,
+    tool: AIUXTool? = null,
+    streaming: Boolean? = null,
+): AIEChatPartData =
+    if (tool != null && approval.status == AIApprovalStatus.Requested) {
+        // The tool may have a row of its own, so the id names the approval too.
+        toolData(tool, approval, streaming).copy(id = "${tool.id}:${approval.id}")
+    } else {
+        aiuxConfirmationPart(approval, tool)
+    }
+
+/** An approval drawn as a confirmation. [tool] is the call it gates, if any. */
 fun aiuxConfirmationPart(approval: AIUXApproval, tool: AIUXTool? = null): AIEChatPartData.Confirmation {
     val status = approval.status
     return AIEChatPartData.Confirmation(
@@ -578,13 +617,16 @@ private val UnsafeInLink = Regex("[\\s()<>]")
  * Points `aiux-cite:` links at the source that stayed. The element reads the id as written, so a
  * percent-encoded id is rewritten to the source's own id.
  */
-private fun resolveCitations(text: String, aliases: Map<String, String>, sourceIds: Set<String>): String =
-    CiteLink.replace(text) { match ->
+private fun resolveCitations(text: String, aliases: Map<String, String>, sourceIds: Set<String>): String {
+    // Nothing to point at means nothing to rewrite, so a streaming message skips the regex.
+    if (aliases.isEmpty() && sourceIds.isEmpty()) return text
+    return CiteLink.replace(text) { match ->
         val (prefix, raw) = match.destructured
         val decoded = percentDecode(raw)
         val target = aliases[raw] ?: aliases[decoded] ?: decoded.takeIf { raw !in sourceIds && it in sourceIds }
         if (target == null || UnsafeInLink.containsMatchIn(target)) match.value else prefix + target
     }
+}
 
 private fun percentDecode(value: String): String = try {
     URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")

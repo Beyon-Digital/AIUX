@@ -1,7 +1,10 @@
+@file:UseSerializers(AIERoundedIntSerializer::class, AIERoundedLongSerializer::class)
+
 package aiux.elements.model
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.JsonElement
 
 // Standalone element payloads. Field names match the camelCase wire names in elements.ts.

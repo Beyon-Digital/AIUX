@@ -91,7 +91,8 @@ fun AIECodeBlock(
     val lines = remember(code, language) { aieHighlight(code.withoutFinalNewline(), language) }
     val base = if (destructive) colors.destructive else colors.foreground
     val rendered = remember(lines, colors, base) { lines.map { annotate(it, colors, base) } }
-    val copyText = remember(code, lines) {
+    // Built on press: terminal output is joined from its tokens, without the escape codes.
+    val copyText = {
         if (aieLanguage(language) == "ansi") {
             lines.joinToString("\n") { line -> line.joinToString("") { it.text } }
         } else {
@@ -240,7 +241,7 @@ private fun CodeLines(
 }
 
 @Composable
-private fun CopyButton(text: String) {
+private fun CopyButton(text: () -> String) {
     val clipboard = LocalClipboardManager.current
     var presses by remember { mutableIntStateOf(0) }
     var copied by remember { mutableStateOf(false) }
@@ -253,7 +254,7 @@ private fun CopyButton(text: String) {
     }
     IconButton(
         onClick = {
-            clipboard.setText(AnnotatedString(text))
+            clipboard.setText(AnnotatedString(text()))
             presses++
         },
         // The live region makes screen readers announce "Copied".

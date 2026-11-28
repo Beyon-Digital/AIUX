@@ -22,6 +22,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -138,14 +139,14 @@ fun ColumnScope.AIEToolContent(
 @Composable
 fun AIEToolInput(input: JsonElement?, modifier: Modifier = Modifier) {
     if (input == null || input == JsonNull) return
-    ToolCodeBlock("Input", aieToolCode(input), modifier)
+    ToolCodeBlock("Input", remember(input) { aieToolCode(input) }, modifier)
 }
 
 /** The output block, then the error block. Renders nothing when there is neither. */
 @Composable
 fun AIEToolOutput(output: JsonElement?, errorText: String? = null, modifier: Modifier = Modifier) {
     if (output != null && output != JsonNull) {
-        ToolCodeBlock("Output", aieToolCode(output), modifier)
+        ToolCodeBlock("Output", remember(output) { aieToolCode(output) }, modifier)
     }
     if (!errorText.isNullOrEmpty()) {
         ToolCodeBlock("Error", AIEToolCode(errorText, "text"), modifier, destructive = true)
@@ -200,10 +201,19 @@ internal class AIEToolApprovalState(initiallyPressed: Boolean = false) {
 
 internal fun aieToolApprovalId(data: AIEToolData): String = data.approval?.id ?: data.id
 
+/** "Tool: <name>" on its own line, then the approval's description. */
+internal fun aieToolApprovalDescription(toolName: String?, description: String?): String? =
+    listOfNotNull(toolName?.let { "Tool: $it" }, description?.takeIf { it.isNotEmpty() })
+        .joinToString("\n")
+        .ifEmpty { null }
+
 /**
- * Approve or deny a call. Both buttons disable after one press.
+ * Approve or deny a call. Both buttons disable after one press. The reader must see what they
+ * approve, so pass [toolName] and [input] for a tool call.
  *
  * @param approvalId echoed back as `approvalId`; a new id enables the buttons again.
+ * @param toolName named above [description].
+ * @param input shown in a code block above the buttons.
  */
 @Composable
 fun AIEToolApproval(
@@ -211,6 +221,8 @@ fun AIEToolApproval(
     title: String,
     modifier: Modifier = Modifier,
     description: String? = null,
+    toolName: String? = null,
+    input: JsonElement? = null,
     onEvent: AIEEventHandler = {},
 ) {
     key(approvalId) {
@@ -222,8 +234,9 @@ fun AIEToolApproval(
         AIEItem(
             title = title,
             modifier = modifier,
-            description = description,
+            description = aieToolApprovalDescription(toolName, description),
             icon = AIEIconName.Terminal,
+            details = if (input == null || input == JsonNull) null else { { AIEToolInput(input) } },
         ) {
             AIEButton(
                 onClick = { resolve(false) },
@@ -258,6 +271,8 @@ fun AIEToolView(
                 title = presentation.title,
                 modifier = modifier,
                 description = data.approval?.description,
+                toolName = data.name,
+                input = data.input,
                 onEvent = onEvent,
             )
         } else {

@@ -60,10 +60,20 @@ class AIEMarkdownTest {
 
     @Test
     fun unsafeLinksKeepTheirLabelOnly() {
-        val result = runs("[a](javascript:alert(1)) ![b](http://x.dev/i.png) [c](/d)")
+        val result = runs("[a](javascript:alert(1)) ![b](data:image/png;base64,AA==) [c](/d)")
         assertEquals("a b c", result.plain())
         assertTrue(result.links().isEmpty())
         assertNull(runs("[x](&#106;avascript:alert(1))").single().link)
+    }
+
+    @Test
+    fun remoteImagesBecomeAltTextLinks() {
+        val result = runs("![b](http://x.dev/i.png) ![](https://x.dev/j.png) ![c][ref]\n\n[ref]: https://x.dev/k.png")
+        assertEquals("b Image c", result.plain())
+        assertEquals(
+            listOf("http://x.dev/i.png", "https://x.dev/j.png", "https://x.dev/k.png"),
+            result.links(),
+        )
     }
 
     @Test

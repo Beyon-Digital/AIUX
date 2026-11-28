@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import aiux.compose.mapping.AIUXChatData
@@ -27,6 +28,7 @@ import aiux.elements.model.AIEChatMessageData
 import aiux.elements.model.AIEChatPartData
 import aiux.elements.model.AIEMessageRole
 import aiux.elements.model.AIESourceData
+import aiux.elements.model.partId
 import aiux.elements.primitives.AIETrace
 import aiux.elements.theme.AIE
 import aiux.elements.theme.AIEType
@@ -35,6 +37,13 @@ import kotlinx.serialization.json.buildJsonObject
 
 /** Element events are AIUX actions: same ids, same payloads (design/actions.json). */
 internal fun AIEEvent.toAction(): AIUXAction = AIUXAction(action, payload)
+
+/**
+ * An action raised by a part of the message [messageId], with `messageId` and `partId` added.
+ * Activity outside every message (an empty id) is left as it is.
+ */
+internal fun AIUXAction.fromPart(messageId: String, partId: String?): AIUXAction =
+    if (messageId.isEmpty()) this else AIEEvent(id, payload).fromPart(messageId, partId).toAction()
 
 private fun idAction(action: String, field: String, id: String) =
     AIUXAction(action, buildJsonObject { put(field, JsonPrimitive(id)) })
@@ -54,7 +63,9 @@ internal fun AIUXChatMessage(
 ) {
     val parts = message.parts.orEmpty()
     // Targets of the `aiux-cite:` links in the text.
-    val sources = parts.filterIsInstance<AIEChatPartData.Sources>().flatMap { it.sources }
+    val sources = remember(parts) {
+        parts.filterIsInstance<AIEChatPartData.Sources>().flatMap { it.sources }
+    }
     // Suggestions after the text must not stop it streaming.
     val tail = parts.lastOrNull { data.visible(it) }
     val note = message.footer
@@ -142,7 +153,7 @@ private fun ChatParts(
                 role = role,
                 streaming = part === streamingPart,
                 sources = sources,
-                onEvent = { onAction(it.toAction()) },
+                onEvent = { onAction(it.toAction().fromPart(messageId, part.partId)) },
             )
         }
     }

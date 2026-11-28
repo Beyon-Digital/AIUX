@@ -27,7 +27,8 @@ import kotlin.math.max
 /**
  * Outline row with an optional icon, a title, an optional description and trailing [actions].
  * Actions sit at the end while the text can keep its minimum width beside them; otherwise they
- * wrap onto their own line below the text.
+ * wrap onto their own line below the text. [details] take the full width between the two, and
+ * the actions then always sit below them.
  * ```
  * AIEItem(title = "Run tests?", description = "Runs in the project root.", icon = AIEIconName.Terminal) {
  *     AIEButton(onClick = deny, variant = AIEButtonVariant.Outline, size = AIEButtonSize.Sm) { Text("Deny") }
@@ -40,6 +41,7 @@ fun AIEItem(
     modifier: Modifier = Modifier,
     description: String? = null,
     icon: AIEIconName? = null,
+    details: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = AIE.colors
@@ -62,6 +64,7 @@ fun AIEItem(
                     }
                 }
             }
+            if (details != null) Column { details() }
             if (actions != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(AIESpace.s2),
@@ -75,13 +78,30 @@ fun AIEItem(
     ) { measurables, constraints ->
         val maxWidth = constraints.maxWidth
         val gapPx = gap.roundToPx()
-        val actions = measurables.getOrNull(1)?.measure(constraints.copy(minWidth = 0))
+        val block = if (details == null) {
+            null
+        } else {
+            measurables[1].measure(constraints.copy(minWidth = maxWidth, minHeight = 0))
+        }
+        val trailing = if (actions == null) null else measurables.last()
+        val actions = trailing?.measure(constraints.copy(minWidth = 0))
         val textMin = measurables[0].minIntrinsicWidth(Constraints.Infinity)
-        val sideBySide = actions == null || actions.width + gapPx + textMin <= maxWidth
+        val sideBySide = block == null &&
+            (actions == null || actions.width + gapPx + textMin <= maxWidth)
         val textWidth = if (actions == null || !sideBySide) maxWidth else maxWidth - gapPx - actions.width
         val text = measurables[0].measure(constraints.copy(minWidth = 0, maxWidth = textWidth))
 
         when {
+            block != null -> {
+                val blockTop = text.height + gapPx
+                val actionsTop = blockTop + block.height + gapPx
+                val height = if (actions == null) blockTop + block.height else actionsTop + actions.height
+                layout(maxWidth, height) {
+                    text.placeRelative(0, 0)
+                    block.placeRelative(0, blockTop)
+                    actions?.placeRelative(0, actionsTop)
+                }
+            }
             actions == null -> layout(maxWidth, text.height) {
                 text.placeRelative(0, 0)
             }
