@@ -1,15 +1,18 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 
 // MARK: - Tool status (plan §8)
 //
-// `AIToolStatus` renders a session `Tool` record: name, lifecycle status,
-// live progress, and result/error summaries. It is display-only — tools are
-// executed by the host/agent, never by the renderer.
+// `AIToolStatus` renders a session `Tool` record with the tool element, plus
+// its progress while it runs. An approval for the tool (from the render model)
+// is shown as part of it. It is display-only — tools are executed by the
+// host/agent, never by the renderer.
 
-/// Card for one tool invocation: started → progress → completed/failed.
+/// One tool invocation: running -> completed / failed / awaiting approval.
 public struct AIToolStatus: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.aiuxRenderModel) private var model
 
     public let tool: AIUXTool
 
@@ -18,83 +21,11 @@ public struct AIToolStatus: View {
     }
 
     public var body: some View {
-        let colors = theme.colors(for: colorScheme)
-        VStack(alignment: .leading, spacing: theme.space(.xs)) {
-            HStack(spacing: theme.space(.sm)) {
-                statusIcon
-                    .foregroundStyle(statusColor)
-                Text(tool.name)
-                    .font(theme.typography.label)
-                    .foregroundStyle(colors.muted)
-                statusBadge
-                Spacer()
-            }
-
-            if let progress = tool.progress {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let fraction = progress.fraction {
-                        ProgressView(value: fraction)
-                            .tint(colors.accent)
-                    } else if tool.status == .running {
-                        ProgressView()
-                            .tint(colors.accent)
-                    }
-                    if let label = progress.label {
-                        Text(label)
-                            .font(theme.typography.caption)
-                            .foregroundStyle(colors.muted)
-                    }
-                }
-            }
-
-            if let error = tool.error {
-                Text(error.message)
-                    .font(theme.typography.caption)
-                    .foregroundStyle(colors.destructive)
-                    .padding(.leading, theme.space(.lg))
-            } else if let result = aiuxJSONDescription(tool.result) {
-                Text(result)
-                    .font(theme.typography.caption)
-                    .foregroundStyle(colors.muted)
-                    .lineLimit(4)
-                    .textSelection(.enabled)
-                    .padding(.horizontal, theme.space(.sm))
-                    .padding(.vertical, theme.space(.xs))
-                    .background(colors.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.sm)))
-                    .padding(.leading, theme.space(.lg))
+        let chat = AIUXChatModel.single(tool, in: model.snapshot)
+        VStack(alignment: .leading, spacing: AIESpace.s2) {
+            ForEach(chat.activity, id: \.aiuxKey) { part in
+                AIUXElementPartView(part: part, model: chat)
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Tool \(tool.name): \(tool.status.rawValue)")
-    }
-
-    @ViewBuilder
-    private var statusIcon: some View {
-        switch tool.status {
-        case .running:
-            ProgressView()
-                .controlSize(.mini)
-        case .completed:
-            Image(systemName: "checkmark.circle.fill")
-        case .failed:
-            Image(systemName: "xmark.octagon.fill")
-        }
-    }
-
-    private var statusColor: Color {
-        let colors = theme.colors(for: colorScheme)
-        switch tool.status {
-        case .running: return colors.muted
-        case .completed: return colors.muted
-        case .failed: return colors.destructive
-        }
-    }
-
-    @ViewBuilder
-    private var statusBadge: some View {
-        Text(tool.status.rawValue)
-            .font(theme.typography.caption)
-            .foregroundStyle(statusColor)
     }
 }

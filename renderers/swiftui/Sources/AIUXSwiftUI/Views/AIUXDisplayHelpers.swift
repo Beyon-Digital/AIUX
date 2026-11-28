@@ -44,12 +44,6 @@ func aiuxMarkdownText(_ source: String) -> Text {
     return Text(verbatim: source)
 }
 
-/// Human-readable byte count ("12 KB") for attachment rows.
-func aiuxByteCount(_ bytes: UInt64?) -> String? {
-    guard let bytes else { return nil }
-    return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-}
-
 /// Compact JSON string for free-form payloads (tool input/result, metadata).
 /// Scalars render verbatim — `JSONSerialization` only accepts top-level
 /// objects/arrays, so a bare `true`, `42`, or `null` result needs its own
@@ -114,18 +108,6 @@ func aiuxDecodeDataImage(_ url: URL) -> Image? {
     #else
     return nil
     #endif
-}
-
-/// A small icon keyed to a semantic attachment `mimeType` prefix.
-func aiuxAttachmentIcon(mimeType: String?) -> String {
-    guard let mimeType else { return "paperclip" }
-    if mimeType.hasPrefix("image/") { return "photo" }
-    if mimeType.hasPrefix("audio/") { return "waveform" }
-    if mimeType.hasPrefix("video/") { return "film" }
-    if mimeType.contains("pdf") { return "doc.richtext" }
-    if mimeType.hasPrefix("text/") { return "doc.plaintext" }
-    if mimeType.contains("zip") || mimeType.contains("archive") { return "archivebox" }
-    return "paperclip"
 }
 
 /// A semantic icon name for a context entity `kind`.

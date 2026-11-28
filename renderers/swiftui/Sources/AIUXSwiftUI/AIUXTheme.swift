@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 
 // MARK: - Theme contract (plan §7)
 //
@@ -220,67 +223,26 @@ public struct AIUXResolvedColors {
 // MARK: - Defaults
 
 extension AIUXTheme {
-    /// The stock AIUX theme — neutral surfaces, a restrained accent, platform
-    /// text styles. Hosts replace roles wholesale; they never restyle parts.
+    /// The stock AIUX theme: the generated element tokens as color roles,
+    /// platform text styles. Hosts replace roles wholesale; they never restyle
+    /// parts.
     public static let `default` = AIUXTheme(
         colors: AIUXColorRoles(
-            background: AIUXColor(
-                light: (1.0, 1.0, 1.0, 1.0),
-                dark: (0.047, 0.047, 0.047, 1.0)
-            ),
-            surface: AIUXColor(
-                light: (0.957, 0.957, 0.961, 1.0),
-                dark: (0.141, 0.141, 0.141, 1.0)
-            ),
-            surfaceElevated: AIUXColor(
-                light: (1.0, 1.0, 1.0, 1.0),
-                dark: (0.16, 0.16, 0.16, 1.0)
-            ),
-            userSurface: AIUXColor(
-                light: (0.925, 0.925, 0.945, 1.0),
-                dark: (0.184, 0.184, 0.184, 1.0)
-            ),
+            background: token(\.background),
+            surface: token(\.secondary),
+            surfaceElevated: token(\.card),
+            userSurface: token(\.muted),
             assistantSurface: AIUXColor(.clear),
-            accent: AIUXColor(
-                light: (0.05, 0.05, 0.05, 1.0),
-                dark: (1.0, 1.0, 1.0, 1.0)
-            ),
-            accentForeground: AIUXColor(
-                light: (1.0, 1.0, 1.0, 1.0),
-                dark: (0.05, 0.05, 0.05, 1.0)
-            ),
-            muted: AIUXColor(
-                light: (0.44, 0.44, 0.44, 1.0),
-                dark: (0.706, 0.706, 0.706, 1.0)
-            ),
-            border: AIUXColor(
-                light: (0.902, 0.902, 0.902, 1.0),
-                dark: (0.2, 0.2, 0.2, 1.0)
-            ),
-            destructive: AIUXColor(
-                light: (0.851, 0.176, 0.125, 1.0),
-                dark: (0.976, 0.439, 0.4, 1.0)
-            ),
-            success: AIUXColor(
-                light: (0.16, 0.60, 0.34, 1.0),
-                dark: (0.36, 0.76, 0.50, 1.0)
-            ),
-            warning: AIUXColor(
-                light: (0.80, 0.52, 0.10, 1.0),
-                dark: (0.95, 0.70, 0.25, 1.0)
-            ),
-            inputSurface: AIUXColor(
-                light: (1.0, 1.0, 1.0, 1.0),
-                dark: (0.122, 0.122, 0.122, 1.0)
-            ),
-            codeSurface: AIUXColor(
-                light: (0.09, 0.09, 0.09, 1.0),
-                dark: (0.09, 0.09, 0.09, 1.0)
-            ),
-            codeForeground: AIUXColor(
-                light: (0.925, 0.925, 0.925, 1.0),
-                dark: (0.925, 0.925, 0.925, 1.0)
-            )
+            accent: token(\.primary),
+            accentForeground: token(\.primaryForeground),
+            muted: token(\.mutedForeground),
+            border: token(\.border),
+            destructive: token(\.destructive),
+            success: token(\.success),
+            warning: token(\.warning),
+            inputSurface: token(\.background),
+            codeSurface: token(\.muted),
+            codeForeground: token(\.foreground)
         ),
         typography: AIUXTypography(
             body: .body,
@@ -295,6 +257,55 @@ extension AIUXTheme {
         motion: AIUXMotion(duration: 0.18),
         density: .regular
     )
+}
+
+// MARK: - Element palette
+
+extension AIUXTheme {
+    private static func token(_ role: KeyPath<AIEPalette, Color>) -> AIUXColor {
+        AIUXColor(light: AIEPalette.light[keyPath: role], dark: AIEPalette.dark[keyPath: role])
+    }
+
+    /// The color roles as the element palettes. Roles the theme lacks (such as
+    /// the foreground and syntax colors) keep their tokens. `assistantSurface`,
+    /// `codeSurface` and `codeForeground` have no element counterpart.
+    public var elementTheme: AIEThemeValues {
+        AIEThemeValues(
+            light: elementPalette(base: .light, scheme: .light),
+            dark: elementPalette(base: .dark, scheme: .dark)
+        )
+    }
+
+    /// The element theme with `inputSurface` behind the composer.
+    var composerElementTheme: AIEThemeValues {
+        var theme = elementTheme
+        theme.light.background = colors.inputSurface.light
+        theme.dark.background = colors.inputSurface.dark
+        return theme
+    }
+
+    private func elementPalette(base: AIEPalette, scheme: ColorScheme) -> AIEPalette {
+        let roles = AIUXResolvedColors(roles: colors, scheme: scheme)
+        var palette = base
+        palette.background = roles.background
+        palette.card = roles.surfaceElevated
+        palette.popover = roles.surfaceElevated
+        palette.primary = roles.accent
+        palette.primaryForeground = roles.accentForeground
+        palette.secondary = roles.surface
+        palette.accent = roles.surface
+        palette.muted = roles.userSurface
+        palette.mutedForeground = roles.muted
+        palette.destructive = roles.destructive
+        palette.success = roles.success
+        palette.warning = roles.warning
+        palette.border = roles.border
+        // The tokens draw inputs and the focus ring in their own tones; they
+        // follow the theme only once the host changes the source role.
+        if roles.border != base.border { palette.input = roles.border }
+        if roles.accent != base.primary { palette.ring = roles.accent }
+        return palette
+    }
 }
 
 // MARK: - Environment
@@ -312,8 +323,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Apply an AIUX theme to a subtree.
+    /// Apply an AIUX theme to a subtree, elements included.
     public func aiuxTheme(_ theme: AIUXTheme) -> some View {
         environment(\.aiuxTheme, theme)
+            .aieTheme(theme.elementTheme)
     }
 }

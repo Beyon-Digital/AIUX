@@ -1,4 +1,4 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.0
 import PackageDescription
 
 // The iOS example: a SwiftUI app over AIUXSwiftUI + the real UniFFI core
@@ -20,7 +20,7 @@ import PackageDescription
 // this before `swift build`).
 let package = Package(
     name: "AIUXExample",
-    platforms: [.iOS(.v16), .macOS(.v13)],
+    platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
         .library(name: "AIUXExampleApp", targets: ["AIUXExampleApp"]),
         .executable(name: "AIUXExample", targets: ["AIUXExample"]),
@@ -54,5 +54,6 @@ let package = Package(
                 .unsafeFlags(["-L../../bindings/swift/Sources/AIUXCoreFFI/lib"])
             ]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 
 // MARK: - Semantic surface renderer (plan §6, ADR 0006)
 //
@@ -113,7 +116,7 @@ struct AIUXNodeView: View {
                 .padding(theme.padding(layout.padding))
 
         case .code(let code, let language, let layout):
-            AICodeBlock(code: code, language: language)
+            AIECodeBlock(code: code, language: language, title: language ?? "code")
                 .padding(theme.padding(layout.padding))
 
         case .icon(let name, let size, let layout):

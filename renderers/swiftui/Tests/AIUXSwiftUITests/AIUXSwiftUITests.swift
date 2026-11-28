@@ -3,6 +3,6 @@ import XCTest
 
 final class AIUXSwiftUITests: XCTestCase {
     func testProtocolVersion() {
-        XCTAssertEqual(AIUXSwiftUI.protocolVersion, "0.1")
+        XCTAssertEqual(AIUXSwiftUI.protocolVersion, "0.2")
     }
 }
