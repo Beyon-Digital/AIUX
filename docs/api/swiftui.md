@@ -1,6 +1,6 @@
 # SwiftUI renderer — `AIUXSwiftUI`
 
-Native SwiftUI renderer for iOS 16+ / macOS 13+. Distributed inside
+Native SwiftUI renderer for iOS 18+ / macOS 15+. Distributed inside
 `aiux-swift-package.tar.gz` (see [install](../integration/install.md#swift)).
 The renderer package itself never depends on the core bindings — it talks to a
 JSON backend protocol, so it can be driven by the real UniFFI `AiuxSession`, a

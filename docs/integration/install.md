@@ -15,7 +15,7 @@ to stay on stable.
 | Expo SDK 57 | Native bridge exists for iOS/Android; npm tarball must contain both platform artifacts; development build required |
 | Plain React Native Fabric bridge | Scaffold only; private and excluded from release. Use Expo modules in an RN app with compatible Expo modules installed |
 | GraphQL adapter | Scaffold only; private and excluded. SSE, WebSocket and AI SDK adapters are implemented |
-| SwiftUI / Swift core | Standalone `aiux-swift-package.tar.gz` on GitHub Releases; iOS 16+, macOS 13+; local SwiftPM package |
+| SwiftUI / Swift core | Standalone `aiux-swift-package.tar.gz` on GitHub Releases; iOS 18+, macOS 15+; local SwiftPM package |
 | Compose / Kotlin core | `aiux-android-maven.tar.gz` contains AARs and POMs with dependencies; local Maven repository, API 24+, compile SDK 36, Java 17 |
 | Rust core | Git dependency at a release tag; crates.io publication not configured |
 | Dart / Flutter | Git dependencies at a release tag; pub.dev publication not configured. Native C ABI must be supplied for the app's target |
@@ -68,7 +68,7 @@ Published packages contain the iOS XCFramework, generated Swift API, SwiftUI
 renderer and Android Maven artifacts/POMs. Consumers must not run
 `prepare:ios`, use repository `includeBuild`, or compile Rust. Android resolves
 bundled Maven coordinates through the bridge's Gradle configuration. iOS needs
-an iOS 16+ deployment target. See [Expo example](../../examples/expo) for
+an iOS 18+ deployment target. See [Expo example](../../examples/expo) for
 `AIConversation`, session bootstrap and batched transport usage.
 
 ## Swift

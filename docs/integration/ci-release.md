@@ -38,7 +38,8 @@ Stable tags are `vX.Y.Z`; semver prerelease tags `vX.Y.Z-<suffix>` (e.g.
 `v0.2.0-rc.1`) are accepted everywhere a stable tag is: tag validation,
 release assembly, draft recovery and publication. An RC requires **every**
 versioned manifest — root `package.json`, the eight package manifests,
-`Cargo.toml`, both `pubspec.yaml`s and `bridges/expo/android/build.gradle` —
+`Cargo.toml`, both `pubspec.yaml`s, the three published Gradle modules and
+`bridges/expo/android/build.gradle` —
 to carry the identical prerelease version before tagging; `release-check.mjs`
 fails otherwise. Prereleases publish to npm **`next`** and GitHub
 **prerelease**; `latest` never moves for them.
@@ -73,7 +74,9 @@ fails otherwise. Prereleases publish to npm **`next`** and GitHub
 ## Third-party licenses
 
 MIT covers first-party code. `third-party-notices.mjs` preserves upstream license
-and copyright files in native/WASM distributions. UniFFI remains MPL-2.0; its
+and copyright files in native/WASM distributions, and adds the texts kept in
+`tools/licenses/` for Lucide, shadcn, Streamdown, Shiki and JetBrains Markdown
+(the web package carries the four that apply to it). UniFFI remains MPL-2.0; its
 unmodified source crates and license text are included alongside source URLs.
 This meets the source-availability requirement described by [Mozilla](https://www.mozilla.org/en-US/MPL/2.0/FAQ/#q8-i-want-to-distribute-outside-my-organization-executable-programs-or-libraries-that-i-have-compiled-from-someone-elses-unchanged-mpl-licensed-source-code-either-standalone-or-part-of-a-larger-work-what-do-i-have-to-do).
 Do not relabel upstream code as MIT or discard bundled notices.

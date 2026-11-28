@@ -54,6 +54,38 @@ jobs:
         # conformance fixture event — not just JSON.parse.
         run: node tools/validate-protocol.mjs
 
+  # Generated token, icon and wrapper files must match design/**. Any edit to a
+  # generator, its inputs or its outputs lands in one of these three lanes.
+  generated:
+    name: Generated sources are current
+    needs: detect
+    if: >-
+      needs.detect.outputs.js == 'true' || needs.detect.outputs.swift == 'true' ||
+      needs.detect.outputs.kotlin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Design tokens (staleness + contrast)
+        run: node tools/gen-tokens.mjs --check
+      - name: Regenerate icons and Expo element wrappers
+        run: |
+          node tools/gen-icons.mjs
+          node tools/gen-expo-elements.mjs
+          changed=$(git status --porcelain)
+          if [ -n "$changed" ]; then
+            echo "Stale generated files; run the generators and commit the result:"
+            echo "$changed"
+            git diff
+            exit 1
+          fi
+
   rust:
     name: Rust fmt / clippy / test
     needs: detect
@@ -80,10 +112,13 @@ jobs:
     name: Swift bindings + tests
     needs: detect
     if: needs.detect.outputs.swift == 'true'
-    runs-on: macos-latest
+    # Pinned: tools 6.0, iOS 18 / macOS 15 and iOS 26 symbols behind #available.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Swift element + renderer tests (no Rust core needed)
+        run: swift test --package-path renderers/swiftui
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Generate UniFFI Swift bindings
@@ -96,7 +131,7 @@ jobs:
       - name: Swift package build + tests
         run: |
           set -e
-          for pkg in renderers/swiftui examples/ios-native bindings/swift; do
+          for pkg in examples/ios-native bindings/swift; do
             if [ -f "$pkg/Package.swift" ]; then
               echo "== swift build/test in $pkg"
               (cd "$pkg" && swift build && \
@@ -121,6 +156,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: gradle/actions/setup-gradle@v4
+      - name: Compose element tests (no Rust core needed)
+        run: ./gradlew :renderers:compose-elements:testDebugUnitTest --no-daemon
       - name: UniFFI Kotlin binding generation + native libs
         run: bash bindings/kotlin/generate.sh
       - name: Gradle build
@@ -220,7 +257,7 @@ jobs:
     name: Expo iOS compile
     needs: detect
     if: needs.detect.outputs.expo == 'true' || needs.detect.outputs.swift == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4

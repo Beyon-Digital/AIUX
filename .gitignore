@@ -66,4 +66,5 @@ bridges/expo/android/vendor/
 
 # Generated third-party notices/source bundles
 bindings/wasm/js/LICENSES/
+renderers/web/LICENSES/
 bridges/expo/LICENSES/

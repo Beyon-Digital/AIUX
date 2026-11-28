@@ -80,7 +80,8 @@ jobs:
   build-apple:
     name: Bindings + XCFramework
     needs: conformance
-    runs-on: macos-latest
+    # Xcode 26: the elements use iOS 26 SDK symbols behind #available.
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -143,15 +144,16 @@ jobs:
       - name: Generate UniFFI Kotlin bindings + NDK slices
         run: bash bindings/kotlin/generate.sh
       - name: Build AARs
-        run: ./gradlew :bindings:kotlin:assembleRelease :renderers:compose:assembleRelease --no-daemon
+        run: ./gradlew :bindings:kotlin:assembleRelease :renderers:compose-elements:assembleRelease :renderers:compose:assembleRelease --no-daemon
       - name: Publish local Maven repository (AARs + dependency POMs)
-        run: ./gradlew :bindings:kotlin:publishReleasePublicationToReleaseRepository :renderers:compose:publishReleasePublicationToReleaseRepository --no-daemon
+        run: ./gradlew :bindings:kotlin:publishReleasePublicationToReleaseRepository :renderers:compose-elements:publishReleasePublicationToReleaseRepository :renderers:compose:publishReleasePublicationToReleaseRepository --no-daemon
       - run: node tools/third-party-notices.mjs
       - name: Package android artifacts
         run: |
           mkdir -p dist
           cp bindings/kotlin/build/outputs/aar/*.aar dist/
           cp renderers/compose/build/outputs/aar/*.aar dist/
+          cp renderers/compose-elements/build/outputs/aar/*.aar dist/
           tar -czf dist/aiux-kotlin-bindings.tar.gz -C bindings/kotlin/build/generated .
           cp -R dist/third-party dist/maven/LICENSES
           cp LICENSE dist/maven/
@@ -221,7 +223,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     steps:

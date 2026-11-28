@@ -66,6 +66,32 @@ test('classify: core change fans out to rust-derived lanes', () => {
   assert.equal(r.js, false);
 });
 
+test('classify: design changes hit every element library lane', () => {
+  for (const file of ['design/tokens/aiux.tokens.json', 'design/elements.json', 'design/fixtures/elements/tool.json']) {
+    const r = classify([file]);
+    for (const lane of ['swift', 'kotlin', 'js', 'web', 'expo']) assert.equal(r[lane], true, `${lane} ${file}`);
+    for (const lane of ['proto', 'rust', 'flutter', 'conformance']) assert.equal(r[lane], false, `${lane} ${file}`);
+  }
+});
+
+test('classify: element module paths hit their lanes', () => {
+  const probes = {
+    'renderers/compose-elements/src/main/kotlin/x.kt': ['kotlin', 'expo'],
+    'examples/android-gallery/build.gradle.kts': ['kotlin', 'js'],
+    'renderers/swiftui/Sources/AIUXElements/x.swift': ['swift', 'expo'],
+    'examples/ios-native/Gallery/Sources/x.swift': ['swift', 'js'],
+    'renderers/web/src/elements/x.tsx': ['js', 'web'],
+    'adapters/shared/src/elements.ts': ['js'],
+    'tools/gen-tokens.mjs': ['js'],
+    'tools/gen-icons.mjs': ['js'],
+    'tools/gen-expo-elements.mjs': ['js'],
+  };
+  for (const [file, lanes] of Object.entries(probes)) {
+    const r = classify([file]);
+    assert.deepEqual(Object.keys(r).filter(l => r[l]).sort(), [...lanes].sort(), file);
+  }
+});
+
 test('classify: workspace manifests hit the JS lanes', () => {
   const r = classify(['package.json', 'pnpm-lock.yaml']);
   for (const lane of ['js', 'web', 'expo', 'proto']) assert.equal(r[lane], true, lane);

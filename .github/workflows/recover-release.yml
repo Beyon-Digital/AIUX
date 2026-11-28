@@ -52,7 +52,7 @@ jobs:
           assert.equal(run.head_branch,process.env.RELEASE_TAG);
           assert.equal(run.head_sha,execFileSync('git',['rev-parse',`${process.env.RELEASE_TAG}^{commit}`],{encoding:'utf8'}).trim());
           const jobs=JSON.parse(readFileSync('original-jobs.json')).jobs;
-          for(const name of ['Validate release tag','Full conformance suite','Build Rust targets','Bindings + XCFramework','Android artifacts (AARs)','WASM + JS packages','Clean Expo consumer (ubuntu-latest)','Clean Expo consumer (macos-latest)']) assert.equal(jobs.find(j=>j.name===name)?.conclusion,'success',name);
+          for(const name of ['Validate release tag','Full conformance suite','Build Rust targets','Bindings + XCFramework','Android artifacts (AARs)','WASM + JS packages','Clean Expo consumer (ubuntu-latest)','Clean Expo consumer (macos-26)']) assert.equal(jobs.find(j=>j.name===name)?.conclusion,'success',name);
           JS
       - uses: actions/download-artifact@v4
         with:

@@ -1,5 +1,7 @@
 // `@beyond-digital/aiux-web/elements`. Element components are added here.
 export * from "./shared.js";
+// Hosts that theme a wrapper element provide it here so overlays inherit it.
+export { PortalContainerContext } from "../lib/portal.js";
 export * from "./markdown.jsx";
 export * from "./tool.jsx";
 export * from "./chain-of-thought.jsx";
