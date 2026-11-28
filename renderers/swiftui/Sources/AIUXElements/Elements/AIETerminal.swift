@@ -79,7 +79,9 @@ private struct AIETerminalOutput: View {
     @State private var contentHeight: CGFloat?
 
     var body: some View {
-        let lines = aieHighlight(output, language: "ansi")
+        // A final newline would draw an empty last row.
+        let trimmed = output.last?.isNewline == true ? String(output.dropLast()) : output
+        let lines = aieHighlight(trimmed, language: "ansi")
         let shape = RoundedRectangle(cornerRadius: AIERadius.lg)
 
         ScrollView(.vertical) {

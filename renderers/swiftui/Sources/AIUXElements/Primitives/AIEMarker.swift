@@ -59,11 +59,12 @@ public struct AIEMarker<Trailing: View>: View {
                     .accessibilityHidden(true)
             }
         case .separator:
+            // The label takes its width first; the rules share what is left.
             HStack(spacing: AIESpace.s3) {
                 rule
-                label
+                label.lineLimit(1).layoutPriority(1)
                 rule
-                trailing
+                trailing.fixedSize().layoutPriority(2)
             }
         }
     }
@@ -86,7 +87,7 @@ public struct AIEMarker<Trailing: View>: View {
     private var rule: some View {
         Rectangle()
             .fill(colors.border)
-            .frame(maxWidth: .infinity)
+            .frame(minWidth: AIESpace.s4, maxWidth: .infinity)
             .frame(height: 1)
             .accessibilityHidden(true)
     }
