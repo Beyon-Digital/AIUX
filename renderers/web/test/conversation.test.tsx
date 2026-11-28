@@ -150,3 +150,134 @@ describe("AIConversation", () => {
     expect(screen.getByRole("feed")).toHaveAttribute("aria-busy", "true");
   });
 });
+
+describe("AIConversation canonical actions", () => {
+  const base: AiuxSnapshot = {
+    sessionId: "s1",
+    messages: [
+      {
+        id: "u1",
+        role: "user",
+        parts: [
+          {
+            id: "f1",
+            type: "attachment",
+            attachment: { name: "a.pdf", uri: "javascript:alert(1)" },
+          },
+          { id: "p1", type: "text", text: "Hi" },
+        ],
+      },
+      {
+        id: "m1",
+        role: "assistant",
+        parts: [
+          { id: "c1", type: "checkpoint", label: "Before change" },
+          { id: "p2", type: "approval", approvalId: "a1" },
+          { id: "p3", type: "markdown", markdown: "[x](javascript:alert(1))" },
+        ],
+      },
+    ],
+    approvals: [{ id: "a1", prompt: "Deploy?", status: "requested" }],
+  };
+
+  it("emits approval, checkpoint and attachment actions", async () => {
+    const onAction = vi.fn();
+    const user = userEvent.setup();
+    render(<AIConversation session={stubSession(base)} onAction={onAction} />);
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+    await user.click(screen.getByRole("button", { name: "Open a.pdf" }));
+    expect(onAction.mock.calls.map(([action]) => action)).toEqual([
+      {
+        id: "aiux.approval.resolve",
+        payload: { approvalId: "a1", decision: "approved" },
+      },
+      { id: "aiux.checkpoint.restore", payload: { checkpointId: "c1" } },
+      { id: "aiux.attachment.open", payload: { attachmentId: "f1" } },
+    ]);
+  });
+
+  it("never links unsafe urls", () => {
+    const { container } = render(
+      <AIConversation session={stubSession(base)} />,
+    );
+    expect(container.innerHTML).not.toContain("javascript:");
+  });
+
+  it("disables approval and send without a host, keeping the draft", async () => {
+    const user = userEvent.setup();
+    render(<AIConversation session={stubSession(base)} />);
+    expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+    const input = screen.getByLabelText("Message");
+    await user.type(input, "kept{Enter}");
+    expect(input).toHaveValue("kept");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Attach files" }),
+    ).toBeDisabled();
+  });
+
+  it("offers Stop during a run, which emits aiux.composer.cancel", async () => {
+    const onAction = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <AIConversation
+        session={stubSession({ ...base, activeRunId: "r1" })}
+        onAction={onAction}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Send" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(onAction).toHaveBeenCalledWith({
+      id: "aiux.composer.cancel",
+      payload: {},
+    });
+  });
+
+  it("emits picked files as aiux.composer.attach", async () => {
+    const onAction = vi.fn();
+    const user = userEvent.setup();
+    const { container } = render(
+      <AIConversation session={stubSession(base)} onAction={onAction} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Attach files" }));
+    expect(onAction).not.toHaveBeenCalled();
+    await user.upload(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["x"], "n.txt", { type: "text/plain" }),
+    );
+    expect(onAction).toHaveBeenCalledExactlyOnceWith({
+      id: "aiux.composer.attach",
+      payload: {
+        files: [{ name: "n.txt", sizeBytes: 1, mimeType: "text/plain" }],
+      },
+    });
+  });
+
+  it("shows Thinking while a run has nothing to show", () => {
+    render(
+      <AIConversation
+        session={stubSession({
+          activeRunId: "r1",
+          messages: [base.messages![0]!],
+        })}
+      />,
+    );
+    expect(screen.getByText("Thinking")).toBeInTheDocument();
+  });
+
+  it("themes the element variables from the theme roles", () => {
+    const { container } = render(
+      <AIConversation
+        session={stubSession(base)}
+        theme={{ colorScheme: "dark", colors: { accent: "#ff0000" } }}
+      />,
+    );
+    const root = container.querySelector(".aiux") as HTMLElement;
+    expect(root).toHaveClass("dark");
+    expect(root.style.getPropertyValue("--primary")).toBe("#ff0000");
+    expect(root.style.getPropertyValue("--ring")).toBe("#ff0000");
+  });
+});

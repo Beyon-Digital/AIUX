@@ -12,12 +12,13 @@ import {
 import { cn } from "../lib/utils.js";
 import { emit, hostName, type ElementEvent, type ElementViewProps } from "./shared.js";
 
-/** One row per URL: the first source with a given URL wins. */
+/** One row per URL: the first source with a given URL wins. Sources without one are kept. */
 export function uniqueSources(sources: SourceData[]): SourceData[] {
   const seen = new Set<string>();
   return sources.filter((source) => {
-    if (seen.has(source.url)) return false;
-    seen.add(source.url);
+    const key = source.url || `id:${source.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
 }
@@ -134,7 +135,7 @@ export function SourcesView({
       <SourcesTrigger count={sources.length} />
       <SourcesContent>
         {sources.map((source) => (
-          <Source key={source.url} source={source} onEvent={onEvent} />
+          <Source key={source.url || source.id} source={source} onEvent={onEvent} />
         ))}
       </SourcesContent>
     </Sources>

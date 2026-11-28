@@ -123,11 +123,16 @@ export type ChatPartGroup =
   | { kind: "part"; part: ChatPartData };
 
 /** Visible parts in order, with consecutive trace-like parts gathered together. */
-export function groupChatParts(parts: ChatPartData[]): ChatPartGroup[] {
+export function groupChatParts(
+  parts: ChatPartData[],
+  /** Parts the caller draws itself: always visible, never inside a trace. */
+  isCustom?: (part: ChatPartData) => boolean,
+): ChatPartGroup[] {
   const groups: ChatPartGroup[] = [];
   for (const part of parts) {
-    if (!isChatPartVisible(part)) continue;
-    if (!TRACE_PARTS.has(part.type)) {
+    const custom = isCustom?.(part) === true;
+    if (!custom && !isChatPartVisible(part)) continue;
+    if (custom || !TRACE_PARTS.has(part.type)) {
       groups.push({ kind: "part", part });
       continue;
     }
@@ -156,7 +161,11 @@ export type ChatPresentation = {
   input: PromptInputData;
 };
 
-export function getChatPresentation(data: ChatData): ChatPresentation {
+export function getChatPresentation(
+  data: ChatData,
+  /** Whether a part draws something, for callers that add their own kinds. */
+  isVisible: (part: ChatPartData) => boolean = isChatPartVisible,
+): ChatPresentation {
   const { messages, status } = data;
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
@@ -179,7 +188,7 @@ export function getChatPresentation(data: ChatData): ChatPresentation {
   } else if (
     (busy || last.streaming === true) &&
     !last.errorText &&
-    !parts.some(isChatPartVisible)
+    !parts.some(isVisible)
   ) {
     presentation.thinking = { messageId: last.id };
   }
@@ -201,6 +210,8 @@ export function Chat({ className, ...props }: ComponentProps<"div">) {
 export type ChatConversationProps = ComponentProps<typeof MessageScrollerContent> & {
   /** Classes for the scroller frame. */
   scrollerClassName?: string | undefined;
+  /** Roles and handlers for the scrolling element. */
+  viewportProps?: ComponentProps<typeof MessageScrollerViewport> | undefined;
 };
 
 /**
@@ -210,6 +221,7 @@ export type ChatConversationProps = ComponentProps<typeof MessageScrollerContent
 export function ChatConversation({
   className,
   scrollerClassName,
+  viewportProps,
   children,
   ...props
 }: ChatConversationProps) {
@@ -221,7 +233,7 @@ export function ChatConversation({
       scrollPreviousItemPeek={64}
     >
       <MessageScroller className={cn("flex-1", scrollerClassName)}>
-        <MessageScrollerViewport>
+        <MessageScrollerViewport {...viewportProps}>
           {/* Gutters and gap include the 4px each row pads itself with. */}
           <MessageScrollerContent
             className={cn("gap-4 px-3 py-3 sm:px-5 lg:px-7", className)}
@@ -352,6 +364,8 @@ export type ChatPartsProps = {
   variant?: MessagePresentation["variant"] | undefined;
   /** The message is still streaming: a trailing text part shows a caret. */
   streaming?: boolean | undefined;
+  /** Draws a part in place of its element. Return `undefined` to keep the element. */
+  renderPart?: ((part: ChatPartData) => ReactNode) | undefined;
   onEvent?: OnEvent;
 };
 
@@ -359,13 +373,25 @@ export type ChatPartsProps = {
 const partKey = (part: ChatPartData) => `${part.type}:${part.id}`;
 
 /** A message body: text, element parts and shared trace columns, in order. */
-export function ChatParts({ parts, align, variant, streaming, onEvent }: ChatPartsProps) {
+export function ChatParts({
+  parts,
+  align,
+  variant,
+  streaming,
+  renderPart,
+  onEvent,
+}: ChatPartsProps) {
   const sources = citedSources(parts);
   const tail = parts.at(-1);
+  const custom = new Map<ChatPartData, ReactNode>();
+  for (const part of parts) {
+    const node = renderPart?.(part);
+    if (node !== undefined) custom.set(part, node);
+  }
 
   return (
     <>
-      {groupChatParts(parts).map((group) => {
+      {groupChatParts(parts, (part) => custom.has(part)).map((group) => {
         if (group.kind === "trace") {
           return (
             <Trace key={partKey(group.parts[0]!)}>
@@ -376,6 +402,13 @@ export function ChatParts({ parts, align, variant, streaming, onEvent }: ChatPar
           );
         }
         const { part } = group;
+        if (custom.has(part)) {
+          return (
+            <div key={partKey(part)} data-slot="chat-part" className="w-full min-w-0">
+              {custom.get(part)}
+            </div>
+          );
+        }
         if (part.type === "text") {
           return (
             <ChatPart
@@ -404,12 +437,20 @@ export type ChatMessageProps = {
   message: ChatMessageData;
   /** Shows the "Thinking" line in the body. */
   thinking?: boolean | undefined;
+  /** Draws a part in place of its element. Return `undefined` to keep the element. */
+  renderPart?: ChatPartsProps["renderPart"];
   onEvent?: OnEvent;
   className?: string | undefined;
 };
 
 /** One message and its parts. Footer and error events carry the message's id. */
-export function ChatMessage({ message, thinking = false, onEvent, className }: ChatMessageProps) {
+export function ChatMessage({
+  message,
+  thinking = false,
+  renderPart,
+  onEvent,
+  className,
+}: ChatMessageProps) {
   const { id: messageId, attachments = [], feedback } = message;
   const parts = getChatMessageParts(message);
   const text = parts.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n\n");
@@ -495,6 +536,7 @@ export function ChatMessage({ message, thinking = false, onEvent, className }: C
           align={align}
           variant={variant}
           streaming={message.streaming}
+          renderPart={renderPart}
           onEvent={onEvent}
         />
         {thinking ? <ChatThinking /> : null}

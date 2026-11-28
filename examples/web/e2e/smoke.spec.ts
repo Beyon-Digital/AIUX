@@ -16,7 +16,7 @@ test.describe("examples/web smoke", () => {
     ).toBeVisible();
   });
 
-  test("composer submits through the host → live assistant stream", async ({
+  test("composer sends through the host → live assistant stream", async ({
     page,
   }) => {
     await page.goto("/");
@@ -29,7 +29,7 @@ test.describe("examples/web smoke", () => {
       page.getByText(/scripted streaming reply/, { exact: false }).first(),
     ).toBeVisible({ timeout: 20_000 });
     // Host logged the semantic action it received.
-    await expect(page.getByText(/aiux\.composer\.submit/).first()).toBeVisible();
+    await expect(page.getByText(/aiux\.composer\.send/).first()).toBeVisible();
   });
 
   test("fixture switch + embedded mode render", async ({ page }) => {
@@ -37,9 +37,9 @@ test.describe("examples/web smoke", () => {
     await page
       .getByRole("combobox", { name: "Fixture" })
       .selectOption("approval-requested");
-    await expect(page.getByRole("alertdialog").first()).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(
+      page.getByRole("button", { name: "Approve" }).first(),
+    ).toBeVisible({ timeout: 30_000 });
     await page
       .getByRole("combobox", { name: "Mode" })
       .selectOption("embedded");

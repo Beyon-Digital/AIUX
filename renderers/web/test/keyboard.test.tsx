@@ -54,7 +54,7 @@ describe("feed keyboard navigation", () => {
 });
 
 describe("composer keyboard behavior", () => {
-  it("Enter submits aiux.composer.submit and clears the input", async () => {
+  it("Enter sends aiux.composer.send and clears the input", async () => {
     const onAction = vi.fn();
     const user = userEvent.setup();
     render(
@@ -64,8 +64,8 @@ describe("composer keyboard behavior", () => {
     await user.type(input, "ship it{Enter}");
     expect(onAction).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: "aiux.composer.submit",
-        payload: { text: "ship it" },
+        id: "aiux.composer.send",
+        payload: { text: "ship it", attachmentIds: [] },
       }),
     );
     expect(input).toHaveValue("");
@@ -80,7 +80,9 @@ describe("composer keyboard behavior", () => {
     );
     const input = screen.getByLabelText("Message");
     await user.type(input, "line1{Shift>}{Enter}{/Shift}line2");
-    expect(onAction).not.toHaveBeenCalled();
+    expect(onAction).not.toHaveBeenCalledWith(
+      expect.objectContaining({ id: "aiux.composer.send" }),
+    );
     expect(input).toHaveValue("line1\nline2");
   });
 

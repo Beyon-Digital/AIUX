@@ -25,22 +25,29 @@ const session = AiuxSession.create(wasmCore(wasm), "{}");
 
 ## What's inside
 
-- **`AIConversation`** — header, context bar, `role="feed"` message list
-  (PageUp/PageDown/Home/End article navigation, scroll-pinning), activity
-  rail for snapshot entities not referenced by any message part, composer,
+- **`AIConversation`** — header, context bar, message scroller with a
+  `role="feed"` viewport (PageUp/PageDown/Home/End article navigation,
+  follows new content while at the end), activity section for snapshot
+  entities not referenced by any message part, suggestions, prompt input and
   drag/drop attach overlay. `session` prop takes a live `AiuxSession`;
-  `sessionId` resolves via `AiuxSessionProvider`.
-- **All 13 part types** — text, markdown (AST-only via react-markdown +
-  `skipHtml`, URL scheme allowlist, `target=_blank rel=noopener` — never
-  `dangerouslySetInnerHTML`), code with copy-to-clipboard, image, attachment
-  (real link), citation, tool, approval (`role="alertdialog"` + resolve
-  actions), artifact preview, status, progress, surface, error + retry.
+  `sessionId` resolves via `AiuxSessionProvider`. Messages and parts are drawn
+  by the elements (`@beyond-digital/aiux-web/elements`).
+- **All 21 part types** — text, markdown, code, image, attachment, citation,
+  tool, approval, reasoning, steps, checkpoint, suggestions, fileTree,
+  stackTrace, terminal and testResults map to elements; artifact, status,
+  progress, surface and error use the protocol renderers. Raw HTML is never
+  rendered and URLs pass a scheme allowlist.
+- **`toChatData(snapshot)`** — the pure mapper behind it: snapshot to element
+  data. Kinds without an element come back as `{type: "aiux", part}` parts.
 - **`AISurface`** — all 26 §6 surface primitives mapped to semantic DOM/ARIA
   (card→`section`, list→`ul/ol`, keyValue→`dl`, table→scoped `th`, menu→
   `details`+`role=menu`, inputs with per-surface field state merged into
   action payloads).
 - **Theme** — `AiuxTheme` → `--aiux-*` CSS custom properties scoped to the
-  component root; light + dark + `auto`, `density` scales spacing tokens.
+  component root, plus the shadcn variables the elements read
+  (`themeShadcnVars`: `accent` → `--primary`, `muted` → `--muted-foreground`,
+  `radius.md` → `--radius`). Light + dark + `auto`; `density` scales spacing
+  tokens.
 - **`createEventDriver(session)`** — web transport adapter queueing events
   into `EventBuffer` so streaming deltas batch into `dispatchBatch` (§22).
 - **Browser-native semantics** — ARIA roles/labels, keyboard nav, focus

@@ -30,6 +30,8 @@ export interface LiveSession {
   driver: AiuxEventDriver;
   /** Next sequence for host-synthesized events (fixture events carry their own). */
   seq: number;
+  /** The scripted run in progress, if any. Cleared to cancel it. */
+  activeRun?: string | undefined;
   dispose(): void;
 }
 
@@ -124,6 +126,7 @@ async function scriptedReply(
   const emit = (type: string, payload: Record<string, unknown>) =>
     driver.queue(hostEvent(live, type, payload));
 
+  live.activeRun = runId;
   emit("run.started", {
     run: { id: runId, status: "running", startedAt: new Date().toISOString() },
   });
@@ -138,10 +141,17 @@ async function scriptedReply(
   for (const token of reply.split(/(?<=\s)/)) {
     emit("text.delta", { messageId, partId, delta: token });
     await sleep(24);
+    if (live.activeRun !== runId) {
+      emit("message.updated", { messageId, status: "cancelled" });
+      emit("run.cancelled", { runId, reason: "stopped by user" });
+      driver.flush();
+      return;
+    }
   }
+  live.activeRun = undefined;
   emit("message.updated", { messageId, status: "complete" });
   emit("run.completed", { runId, result: { ok: true } });
-  // Keep the driver open — the next composer submit queues more events.
+  // Keep the driver open — the next send queues more events.
   driver.flush();
 }
 
@@ -152,10 +162,19 @@ export function createActionHandler(
 ): (action: AiuxAction) => void {
   const { session } = live;
   return (action) => {
-    log(`${action.id} ${JSON.stringify(action.payload ?? {})}`);
+    // Draft changes arrive on every keystroke, so they stay out of the log.
+    if (action.id !== AIUX_ACTIONS.composerChange) {
+      log(`${action.id} ${JSON.stringify(action.payload ?? {})}`);
+    }
     switch (action.id) {
-      case AIUX_ACTIONS.composerSubmit: {
-        const text = String(action.payload?.text ?? "").trim();
+      case AIUX_ACTIONS.composerCancel:
+        live.activeRun = undefined;
+        return;
+      case AIUX_ACTIONS.suggestionSelect:
+      case AIUX_ACTIONS.composerSend: {
+        const text = String(
+          action.payload?.text ?? action.payload?.prompt ?? "",
+        ).trim();
         if (!text) return;
         session.dispatch(
           hostEvent(live, "message.created", {
@@ -190,6 +209,7 @@ export function createActionHandler(
         );
         return;
       }
+      case AIUX_ACTIONS.checkpointRestore:
       case AIUX_ACTIONS.errorRetry:
       case AIUX_ACTIONS.artifactOpen:
       case AIUX_ACTIONS.surfaceInput:

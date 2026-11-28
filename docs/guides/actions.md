@@ -4,35 +4,68 @@ Renderers never mutate the session — every interactive control emits an
 `AIUXAction` (`{id, payload}`) that **your host routes**. This is the full
 vocabulary a renderer can emit, and what to implement for each.
 
+The canonical ids and payload fields live in
+[`design/actions.json`](../../design/actions.json). Element libraries emit the
+same pair as `{action, payload}`.
+
+## Renamed actions
+
+| Old | Canonical | Change |
+| --- | --- | --- |
+| `aiux.composer.submit` | `aiux.composer.send` | Web no longer emits `submit`. Payload `{text}` is now `{text, attachmentIds, modelId?, effortId?}`. |
+| `aiux.approval.approve` / `.reject` | `aiux.approval.resolve` | One id, with `{approvalId, decision: "approved" \| "rejected"}`. |
+
+Web emits only the canonical ids. Other renderers may still emit the old ones,
+so route both until every renderer you ship has moved.
+
 ## Composer
 
 | Action | Emitted when | Payload | Host should |
 | --- | --- | --- | --- |
-| `aiux.composer.send` | Native send (also `submit` on web) | `{text}` | Prompt the agent → start a run |
-| `aiux.composer.submit` | Web composer send | `{text}` | Same as send |
-| `aiux.composer.cancel` | Cancel button while a run is active | — | Emit `run.cancelled`, stop the stream |
-| `aiux.composer.attach` | `+` attach button | — | Open your picker; add attachments to context |
-| `aiux.composer.tools` | Tools toggle | — | Toggle your tools UI |
-| `aiux.composer.dictate` | Mic button | — | Toggle dictation |
-| `aiux.composer.voice` | Voice-mode affordance | — | Enter voice mode |
+| `aiux.composer.send` | Send button or Enter | `{text, attachmentIds, modelId?, effortId?}` | Prompt the agent → start a run |
+| `aiux.composer.cancel` | Stop button while a run is active | — | Emit `run.cancelled`, stop the stream |
+| `aiux.composer.change` | Every draft edit | `{text}` | Optional: persist the draft. Ignore otherwise |
+| `aiux.composer.attach` | `+` attach button | Web: `{files}` after its picker or a drop. Elements and native: — | Upload the files, or open your picker |
+| `aiux.composer.attachment.remove` | Remove on a staged attachment | `{attachmentId}` | Drop it from the draft |
+| `aiux.model.select` | Model menu | `{modelId}` | Use it for the next run |
+| `aiux.effort.select` | Effort menu | `{effortId}` | Use it for the next run |
+| `aiux.suggestion.select` | Suggestion pressed | `{suggestionId, prompt}` | Send the prompt |
+| `aiux.composer.tools` | Native tools toggle | — | Toggle your tools UI |
+| `aiux.composer.dictate` | Native mic button | — | Toggle dictation |
+| `aiux.composer.voice` | Native voice-mode affordance | — | Enter voice mode |
 | `aiux.composer.docs` | Example's custom docs tool | — | Custom — yours |
+
+While a run is active the web composer shows Stop in place of Send, and Enter
+does not send.
 
 ## Approvals
 
 | Action | Emitted when | Payload | Host should |
 | --- | --- | --- | --- |
-| `aiux.approval.approve` | Approve a pending tool/action gate | `{approvalId}` | Emit `approval.resolved {resolution:"approved"}` + continue the run |
-| `aiux.approval.reject` | Reject | `{approvalId}` | Emit `approval.resolved {resolution:"rejected"}` |
-| `aiux.approval.resolve` | Custom resolution path | `{approvalId, resolution?}` | Emit `approval.resolved` |
+| `aiux.approval.resolve` | Approve or Deny on a pending gate | `{approvalId, decision}` — `"approved"` or `"rejected"` | Emit `approval.resolved {approvalId, resolution: {decision}}`, continue the run if approved |
+
+## Checkpoints, messages and elements
+
+| Action | Emitted when | Payload | Host should |
+| --- | --- | --- | --- |
+| `aiux.checkpoint.restore` | Restore on a checkpoint | `{checkpointId}` | Roll your state back to it. The web renderer sends the part id |
+| `aiux.message.copy` | Copy in a message footer | `{messageId}` | Optional: record it |
+| `aiux.message.retry` | Retry in a message footer | `{messageId}` | Regenerate the reply |
+| `aiux.message.edit` | Edit in a message footer | `{messageId}` | Load the message into your editor |
+| `aiux.message.feedback` | Good or bad | `{messageId, value}` | Record the rating |
+| `aiux.file.select` | File tree row | `{path}` | Show the file |
+| `aiux.link.open` | Markdown link | `{url}` | Optional: record it |
+| `aiux.stacktrace.openFrame` | File reference in a stack trace | `{file, line?, column?}` | Open the file |
+| `aiux.terminal.clear` | Clear on a terminal | — | Clear the output you hold |
 
 ## Errors & entities
 
 | Action | Emitted when | Payload | Host should |
 | --- | --- | --- | --- |
-| `aiux.error.retry` | Retry affordance on a failed run/message | `{runId?, messageId?}` | Re-run: new `run.started`, replay |
+| `aiux.error.retry` | Retry affordance on a failed run/message | `{messageId, code?}` (web error parts add `partId`; native may send `runId`) | Re-run: new `run.started`, replay |
 | `aiux.artifact.open` | Artifact preview tapped | `{artifactId}` | Open/navigate to the artifact |
-| `aiux.citation.open` | Citation chip tapped | `{citationId?, url?}` | Open the source |
-| `aiux.attachment.open` | Attachment tapped | `{attachmentId?, url?}` | Preview/open |
+| `aiux.citation.open` | Source or inline citation opened | `{sourceId, url}` (native may send `citationId`) | The web element already follows http(s) links; handle other schemes |
+| `aiux.attachment.open` | Attachment tapped | `{attachmentId}` — the part id when the attachment has none | Preview/open. The web renderer does not follow the URI itself |
 | `aiux.image.open` | Inline image tapped | `{url}` | Preview/open |
 
 ## Context bar
@@ -67,12 +100,19 @@ node that can't be resolved; treat as a no-op worth logging.
 ```ts
 onAction={(action) => {
   switch (action.id) {
-    case "aiux.composer.send":     // native
-    case "aiux.composer.submit":   // web
+    case "aiux.composer.send":
       return controller.sendMessage(action.payload?.text);
+    case "aiux.suggestion.select":
+      return controller.sendMessage(action.payload?.prompt);
     case "aiux.composer.cancel":   return controller.cancelRun();
+    case "aiux.approval.resolve":
+      return controller.resolveApproval(
+        action.payload?.approvalId, action.payload?.decision);
+    // Renderers that have not moved to `resolve` yet.
     case "aiux.approval.approve":  return controller.resolveApproval(action.payload?.approvalId, "approved");
     case "aiux.approval.reject":   return controller.resolveApproval(action.payload?.approvalId, "rejected");
+    case "aiux.checkpoint.restore": return controller.restore(action.payload?.checkpointId);
+    case "aiux.composer.change":   return;
     case "aiux.error.retry":       return controller.retryRun();
     case "aiux.composer.attach":   return openPicker();
     case "aiux.composer.tools":    return toggleTools();

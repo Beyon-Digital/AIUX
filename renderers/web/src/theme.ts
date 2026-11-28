@@ -227,6 +227,41 @@ export function themeCssVars(theme: ResolvedAiuxTheme): Record<string, string> {
   return vars;
 }
 
+/**
+ * The same theme as the variables the elements read (shadcn names). Note that
+ * the AIUX `accent` is shadcn's `primary`; shadcn's `accent` is the hover fill.
+ */
+export function themeShadcnVars(
+  theme: ResolvedAiuxTheme,
+): Record<string, string> {
+  const { colors, radius, typography } = theme;
+  return {
+    "--background": colors.background,
+    "--foreground": colors.foreground,
+    "--card": colors.surfaceElevated,
+    "--card-foreground": colors.foreground,
+    "--popover": colors.surfaceElevated,
+    "--popover-foreground": colors.foreground,
+    "--primary": colors.accent,
+    "--primary-foreground": colors.accentForeground,
+    "--secondary": colors.surface,
+    "--secondary-foreground": colors.foreground,
+    "--muted": colors.surface,
+    "--muted-foreground": colors.muted,
+    "--accent": colors.surface,
+    "--accent-foreground": colors.foreground,
+    "--destructive": colors.destructive,
+    "--success": colors.success,
+    "--warning": colors.warning,
+    "--border": colors.border,
+    "--input": colors.border,
+    "--ring": colors.accent,
+    "--radius": radius.md,
+    "--font-sans": typography.body.fontFamily,
+    "--font-mono": typography.code.fontFamily,
+  };
+}
+
 function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 }

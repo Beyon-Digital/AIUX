@@ -45,6 +45,15 @@ function toSnapshot(file: string): AiuxSnapshot {
   };
 }
 
+/** React's generated ids depend on render order, so number them per snapshot. */
+function stableIds(html: string): string {
+  const ids = new Map<string, string>();
+  return html.replace(/(?:«r[0-9a-z]+»|_r_[0-9a-z]+_)/g, (id) => {
+    if (!ids.has(id)) ids.set(id, `id-${ids.size}`);
+    return ids.get(id)!;
+  });
+}
+
 const fixtures = readdirSync(expectedDir)
   .filter((f) => f.endsWith(".json"))
   .sort();
@@ -57,7 +66,7 @@ describe("golden DOM snapshots", () => {
       const { container, unmount } = renderWithContext(
         <AIConversation session={stubSession(snapshot)} />,
       );
-      expect(container.innerHTML).toMatchSnapshot();
+      expect(stableIds(container.innerHTML)).toMatchSnapshot();
       unmount();
     });
   }

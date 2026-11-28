@@ -1,28 +1,52 @@
+import type {
+  ChatData,
+  ChatPartData,
+} from "@beyond-digital/aiux-protocol-types/elements";
 import {
   useCallback,
-  useEffect,
   useMemo,
-  useRef,
+  useState,
   type JSX,
   type KeyboardEvent,
 } from "react";
-import { AIContextBar } from "./AIContextBar.jsx";
-import { AIApproval } from "./AIApproval.jsx";
-import { AIArtifactPreview } from "./AIArtifactPreview.jsx";
 import { AIComposer } from "./AIComposer.jsx";
-import { AIMessage } from "./AIMessage.jsx";
-import { AISurface } from "./AISurface.jsx";
-import { AIToolStatus } from "./AIToolStatus.jsx";
+import { AIContextBar } from "./AIContextBar.jsx";
+import { AIMessage, useElementEvents, usePartRenderer } from "./AIMessage.jsx";
 import {
   AiuxRenderContext,
   buildEntityIndex,
   capabilityResolver,
+  useAiuxRenderContext,
   type AiuxActionHandler,
   type AiuxCustomNodeComponent,
 } from "./context.js";
+import {
+  Chat,
+  ChatConversation,
+  ChatEmpty,
+  ChatFooter,
+  ChatItem,
+  ChatParts,
+  ChatThinking,
+  getChatPresentation,
+  isChatPartVisible,
+} from "./elements/chat.jsx";
+import { SuggestionView } from "./elements/suggestion.jsx";
 import { useFileDrop, useSessionSnapshot } from "./hooks.js";
+import { PortalContainerContext } from "./lib/portal.js";
+import {
+  isPassthroughPart,
+  toChatData,
+  type AiuxChatData,
+  type AiuxChatMessageData,
+} from "./mapping.js";
 import { useAiuxSession } from "./session.jsx";
-import { resolveTheme, themeCssVars, type AiuxTheme } from "./theme.js";
+import {
+  resolveTheme,
+  themeCssVars,
+  themeShadcnVars,
+  type AiuxTheme,
+} from "./theme.js";
 import {
   AIUX_ACTIONS,
   type AiuxSessionLike,
@@ -54,30 +78,13 @@ export interface AIConversationProps {
 
 const ARTICLE_SELECTOR = ".aiux-msg";
 
-function collectUnreferenced(snapshot: AiuxSnapshot) {
-  const referenced = new Set<string>();
-  for (const message of snapshot.messages ?? []) {
-    for (const part of message.parts ?? []) {
-      if (part.type === "tool") referenced.add(`tool:${part.toolId}`);
-      if (part.type === "approval") referenced.add(`approval:${part.approvalId}`);
-      if (part.type === "artifact")
-        referenced.add(`artifact:${part.artifactId}`);
-      if (part.type === "surface") referenced.add(`surface:${part.surfaceId}`);
-    }
-  }
+function themeProps(theme: AiuxTheme | undefined) {
+  const resolved = resolveTheme(theme);
   return {
-    tools: (snapshot.tools ?? []).filter(
-      (t) => !referenced.has(`tool:${t.id}`),
-    ),
-    approvals: (snapshot.approvals ?? []).filter(
-      (a) => !referenced.has(`approval:${a.id}`),
-    ),
-    artifacts: (snapshot.artifacts ?? []).filter(
-      (a) => !referenced.has(`artifact:${a.id}`),
-    ),
-    surfaces: (snapshot.surfaces ?? []).filter(
-      (s) => !referenced.has(`surface:${s.id}`),
-    ),
+    resolved,
+    // `light` / `dark` keeps the element tokens in step with the chosen scheme.
+    scheme: resolved.colorScheme,
+    style: { ...themeCssVars(resolved), ...themeShadcnVars(resolved) },
   };
 }
 
@@ -126,12 +133,12 @@ function MissingSession({
   theme?: AiuxTheme | undefined;
   mode: AIConversationMode;
 }) {
-  const resolved = resolveTheme(theme);
+  const { scheme, style } = themeProps(theme);
   return (
     <div
-      className={`aiux aiux--${mode} aiux--empty`}
-      data-aiux-theme={resolved.colorScheme}
-      style={themeCssVars(resolved)}
+      className={`aiux aiux--${mode} aiux--empty ${scheme}`}
+      data-aiux-theme={scheme}
+      style={style}
     >
       <div className="aiux-empty" role="status">
         {sessionId
@@ -154,7 +161,11 @@ function AIConversationLive({
   session: AiuxSessionLike;
 } & Omit<AIConversationProps, "session" | "sessionId">): JSX.Element {
   const snapshot = useSessionSnapshot(session);
-  const theme = useMemo(() => resolveTheme(themeProp), [themeProp]);
+  const {
+    resolved: theme,
+    scheme,
+    style,
+  } = useMemo(() => themeProps(themeProp), [themeProp]);
   const entities = useMemo(() => buildEntityIndex(snapshot), [snapshot]);
   const contextValue = useMemo(
     () => ({
@@ -169,14 +180,11 @@ function AIConversationLive({
     }),
     [theme, onAction, entities, customNodes, capabilities, snapshot.session],
   );
+  const data = useMemo(
+    () => toChatData(snapshot, { capabilities }),
+    [snapshot, capabilities],
+  );
 
-  const unreferenced = useMemo(() => collectUnreferenced(snapshot), [snapshot]);
-  const hasActivity =
-    unreferenced.tools.length +
-      unreferenced.approvals.length +
-      unreferenced.artifacts.length +
-      unreferenced.surfaces.length >
-    0;
   const contextEntities = useMemo(() => {
     const seen = new Set<string>();
     // Top-level snapshot.context is the canonical OrderedMap — context.updated
@@ -191,65 +199,6 @@ function AIConversationLive({
       seen.has(e.id) ? false : (seen.add(e.id), true),
     );
   }, [snapshot.session, snapshot.context, context]);
-  const streaming = (snapshot.messages ?? []).some(
-    (m) => m.status === "streaming",
-  );
-  const running = snapshot.activeRunId !== undefined;
-
-  /* Scroll pin: follow new content unless the user scrolled up. */
-  const feedRef = useRef<HTMLDivElement>(null);
-  const stickToBottom = useRef(true);
-  useEffect(() => {
-    const feed = feedRef.current;
-    if (feed && stickToBottom.current) feed.scrollTop = feed.scrollHeight;
-  }, [snapshot]);
-
-  const onFeedScroll = useCallback(() => {
-    const feed = feedRef.current;
-    if (!feed) return;
-    stickToBottom.current =
-      feed.scrollHeight - feed.scrollTop - feed.clientHeight < 48;
-  }, []);
-
-  /* Feed keyboard navigation: PageUp/PageDown step between articles,
-   * Home/End jump to first/last (ARIA feed pattern). */
-  const onFeedKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
-      const feed = feedRef.current;
-      if (!feed) return;
-      const articles = Array.from(
-        feed.querySelectorAll<HTMLElement>(ARTICLE_SELECTOR),
-      );
-      if (articles.length === 0) return;
-      const currentIndex = articles.findIndex(
-        (a) => a === document.activeElement,
-      );
-      const move = (index: number) => {
-        const clamped = Math.min(Math.max(index, 0), articles.length - 1);
-        articles[clamped]?.focus();
-      };
-      // Keys from editable controls (surface fields, composer) stay local.
-      const target = e.target as HTMLElement;
-      if (target.closest?.("input, textarea, select, [contenteditable]")) return;
-      switch (e.key) {
-        case "PageDown":
-          e.preventDefault();
-          move(currentIndex + 1);
-          break;
-        case "PageUp":
-          e.preventDefault();
-          move(currentIndex <= 0 ? 0 : currentIndex - 1);
-          break;
-        case "Home":
-        case "End": {
-          e.preventDefault();
-          move(e.key === "Home" ? 0 : articles.length - 1);
-          break;
-        }
-      }
-    },
-    [],
-  );
 
   const attachmentsEnabled = contextValue.capabilityEnabled("files.upload");
   const drop = useFileDrop(
@@ -257,79 +206,177 @@ function AIConversationLive({
       onAction?.({ id: AIUX_ACTIONS.composerAttach, payload: { files } }),
     attachmentsEnabled,
   );
+  // Overlays portal into the themed root so they inherit its variables.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
 
   const title = snapshot.session?.title ?? "Conversation";
 
   return (
     <AiuxRenderContext.Provider value={contextValue}>
-      <div
-        className={`aiux aiux--${mode}${drop.active ? " aiux--drop" : ""}`}
-        data-aiux-theme={theme.colorScheme}
-        data-aiux-density={theme.density}
-        style={themeCssVars(theme)}
-        {...drop.props}
-      >
-        <header className="aiux-header">
-          <h2 className="aiux-header__title">{title}</h2>
-          {running ? (
-            <span className="aiux-header__status" role="status">
-              Working…
-            </span>
-          ) : null}
-        </header>
-
-        <AIContextBar entities={contextEntities} />
-
+      <PortalContainerContext.Provider value={root}>
         <div
-          ref={feedRef}
-          className="aiux-feed"
-          role="feed"
-          aria-label="Conversation"
-          aria-busy={streaming || running}
-          tabIndex={0}
-          aria-keyshortcuts="PageDown PageUp Home End"
-          onKeyDown={onFeedKeyDown}
-          onScroll={onFeedScroll}
+          ref={setRoot}
+          className={`aiux aiux--${mode} ${scheme}${drop.active ? " aiux--drop" : ""}`}
+          data-aiux-theme={scheme}
+          data-aiux-density={theme.density}
+          style={style}
+          {...drop.props}
         >
-          {(snapshot.messages ?? []).length === 0 && !hasActivity ? (
-            <p className="aiux-empty">No messages yet.</p>
-          ) : null}
-          {(snapshot.messages ?? []).map((message) => (
-            <AIMessage key={message.id} message={message} />
-          ))}
-          {hasActivity ? (
-            <section
-              className="aiux-activity"
-              aria-label="Session activity"
-            >
-              {unreferenced.tools.map((tool) => (
-                <AIToolStatus key={tool.id} tool={tool} />
-              ))}
-              {unreferenced.approvals.map((approval) => (
-                <AIApproval key={approval.id} approval={approval} />
-              ))}
-              {unreferenced.artifacts.map((artifact) => (
-                <AIArtifactPreview key={artifact.id} artifact={artifact} />
-              ))}
-              {unreferenced.surfaces.map((surface) => (
-                <AISurface key={surface.id} surface={surface} />
-              ))}
-            </section>
+          <header className="aiux-header">
+            <h2 className="aiux-header__title">{title}</h2>
+            {snapshot.activeRunId !== undefined ? (
+              <span className="aiux-header__status" role="status">
+                Working…
+              </span>
+            ) : null}
+          </header>
+
+          <AIContextBar entities={contextEntities} />
+
+          <ConversationBody
+            snapshot={snapshot}
+            data={data}
+            attachmentsEnabled={attachmentsEnabled}
+          />
+
+          {drop.active ? (
+            <div className="aiux-drop" aria-hidden>
+              Drop files to attach
+            </div>
           ) : null}
         </div>
+      </PortalContainerContext.Provider>
+    </AiuxRenderContext.Provider>
+  );
+}
 
-        {drop.active ? (
-          <div className="aiux-drop" aria-hidden>
-            Drop files to attach
-          </div>
-        ) : null}
+const isVisible = (part: ChatPartData) =>
+  isPassthroughPart(part) || isChatPartVisible(part);
 
+/** A message with nothing to draw gets no row, so it leaves no gap. */
+function hasRow(message: AiuxChatMessageData): boolean {
+  return Boolean(
+    (message.parts as ChatPartData[]).some(isVisible) ||
+      message.attachments?.length ||
+      message.errorText ||
+      message.header ||
+      message.footer,
+  );
+}
+
+/** Messages, activity and composer. Needs the render context. */
+function ConversationBody({
+  snapshot,
+  data,
+  attachmentsEnabled,
+}: {
+  snapshot: AiuxSnapshot;
+  data: AiuxChatData;
+  attachmentsEnabled: boolean;
+}) {
+  const { onAction } = useAiuxRenderContext();
+  const onEvent = useElementEvents();
+  const renderActivity = usePartRenderer("");
+  const { activity } = data;
+  // Passthrough parts are outside the element contract; `isVisible` knows them.
+  const { empty, thinking, suggestions } = getChatPresentation(
+    data as ChatData,
+    isVisible,
+  );
+  const messages = new Map((snapshot.messages ?? []).map((m) => [m.id, m]));
+  const hasActivity = activity.length > 0;
+
+  /* Feed keyboard navigation: PageUp/PageDown step between articles,
+   * Home/End jump to first/last (ARIA feed pattern). */
+  const onFeedKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
+    // Keys from editable controls (surface fields) stay local.
+    const target = e.target as HTMLElement;
+    if (target.closest?.("input, textarea, select, [contenteditable]")) return;
+    const articles = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>(ARTICLE_SELECTOR),
+    );
+    if (articles.length === 0) return;
+    const current = articles.findIndex((a) =>
+      a.contains(document.activeElement),
+    );
+    let next: number;
+    switch (e.key) {
+      case "PageDown":
+        next = current + 1;
+        break;
+      case "PageUp":
+        next = current - 1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = articles.length - 1;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    articles[Math.min(Math.max(next, 0), articles.length - 1)]?.focus();
+  }, []);
+
+  return (
+    <Chat className="aiux-chat">
+      {empty && !hasActivity ? (
+        <ChatEmpty title={empty.title} description={empty.description} />
+      ) : (
+        <ChatConversation
+          role="presentation"
+          scrollerClassName="aiux-scroller"
+          viewportProps={{
+            className: "aiux-feed",
+            role: "feed",
+            "aria-label": "Conversation",
+            "aria-busy": data.status === "streaming",
+            "aria-keyshortcuts": "PageDown PageUp Home End",
+            onKeyDown: onFeedKeyDown,
+          }}
+        >
+          {data.messages.map((message) => {
+            const waiting = thinking?.messageId === message.id;
+            const source = messages.get(message.id);
+            if (!source || (!waiting && !hasRow(message))) return null;
+            return (
+              <ChatItem
+                key={message.id}
+                messageId={message.id}
+                scrollAnchor={message.role === "user"}
+              >
+                <AIMessage message={source} data={message} thinking={waiting} />
+              </ChatItem>
+            );
+          })}
+          {thinking && thinking.messageId === undefined && !hasActivity ? (
+            <ChatItem key="aiux-thinking">
+              <ChatThinking />
+            </ChatItem>
+          ) : null}
+          {hasActivity ? (
+            <ChatItem key="aiux-activity">
+              <section className="aiux-activity" aria-label="Session activity">
+                <ChatParts
+                  parts={activity as ChatPartData[]}
+                  renderPart={renderActivity}
+                  onEvent={onEvent}
+                />
+              </section>
+            </ChatItem>
+          ) : null}
+        </ChatConversation>
+      )}
+      <ChatFooter>
+        <SuggestionView data={{ suggestions }} onEvent={onEvent} />
         <AIComposer
           onAction={onAction}
           attachmentsEnabled={attachmentsEnabled}
-          placeholder="Message…"
+          status={data.status}
         />
-      </div>
-    </AiuxRenderContext.Provider>
+      </ChatFooter>
+    </Chat>
   );
 }

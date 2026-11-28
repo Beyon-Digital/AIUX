@@ -86,12 +86,21 @@ function Citation({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+/** A malformed escape must not take the message down. */
+function decodeId(id: string): string {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
 function ResponseLink({ href, children }: ComponentProps<"a">) {
   const { onEvent } = useContext(ResponseContext);
   const linkClass = "font-medium wrap-anywhere text-primary underline underline-offset-4";
 
   if (href?.startsWith(CITE)) {
-    return <Citation id={decodeURIComponent(href.slice(CITE.length))}>{children}</Citation>;
+    return <Citation id={decodeId(href.slice(CITE.length))}>{children}</Citation>;
   }
   // Blocked URLs and links still being streamed read as plain text.
   if (!href || href.startsWith("streamdown:")) return <span>{children}</span>;

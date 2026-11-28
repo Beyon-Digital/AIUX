@@ -8,13 +8,11 @@ const coreSrc = fileURLToPath(
 const webSrc = fileURLToPath(
   new URL("../../renderers/web/src/index.ts", import.meta.url),
 );
-const webStyles = fileURLToPath(
-  new URL("../../renderers/web/src/styles.css", import.meta.url),
-);
 const elementsSrc = fileURLToPath(
   new URL("../../renderers/web/src/elements/index.ts", import.meta.url),
 );
-// Element styles are compiled by Tailwind, so the gallery needs the built sheet.
+// Element styles are compiled by Tailwind, so both pages need the built sheet
+// (`pnpm --filter @beyond-digital/aiux-web run build`).
 const builtStyles = fileURLToPath(
   new URL("../../renderers/web/dist/styles.css", import.meta.url),
 );
@@ -30,11 +28,9 @@ export default defineConfig(({ mode }) => {
       alias: [
         // Anchored exact matches — string finds prefix-match, which would
         // rewrite `@beyond-digital/aiux-core/wasm` subpath imports as well.
-        // styles.css is aliased to src/ because the package export points at
-        // dist/, which may not be built in dev.
         {
           find: "@beyond-digital/aiux-web/styles.css",
-          replacement: gallery ? builtStyles : webStyles,
+          replacement: builtStyles,
         },
         { find: /^@beyond-digital\/aiux-web\/elements$/, replacement: elementsSrc },
         { find: /^@beyond-digital\/aiux-web$/, replacement: webSrc },

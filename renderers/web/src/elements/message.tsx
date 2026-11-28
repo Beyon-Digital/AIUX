@@ -125,7 +125,10 @@ export function MessageAvatar({ src, name, className, ...props }: MessageAvatarP
   );
 }
 
-/** A row of attachment tiles that scrolls sideways. */
+/**
+ * A row of attachment tiles that scrolls sideways. In an `align="end"` message
+ * the row and its tiles sit at the end; an auto margin keeps overflow reachable.
+ */
 export function MessageAttachments({
   className,
   ...props
@@ -134,7 +137,10 @@ export function MessageAttachments({
     <AttachmentGroup
       role="list"
       aria-label="Attachments"
-      className={cn("max-w-full", className)}
+      className={cn(
+        "max-w-full group-data-[align=end]/message:self-end group-data-[align=end]/message:*:first:ms-auto",
+        className,
+      )}
       {...props}
     />
   );

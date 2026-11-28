@@ -13,7 +13,7 @@
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where(:root:not(.light), :root:not(.light) *) {
+    &:where(:root:not(.light), :root:not(.light) *):where(:not(.light, .light *)) {
       @slot;
     }
   }

@@ -116,7 +116,9 @@ export function InlineCitationSource({
         <span className="min-w-0 flex-1 wrap-anywhere">{title}</span>
         <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
       </a>
-      <span className="text-xs wrap-anywhere text-muted-foreground">{host}</span>
+      {host ? (
+        <span className="text-xs wrap-anywhere text-muted-foreground">{host}</span>
+      ) : null}
       {source.quote ? (
         <blockquote className="border-s-2 ps-3 wrap-anywhere text-muted-foreground">
           {source.quote}

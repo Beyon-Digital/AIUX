@@ -6,6 +6,8 @@ import { AIApproval } from "./AIApproval.jsx";
 import { AIArtifactPreview } from "./AIArtifactPreview.jsx";
 import { AISurface } from "./AISurface.jsx";
 import { AIToolStatus } from "./AIToolStatus.jsx";
+import { ChatPart } from "./elements/chat.jsx";
+import { toElementPart } from "./mapping.js";
 import {
   AIUX_ACTIONS,
   type AiuxPart,
@@ -327,11 +329,29 @@ export function PartView({
         />
       );
     default:
-      return (
-        <div className="aiux-missing" role="note">
-          Unsupported part type{" "}
-          <code>{String((part as { type?: string }).type)}</code>
-        </div>
-      );
+      return <ElementPartView part={part} />;
   }
+}
+
+/** Protocol 0.2 kinds are drawn by their element. */
+function ElementPartView({ part }: { part: AiuxPart }) {
+  const { onAction } = useAiuxRenderContext();
+  const element = toElementPart(part);
+  if (!element) {
+    return (
+      <div className="aiux-missing" role="note">
+        Unsupported part type{" "}
+        <code>{String((part as { type?: string }).type)}</code>
+      </div>
+    );
+  }
+  return (
+    <ChatPart
+      part={element}
+      onEvent={
+        onAction &&
+        (({ action, payload }) => onAction({ id: action, payload }))
+      }
+    />
+  );
 }
