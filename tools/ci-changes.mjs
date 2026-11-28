@@ -119,6 +119,14 @@ export const LANES = {
     ...CARGO,
     WORKFLOWS,
   ],
+  // Element docs: staleness of the generated reference, and compile checks of
+  // their examples in the JS, Swift and Kotlin jobs. Kept apart from those
+  // lanes so a docs-only change skips builds and tests it cannot break.
+  docs: [
+    'docs/elements/**',
+    'tools/check-doc-examples.mjs',
+    WORKFLOWS,
+  ],
 };
 
 export const matchPattern = (pattern, file) =>

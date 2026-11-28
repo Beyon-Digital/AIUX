@@ -92,6 +92,15 @@ test('classify: element module paths hit their lanes', () => {
   }
 });
 
+test('classify: element docs run only the docs lane', () => {
+  for (const file of ['docs/elements/web.md', 'docs/elements/reference/tool.md']) {
+    const r = classify([file]);
+    assert.deepEqual(Object.keys(r).filter(l => r[l]), ['docs'], file);
+  }
+  assert.equal(classify(['tools/check-doc-examples.mjs']).docs, true);
+  assert.equal(classify(['renderers/web/src/elements/x.tsx']).docs, false);
+});
+
 test('classify: workspace manifests hit the JS lanes', () => {
   const r = classify(['package.json', 'pnpm-lock.yaml']);
   for (const lane of ['js', 'web', 'expo', 'proto']) assert.equal(r[lane], true, lane);
@@ -105,6 +114,7 @@ test('classify: every lane has a matching file and CI edits run everything', () 
     swift: 'bindings/swift/x.swift', kotlin: 'bindings/kotlin/x.gradle',
     js: 'adapters/sse/x.ts', web: 'bindings/wasm/x.rs', expo: 'bridges/expo/src/x.ts',
     flutter: 'bindings/dart/x.dart', conformance: 'conformance/fixtures/x.json',
+    docs: 'docs/elements/x.md',
   };
   for (const [lane, file] of Object.entries(probes)) {
     assert.equal(classify([file])[lane], true, `${lane} probe ${file}`);
