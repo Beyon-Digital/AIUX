@@ -219,3 +219,30 @@ components, native networking stack, provider SDKs, public registry publishing.
   Android emulator — iOS captures done (conversation,
   approval, surface, error-retry, dark + full-flow video); Android
   captures done on KVM-enabled Linux box (same 5 frames + demo video)
+
+## AI Elements libraries (0.3.0, branch `feat/ai-elements`, Nov 2026)
+
+Design: `docs/superpowers/specs/2026-11-28-ai-elements-design.md`. Not yet
+pushed; no PR.
+
+- [x] Protocol 0.2: eight element part kinds, run usage, attachment state
+  (ADR 0008)
+- [x] Shared contract: tokens, `design/elements/SPEC.md`, fixtures, actions
+- [x] 21 elements and primitives on web (shadcn), SwiftUI (`AIUXElements`) and
+  Compose (`compose-elements`) with galleries (ADR 0009)
+- [x] `AIConversation` rebuilt on the elements for web, SwiftUI and Compose
+- [x] Expo per-element views and full conversation on iOS, Android and web
+- [x] CI and release wiring, element docs and 0.3 migration notes
+- [ ] First CI run on the branch (macOS 26 Swift jobs, release pack with all
+  native assets, publish dry run)
+- [ ] Physical devices, iPad, iOS 18 runtime, VoiceOver and TalkBack passes
+- [ ] Android: scroll gesture made at the instant of Send can lose the
+  scroll-to-end button
+- [ ] iOS: a stray character can show behind the composer placeholder after very
+  fast input then Send
+- [ ] Example `android-native`: floating button covers Send
+- [ ] Legacy web `AIApproval` view still omits tool input; attachment, avatar
+  and surface images still load automatically
+- [ ] Long transcripts: the SwiftUI scroller is not lazy; page long histories
+- [ ] Expo web composer toolbar supports only `attach`
+- [ ] Flutter: renders the new part kinds as unsupported
