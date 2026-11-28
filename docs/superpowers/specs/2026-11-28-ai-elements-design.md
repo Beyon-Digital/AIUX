@@ -2,7 +2,7 @@
 
 ## Context
 
-You want the shadcn [AI Elements](https://ui.shadcn.com/docs/ai-elements/base/chat) set as a native library for Swift, Kotlin and Expo, with shadcn on web and Expo web, built mostly by lighter models that I orchestrate and review.
+The goal is the shadcn [AI Elements](https://ui.shadcn.com/docs/ai-elements/base/chat) set as a native library for Swift, Kotlin and Expo, with shadcn on web and Expo web, built mostly by lighter models that I orchestrate and review.
 
 AIUX already has a Rust core, a typed event protocol, UniFFI/wasm bindings, SwiftUI, Compose, web and Flutter renderers, an Expo bridge, transports, conformance fixtures and a release pipeline. We extend it.
 
@@ -13,20 +13,19 @@ Gaps today:
 - No shared design tokens, weak native markdown, no syntax highlighting.
 - Action IDs differ between renderers. Native auto-scroll ignores the reader's position.
 
-## Your decisions
+## Owner decisions
 
 | Topic | Choice | Alternatives considered |
 |---|---|---|
 | API shape | **Both layers**: composable components, plus the session-driven `AIConversation` rebuilt on them | Ready-made only (least work, no composition). Nested React Native JSX (riskiest bridge layout) |
 | Look | **shadcn neutral**, tokenised and re-themeable | DESIGN.md palette; both presets |
 | iOS minimum | **18** | 16, 17 |
-| Disk | **You free 30+ GB** before the build starts (15 GB free now) | Work within limit; CI builds |
 
 ## My calls (check these)
 
 - Apple UI is SwiftUI, Android UI is Jetpack Compose. Both component libraries work **without** the Rust core.
 - Native types are prefixed `AIE` (`AIEMessage`, `AIEReasoning`) to avoid clashes with SwiftUI types, existing AIUX types and the single-module Expo pod. Expo JS names are `AIMessage`, `AIReasoning`. Web keeps shadcn names.
-- Web uses the **Radix** variant. Your link is Base UI, the docs show the same UI and code for both (checked on Chat), and DESIGN.md requires Radix.
+- Web uses the **Radix** variant. The linked page is the Base UI variant, the docs show the same UI and code for both (checked on Chat), and DESIGN.md requires Radix.
 - Native feel over pixel copying: system menus, bottom sheets or popovers instead of hover cards, long-press message actions, haptics on send and approve, Dynamic Type, VoiceOver and TalkBack, 44 pt / 48 dp targets.
 - DESIGN.md conflicts:
 
@@ -118,7 +117,7 @@ Haiku writes most files by count; the Sonnet pieces are fewer but heavy.
 - After two failed fixes, a Haiku task moves to Sonnet. If most native work in 5A needs this, I tell you before changing the model split.
 - Local commit per wave on `feat/ai-elements`. No push or PR unless you ask.
 
-## Setup (approving this plan approves these downloads)
+## Setup
 
 - Check free disk first; stop if under 30 GB.
 - npm packages via `npx pnpm@10.27.0`: existing install, plus Tailwind v4, Radix, Lucide, Shiki, Streamdown, `@shadcn/react`, class utilities, `@expo/ui`, Expo web dependencies.
