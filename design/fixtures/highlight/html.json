@@ -1,0 +1,30 @@
+[
+  {
+    "name": "document",
+    "language": "html",
+    "code": "<!doctype html>\n<!-- note -->\n<div class=\"a\" data-x=1 hidden>Tom &amp; Jerry<br/></div>",
+    "tokens": [
+      [{"text": "<!doctype html>", "kind": "keyword"}],
+      [{"text": "<!-- note -->", "kind": "comment"}],
+      [{"text": "<", "kind": "plain"}, {"text": "div", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "class", "kind": "function"}, {"text": "=", "kind": "plain"}, {"text": "\"a\"", "kind": "string"}, {"text": " ", "kind": "plain"}, {"text": "data-x", "kind": "function"}, {"text": "=", "kind": "plain"}, {"text": "1", "kind": "string"}, {"text": " ", "kind": "plain"}, {"text": "hidden", "kind": "function"}, {"text": ">Tom ", "kind": "plain"}, {"text": "&amp;", "kind": "number"}, {"text": " Jerry<", "kind": "plain"}, {"text": "br", "kind": "keyword"}, {"text": "/></", "kind": "plain"}, {"text": "div", "kind": "keyword"}, {"text": ">", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "script and style",
+    "language": "html",
+    "code": "<style>p { top: 0 }</style>\n<script>const a = \"</p>\";</script>",
+    "tokens": [
+      [{"text": "<", "kind": "plain"}, {"text": "style", "kind": "keyword"}, {"text": ">", "kind": "plain"}, {"text": "p", "kind": "type"}, {"text": " { ", "kind": "plain"}, {"text": "top", "kind": "keyword"}, {"text": ": ", "kind": "plain"}, {"text": "0", "kind": "number"}, {"text": " }</", "kind": "plain"}, {"text": "style", "kind": "keyword"}, {"text": ">", "kind": "plain"}],
+      [{"text": "<", "kind": "plain"}, {"text": "script", "kind": "keyword"}, {"text": ">", "kind": "plain"}, {"text": "const", "kind": "keyword"}, {"text": " a = ", "kind": "plain"}, {"text": "\"</p>\"", "kind": "string"}, {"text": ";</", "kind": "plain"}, {"text": "script", "kind": "keyword"}, {"text": ">", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated tag",
+    "language": "html",
+    "code": "<a href=\"x\ny",
+    "tokens": [
+      [{"text": "<", "kind": "plain"}, {"text": "a", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "href", "kind": "function"}, {"text": "=", "kind": "plain"}, {"text": "\"x", "kind": "string"}],
+      [{"text": "y", "kind": "string"}]
+    ]
+  }
+]

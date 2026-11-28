@@ -1,0 +1,35 @@
+[
+  {
+    "name": "functions, regex and template",
+    "language": "js",
+    "code": "import fs from \"fs\";\n// load\nexport async function load(path) {\n  const re = /a\\/b[/]+/gi, n = 10 / 2 / 1;\n  return `file ${path}\nend` + fs.readFileSync(path).length;\n}\nclass A extends Base { static x = 0x1f; y = 1.5e-3 }",
+    "tokens": [
+      [{"text": "import", "kind": "keyword"}, {"text": " fs ", "kind": "plain"}, {"text": "from", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "\"fs\"", "kind": "string"}, {"text": ";", "kind": "plain"}],
+      [{"text": "// load", "kind": "comment"}],
+      [{"text": "export", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "async", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "function", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "load", "kind": "function"}, {"text": "(path) {", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "const", "kind": "keyword"}, {"text": " re = ", "kind": "plain"}, {"text": "/a\\/b[/]+/gi", "kind": "string"}, {"text": ", n = ", "kind": "plain"}, {"text": "10", "kind": "number"}, {"text": " / ", "kind": "plain"}, {"text": "2", "kind": "number"}, {"text": " / ", "kind": "plain"}, {"text": "1", "kind": "number"}, {"text": ";", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "return", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "`file ${path}", "kind": "string"}],
+      [{"text": "end`", "kind": "string"}, {"text": " + fs.", "kind": "plain"}, {"text": "readFileSync", "kind": "function"}, {"text": "(path).length;", "kind": "plain"}],
+      [{"text": "}", "kind": "plain"}],
+      [{"text": "class", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "A", "kind": "type"}, {"text": " ", "kind": "plain"}, {"text": "extends", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "Base", "kind": "type"}, {"text": " { ", "kind": "plain"}, {"text": "static", "kind": "keyword"}, {"text": " x = ", "kind": "plain"}, {"text": "0x1f", "kind": "number"}, {"text": "; y = ", "kind": "plain"}, {"text": "1.5e-3", "kind": "number"}, {"text": " }", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated block comment",
+    "language": "javascript",
+    "code": "let a = 1 /* open\nstill",
+    "tokens": [
+      [{"text": "let", "kind": "keyword"}, {"text": " a = ", "kind": "plain"}, {"text": "1", "kind": "number"}, {"text": " ", "kind": "plain"}, {"text": "/* open", "kind": "comment"}],
+      [{"text": "still", "kind": "comment"}]
+    ]
+  },
+  {
+    "name": "unterminated string stops at line end",
+    "language": "javascript",
+    "code": "const s = 'abc\nreturn null",
+    "tokens": [
+      [{"text": "const", "kind": "keyword"}, {"text": " s = ", "kind": "plain"}, {"text": "'abc", "kind": "string"}],
+      [{"text": "return", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "null", "kind": "keyword"}]
+    ]
+  }
+]

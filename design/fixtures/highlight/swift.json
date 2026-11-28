@@ -1,0 +1,15 @@
+[
+  {
+    "name": "view",
+    "language": "swift",
+    "code": "@MainActor struct Row: View {\n    #if DEBUG\n    let raw = #\"a \"quoted\" \\n\"#\n    #endif\n    func body(_ n: Int) -> some View { Text(\"\\(n)\").padding(8) }\n}",
+    "tokens": [
+      [{"text": "@MainActor", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "struct", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "Row", "kind": "type"}, {"text": ": ", "kind": "plain"}, {"text": "View", "kind": "type"}, {"text": " {", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "#if", "kind": "keyword"}, {"text": " DEBUG", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "let", "kind": "keyword"}, {"text": " raw = ", "kind": "plain"}, {"text": "#\"a \"quoted\" \\n\"#", "kind": "string"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "#endif", "kind": "keyword"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "func", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "body", "kind": "function"}, {"text": "(_ n: ", "kind": "plain"}, {"text": "Int", "kind": "type"}, {"text": ") -> ", "kind": "plain"}, {"text": "some", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "View", "kind": "type"}, {"text": " { ", "kind": "plain"}, {"text": "Text", "kind": "type"}, {"text": "(", "kind": "plain"}, {"text": "\"\\(n)\"", "kind": "string"}, {"text": ").", "kind": "plain"}, {"text": "padding", "kind": "function"}, {"text": "(", "kind": "plain"}, {"text": "8", "kind": "number"}, {"text": ") }", "kind": "plain"}],
+      [{"text": "}", "kind": "plain"}]
+    ]
+  }
+]

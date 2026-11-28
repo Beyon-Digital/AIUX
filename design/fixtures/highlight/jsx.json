@@ -1,0 +1,17 @@
+[
+  {
+    "name": "elements and expressions",
+    "language": "jsx",
+    "code": "const App = () => (\n  <Card title=\"Hi\" onClick={() => go({ id: 1 })}>\n    Don't stop {count > 0 && <b>now</b>}\n    <input disabled />\n    <>x</>\n  </Card>\n);\nif (a < b) return null;",
+    "tokens": [
+      [{"text": "const", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "App", "kind": "type"}, {"text": " = () => (", "kind": "plain"}],
+      [{"text": "  <", "kind": "plain"}, {"text": "Card", "kind": "type"}, {"text": " ", "kind": "plain"}, {"text": "title", "kind": "function"}, {"text": "=", "kind": "plain"}, {"text": "\"Hi\"", "kind": "string"}, {"text": " ", "kind": "plain"}, {"text": "onClick", "kind": "function"}, {"text": "={() => ", "kind": "plain"}, {"text": "go", "kind": "function"}, {"text": "({ id: ", "kind": "plain"}, {"text": "1", "kind": "number"}, {"text": " })}>", "kind": "plain"}],
+      [{"text": "    Don't stop {count > ", "kind": "plain"}, {"text": "0", "kind": "number"}, {"text": " && <", "kind": "plain"}, {"text": "b", "kind": "keyword"}, {"text": ">now</", "kind": "plain"}, {"text": "b", "kind": "keyword"}, {"text": ">}", "kind": "plain"}],
+      [{"text": "    <", "kind": "plain"}, {"text": "input", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "disabled", "kind": "function"}, {"text": " />", "kind": "plain"}],
+      [{"text": "    <>x</>", "kind": "plain"}],
+      [{"text": "  </", "kind": "plain"}, {"text": "Card", "kind": "type"}, {"text": ">", "kind": "plain"}],
+      [{"text": ");", "kind": "plain"}],
+      [{"text": "if", "kind": "keyword"}, {"text": " (a < b) ", "kind": "plain"}, {"text": "return", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "null", "kind": "keyword"}, {"text": ";", "kind": "plain"}]
+    ]
+  }
+]

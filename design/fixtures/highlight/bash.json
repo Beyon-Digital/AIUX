@@ -1,0 +1,33 @@
+[
+  {
+    "name": "commands, flags and variables",
+    "language": "bash",
+    "code": "# build\nnpm run build --silent && echo \"done: $HOME\" | grep -c 'x' > out.txt\nif [ -f \"$1\" ]; then export N=3; fi\nfor f in *.kt; do wc -l ${f}; done",
+    "tokens": [
+      [{"text": "# build", "kind": "comment"}],
+      [{"text": "npm", "kind": "function"}, {"text": " run build --silent && ", "kind": "plain"}, {"text": "echo", "kind": "function"}, {"text": " ", "kind": "plain"}, {"text": "\"done: $HOME\"", "kind": "string"}, {"text": " | ", "kind": "plain"}, {"text": "grep", "kind": "function"}, {"text": " -c ", "kind": "plain"}, {"text": "'x'", "kind": "string"}, {"text": " > out.txt", "kind": "plain"}],
+      [{"text": "if", "kind": "keyword"}, {"text": " [ -f ", "kind": "plain"}, {"text": "\"$1\"", "kind": "string"}, {"text": " ]; ", "kind": "plain"}, {"text": "then", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "export", "kind": "keyword"}, {"text": " N=3; ", "kind": "plain"}, {"text": "fi", "kind": "keyword"}],
+      [{"text": "for", "kind": "keyword"}, {"text": " f ", "kind": "plain"}, {"text": "in", "kind": "keyword"}, {"text": " *.kt; ", "kind": "plain"}, {"text": "do", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "wc", "kind": "function"}, {"text": " -l ", "kind": "plain"}, {"text": "${f}", "kind": "type"}, {"text": "; ", "kind": "plain"}, {"text": "done", "kind": "keyword"}]
+    ]
+  },
+  {
+    "name": "heredoc",
+    "language": "sh",
+    "code": "cat <<EOF > a.txt\nif not code\nEOF\nls -la $(pwd)",
+    "tokens": [
+      [{"text": "cat", "kind": "function"}, {"text": " <<", "kind": "plain"}, {"text": "EOF", "kind": "string"}, {"text": " > a.txt", "kind": "plain"}],
+      [{"text": "if not code", "kind": "string"}],
+      [{"text": "EOF", "kind": "string"}],
+      [{"text": "ls", "kind": "function"}, {"text": " -la $(", "kind": "plain"}, {"text": "pwd", "kind": "function"}, {"text": ")", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated string",
+    "language": "bash",
+    "code": "echo \"abc\nstill",
+    "tokens": [
+      [{"text": "echo", "kind": "function"}, {"text": " ", "kind": "plain"}, {"text": "\"abc", "kind": "string"}],
+      [{"text": "still", "kind": "string"}]
+    ]
+  }
+]

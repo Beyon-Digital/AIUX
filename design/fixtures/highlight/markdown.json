@@ -1,0 +1,19 @@
+[
+  {
+    "name": "blocks and inline",
+    "language": "markdown",
+    "code": "# Title\n\nSome **bold** and `code` with [a link](https://x.dev).\n- item\n2. two\n> quote\n---\n```js\nconst a = 1\n```",
+    "tokens": [
+      [{"text": "# Title", "kind": "keyword"}],
+      [],
+      [{"text": "Some ", "kind": "plain"}, {"text": "**bold**", "kind": "type"}, {"text": " and ", "kind": "plain"}, {"text": "`code`", "kind": "string"}, {"text": " with ", "kind": "plain"}, {"text": "[a link]", "kind": "function"}, {"text": "(https://x.dev)", "kind": "string"}, {"text": ".", "kind": "plain"}],
+      [{"text": "-", "kind": "number"}, {"text": " item", "kind": "plain"}],
+      [{"text": "2.", "kind": "number"}, {"text": " two", "kind": "plain"}],
+      [{"text": "> quote", "kind": "comment"}],
+      [{"text": "---", "kind": "comment"}],
+      [{"text": "```js", "kind": "comment"}],
+      [{"text": "const a = 1", "kind": "string"}],
+      [{"text": "```", "kind": "comment"}]
+    ]
+  }
+]

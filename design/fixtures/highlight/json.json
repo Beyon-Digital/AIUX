@@ -1,0 +1,24 @@
+[
+  {
+    "name": "object",
+    "language": "json",
+    "code": "{\n  \"name\": \"aiux\",\n  \"n\": -1.5e+2,\n  \"ok\": true,\n  \"none\": null, // note\n  \"list\": [\"a\", 2]\n}",
+    "tokens": [
+      [{"text": "{", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "\"name\"", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "\"aiux\"", "kind": "string"}, {"text": ",", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "\"n\"", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "-1.5e+2", "kind": "number"}, {"text": ",", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "\"ok\"", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "true", "kind": "keyword"}, {"text": ",", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "\"none\"", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "null", "kind": "keyword"}, {"text": ", ", "kind": "plain"}, {"text": "// note", "kind": "comment"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "\"list\"", "kind": "function"}, {"text": ": [", "kind": "plain"}, {"text": "\"a\"", "kind": "string"}, {"text": ", ", "kind": "plain"}, {"text": "2", "kind": "number"}, {"text": "]", "kind": "plain"}],
+      [{"text": "}", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "truncated",
+    "language": "json",
+    "code": "{\"a\": \"b",
+    "tokens": [
+      [{"text": "{", "kind": "plain"}, {"text": "\"a\"", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "\"b", "kind": "string"}]
+    ]
+  }
+]

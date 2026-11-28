@@ -1,0 +1,12 @@
+[
+  {
+    "name": "types",
+    "language": "ts",
+    "code": "interface User { readonly id: number; type: string }\ntype Id = User[\"id\"] | null;\nconst u = { type: \"x\" } satisfies Partial<User>;",
+    "tokens": [
+      [{"text": "interface", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "User", "kind": "type"}, {"text": " { ", "kind": "plain"}, {"text": "readonly", "kind": "keyword"}, {"text": " id: ", "kind": "plain"}, {"text": "number", "kind": "type"}, {"text": "; ", "kind": "plain"}, {"text": "type", "kind": "keyword"}, {"text": ": ", "kind": "plain"}, {"text": "string", "kind": "type"}, {"text": " }", "kind": "plain"}],
+      [{"text": "type", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "Id", "kind": "type"}, {"text": " = ", "kind": "plain"}, {"text": "User", "kind": "type"}, {"text": "[", "kind": "plain"}, {"text": "\"id\"", "kind": "string"}, {"text": "] | ", "kind": "plain"}, {"text": "null", "kind": "keyword"}, {"text": ";", "kind": "plain"}],
+      [{"text": "const", "kind": "keyword"}, {"text": " u = { type: ", "kind": "plain"}, {"text": "\"x\"", "kind": "string"}, {"text": " } ", "kind": "plain"}, {"text": "satisfies", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "Partial", "kind": "type"}, {"text": "<", "kind": "plain"}, {"text": "User", "kind": "type"}, {"text": ">;", "kind": "plain"}]
+    ]
+  }
+]
