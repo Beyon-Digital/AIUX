@@ -34,6 +34,11 @@ data class AIComposerToolbar(
     /** Show the mic (emits `aiux.composer.dictate`). */
     val dictate: Boolean = true,
     /**
+     * Show the voice-mode control (emits `aiux.composer.voice`) while the
+     * draft is empty and no run is active.
+     */
+    val voice: Boolean = true,
+    /**
      * Custom tools appended between the built-ins and Send.
      * Tapping one emits `AIUXAction(id)` — the host owns the behavior.
      */

@@ -44,6 +44,7 @@ object AIUXActions {
     const val COMPOSER_ATTACH = "aiux.composer.attach"
     const val COMPOSER_TOOLS = "aiux.composer.tools"
     const val COMPOSER_DICTATE = "aiux.composer.dictate"
+    const val COMPOSER_VOICE = "aiux.composer.voice"
     /** Payload `{approvalId, decision}`; decision is `approved` or `rejected`. */
     const val APPROVAL_RESOLVE = "aiux.approval.resolve"
     const val CHECKPOINT_RESTORE = "aiux.checkpoint.restore"

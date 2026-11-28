@@ -42,6 +42,13 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
+/**
+ * Voice-mode control visibility: the toolbar enables it, the draft is empty
+ * and no run is active. Mirrors the SwiftUI composer's rule.
+ */
+internal fun aiuxComposerShowsVoice(toolbar: AIComposerToolbar, running: Boolean, draft: String): Boolean =
+    toolbar.voice && !running && draft.isEmpty()
+
 /** `aiux.composer.send` for a draft. This composer holds no attachments of its own. */
 internal fun aiuxComposerSendAction(draft: String): AIUXAction = AIUXAction(
     AIUXActions.COMPOSER_SEND,
@@ -121,6 +128,11 @@ fun AIComposer(
             }
             if (toolbar.dictate) {
                 ComposerToolButton(enabled, "Dictate", { onAction(AIUXAction(AIUXActions.COMPOSER_DICTATE)) }) {
+                    AIEIcon(AIEIconName.Mic)
+                }
+            }
+            if (aiuxComposerShowsVoice(toolbar, running, draft.text)) {
+                ComposerToolButton(enabled, "Voice mode", { onAction(AIUXAction(AIUXActions.COMPOSER_VOICE)) }) {
                     AIEIcon(AIEIconName.Mic)
                 }
             }
