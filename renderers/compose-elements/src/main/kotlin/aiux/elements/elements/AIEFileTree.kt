@@ -212,7 +212,10 @@ private fun AIEFileTreeNodes(
             )
             if (folder && node.children.isNotEmpty()) {
                 AIECollapsibleBody(open = open, keepMounted = false) {
-                    AIEFileTreeNodes(node.children, depth + 1, selectedPath, isOpen, onToggle, onSelect)
+                    // The body stacks its children, so the rows need their own column.
+                    Column(Modifier.fillMaxWidth()) {
+                        AIEFileTreeNodes(node.children, depth + 1, selectedPath, isOpen, onToggle, onSelect)
+                    }
                 }
             }
         }

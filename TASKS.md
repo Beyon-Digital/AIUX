@@ -233,8 +233,15 @@ https://github.com/Beyon-Digital/AIUX/pull/35
 - [x] `AIConversation` rebuilt on the elements for web, SwiftUI and Compose
 - [x] Expo per-element views and full conversation on iOS, Android and web
 - [x] CI and release wiring, element docs and 0.3 migration notes
-- [ ] First CI run on the branch (macOS 26 Swift jobs, release pack with all
-  native assets, publish dry run)
+- [x] First CI run on the draft PR (18 checks passed on the first push)
+- [x] Default collapsible motion on web, SwiftUI and Compose; Liquid Glass
+  chat composer on iOS 26+
+- [x] Usage guides per element, cross-cutting guides, generated API reference
+  with compile-checked examples
+- [ ] Expo: React Native height trails native collapsible motion by 1-3 frames
+- [ ] iOS glass composer and motion not checked on iOS 18-25, with an older
+  Xcode, with VoiceOver or with Reduce Motion
+- [ ] Release pack with all native assets and publish dry run
 - [ ] Physical devices, iPad, iOS 18 runtime, VoiceOver and TalkBack passes
 - [ ] Android: scroll gesture made at the instant of Send can lose the
   scroll-to-end button

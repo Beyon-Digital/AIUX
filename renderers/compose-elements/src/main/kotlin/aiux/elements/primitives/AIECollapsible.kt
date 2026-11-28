@@ -13,7 +13,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -173,7 +172,8 @@ internal fun AIECollapsibleBody(
             animationSpec = aieCollapseSpec(aieCollapseDurationMs(open, motion)),
             label = "collapsible",
         )
-        Box(
+        // A column, so callers may pass several children (a box would draw them on top of each other).
+        Column(
             Modifier
                 .fillMaxWidth()
                 .layout { measurable, constraints ->
@@ -202,7 +202,7 @@ internal fun AIECollapsibleBody(
                 shrinkTowards = Alignment.Top,
             ) + fadeOut(aieCollapseSpec(motion.collapseClose)),
         ) {
-            Box(Modifier.aieClosedContent(open)) { content() }
+            Column(Modifier.aieClosedContent(open)) { content() }
         }
     }
 }
