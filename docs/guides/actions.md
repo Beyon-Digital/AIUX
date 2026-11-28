@@ -108,9 +108,6 @@ onAction={(action) => {
     case "aiux.approval.resolve":
       return controller.resolveApproval(
         action.payload?.approvalId, action.payload?.decision);
-    // Renderers that have not moved to `resolve` yet.
-    case "aiux.approval.approve":  return controller.resolveApproval(action.payload?.approvalId, "approved");
-    case "aiux.approval.reject":   return controller.resolveApproval(action.payload?.approvalId, "rejected");
     case "aiux.checkpoint.restore": return controller.restore(action.payload?.checkpointId);
     case "aiux.composer.change":   return;
     case "aiux.error.retry":       return controller.retryRun();

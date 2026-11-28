@@ -2,7 +2,7 @@
 
 React DOM renderer for AIUX snapshots. Source: [`renderers/web`](../../renderers/web).
 Pairs with [`@beyond-digital/aiux-core`](js-core.md) (WASM session) and needs
-`react`/`react-dom` 18.3+ (validated on 19.2.3). Always import the stylesheet:
+`react`/`react-dom` 19 (peer `>=19`, validated on 19.2.3). Always import the stylesheet:
 
 ```ts
 import '@beyond-digital/aiux-web/styles.css';

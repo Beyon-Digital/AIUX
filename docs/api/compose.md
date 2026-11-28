@@ -142,24 +142,30 @@ the action. All controls render in uniform 40dp slots.
 ## Actions — `AIUXActions` constants
 
 ```kotlin
-AIUXActions.COMPOSER_SEND        // "aiux.composer.send"
-AIUXActions.COMPOSER_CANCEL      // "aiux.composer.cancel"
-AIUXActions.COMPOSER_ATTACH      // "aiux.composer.attach"
-AIUXActions.COMPOSER_TOOLS       // "aiux.composer.tools"
-AIUXActions.COMPOSER_DICTATE     // "aiux.composer.dictate"
-AIUXActions.COMPOSER_VOICE       // "aiux.composer.voice"
-AIUXActions.APPROVAL_APPROVE     // "aiux.approval.approve"
-AIUXActions.APPROVAL_REJECT      // "aiux.approval.reject"
-AIUXActions.ERROR_RETRY          // "aiux.error.retry"
-AIUXActions.CITATION_OPEN        // "aiux.citation.open"
-AIUXActions.ATTACHMENT_OPEN      // "aiux.attachment.open"
-AIUXActions.IMAGE_OPEN           // "aiux.image.open"
-AIUXActions.ARTIFACT_OPEN        // "aiux.artifact.open"
-AIUXActions.CONTEXT_OPEN         // "aiux.context.open"
-AIUXActions.SURFACE_INPUT_CHANGE // "aiux.surface.input.change"
-AIUXActions.SURFACE_SELECT_CHANGE
-AIUXActions.SURFACE_CHECKBOX_CHANGE
-AIUXActions.SURFACE_RADIO_CHANGE
+AIUXActions.COMPOSER_SEND          // "aiux.composer.send"
+AIUXActions.COMPOSER_CANCEL        // "aiux.composer.cancel"
+AIUXActions.COMPOSER_CHANGE        // "aiux.composer.change"
+AIUXActions.COMPOSER_ATTACH        // "aiux.composer.attach"
+AIUXActions.COMPOSER_TOOLS         // "aiux.composer.tools"
+AIUXActions.COMPOSER_DICTATE       // "aiux.composer.dictate"
+AIUXActions.COMPOSER_VOICE         // "aiux.composer.voice"
+AIUXActions.APPROVAL_RESOLVE       // "aiux.approval.resolve"
+AIUXActions.CHECKPOINT_RESTORE     // "aiux.checkpoint.restore"
+AIUXActions.SUGGESTION_SELECT      // "aiux.suggestion.select"
+AIUXActions.FILE_SELECT            // "aiux.file.select"
+AIUXActions.LINK_OPEN              // "aiux.link.open"
+AIUXActions.STACKTRACE_OPEN_FRAME  // "aiux.stacktrace.openFrame"
+AIUXActions.TERMINAL_CLEAR         // "aiux.terminal.clear"
+AIUXActions.ERROR_RETRY            // "aiux.error.retry"
+AIUXActions.CITATION_OPEN          // "aiux.citation.open"
+AIUXActions.ATTACHMENT_OPEN        // "aiux.attachment.open"
+AIUXActions.IMAGE_OPEN             // "aiux.image.open"
+AIUXActions.ARTIFACT_OPEN          // "aiux.artifact.open"
+AIUXActions.CONTEXT_OPEN           // "aiux.context.open"
+AIUXActions.SURFACE_INPUT_CHANGE   // "aiux.surface.input.change"
+AIUXActions.SURFACE_SELECT_CHANGE  // "aiux.surface.select.change"
+AIUXActions.SURFACE_CHECKBOX_CHANGE // "aiux.surface.checkbox.change"
+AIUXActions.SURFACE_RADIO_CHANGE   // "aiux.surface.radio.change"
 ```
 
 `AIUXAction(id, payload: JsonObject)` — payloads are kotlinx-serialization
