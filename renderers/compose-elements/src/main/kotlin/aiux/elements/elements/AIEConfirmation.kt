@@ -79,6 +79,8 @@ fun AIEConfirmationView(
                 title = data.title,
                 modifier = modifier,
                 description = data.description,
+                toolName = data.toolName,
+                input = data.input,
                 onEvent = onEvent,
             )
         } else {

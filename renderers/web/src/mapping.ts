@@ -346,6 +346,11 @@ function confirmationPart(
         ? undefined
         : status === "approved" || status === "executed",
     resolvedLabel: status === "expired" ? "Expired" : undefined,
+    // With no tool, the action's payload is the only thing that shows what runs.
+    input:
+      tool === undefined && approval.action?.payload && Object.keys(approval.action.payload).length > 0
+        ? approval.action.payload
+        : undefined,
   });
 }
 

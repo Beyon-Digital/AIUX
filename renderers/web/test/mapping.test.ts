@@ -297,6 +297,33 @@ describe("tool and approval parts", () => {
     expect(data.activity).toEqual([]);
   });
 
+  it("shows the action payload as the input of an approval with no tool", () => {
+    const data = toChatData({
+      approvals: [
+        approval({
+          action: { id: "fs.delete", payload: { path: "/tmp/cache" } },
+        }),
+      ],
+    });
+    expect(data.activity).toMatchObject([
+      {
+        type: "confirmation",
+        id: "a1",
+        state: "approval-requested",
+        input: { path: "/tmp/cache" },
+      },
+    ]);
+    expect(data.activity[0]).not.toHaveProperty("toolName");
+  });
+
+  it("omits the input for an empty payload", () => {
+    const data = toChatData({
+      approvals: [approval({ action: { id: "fs.read", payload: {} } })],
+    });
+    expect(data.activity[0]).toMatchObject({ type: "confirmation" });
+    expect(data.activity[0]).not.toHaveProperty("input");
+  });
+
   it("keeps a resolved approval placed without its tool as a confirmation", () => {
     const data = toChatData(
       snapshot([{ id: "p2", type: "approval", approvalId: "a1" }], {

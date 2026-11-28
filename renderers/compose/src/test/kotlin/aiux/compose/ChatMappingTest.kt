@@ -193,6 +193,19 @@ class ChatMappingTest {
     }
 
     @Test
+    fun anApprovalWithoutToolShowsItsActionPayloadAsInput() {
+        fun confirmation(payload: String) = only<AIEChatPartData.Confirmation>(
+            """{"id":"p","type":"approval","approvalId":"a1"}""",
+            ""","approvals":[{"id":"a1","prompt":"Delete?","status":"requested",""" +
+                """"action":{"id":"fs.delete","payload":$payload}}]""",
+        )
+        val withPayload = confirmation("""{"path":"/tmp/cache"}""")
+        assertEquals(JsonObject(mapOf("path" to JsonPrimitive("/tmp/cache"))), withPayload.input)
+        assertNull(withPayload.toolName)
+        assertNull(confirmation("{}").input)
+    }
+
+    @Test
     fun aPendingApprovalAwayFromItsToolNamesItAndShowsItsInput() {
         val extra = ""","tools":[{"id":"t1","name":"run","status":"running","input":{"cmd":"rm -rf dist"}}],
             "approvals":[{"id":"a1","prompt":"Go?","description":"Why","toolId":"t1","status":"requested"}]"""

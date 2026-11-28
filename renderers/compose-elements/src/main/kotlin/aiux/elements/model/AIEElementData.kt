@@ -68,6 +68,10 @@ data class AIEConfirmationData(
     val approved: Boolean? = null,
     /** Replaces "Approved" / "Denied" on the resolved trace line, e.g. "Expired". */
     val resolvedLabel: String? = null,
+    /** The tool that runs on approval, when the approval gates a tool. */
+    val toolName: String? = null,
+    /** What runs on approval, shown above Deny / Approve while the approval is requested. */
+    val input: JsonElement? = null,
 )
 
 @Immutable

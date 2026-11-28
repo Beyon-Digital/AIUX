@@ -106,6 +106,42 @@ describe("ConfirmationView", () => {
     expect(line(container)).toBeInTheDocument();
   });
 
+  it("shows the tool and its input above the buttons while the approval is requested", () => {
+    const { container } = render(
+      <ConfirmationView
+        data={{
+          ...fixture("approval requested"),
+          toolName: "fs.delete",
+          input: { path: "/tmp/cache" },
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Tool: fs.delete")).toBeInTheDocument();
+    const input = screen.getByText("Input").closest<HTMLElement>('[data-slot="code-block"]')!;
+    expect(input).toHaveTextContent('"path": "/tmp/cache"');
+    expect(input.compareDocumentPosition(screen.getByRole("button", { name: "Approve" }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(container.querySelector('[data-slot="tool-approval"]')).toContainElement(input);
+  });
+
+  it("does not show the input once the approval is resolved", () => {
+    const { container } = render(
+      <ConfirmationView
+        data={{
+          ...fixture("approved"),
+          toolName: "fs.delete",
+          input: { path: "/tmp/cache" },
+        }}
+      />,
+    );
+
+    expect(screen.queryByText("Input")).not.toBeInTheDocument();
+    expect(screen.queryByText("Tool: fs.delete")).not.toBeInTheDocument();
+    expect(line(container)).toBeInTheDocument();
+  });
+
   it("renders the request again for a new approval id", async () => {
     const user = userEvent.setup();
     const data = fixture("approval requested");

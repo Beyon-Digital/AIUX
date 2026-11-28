@@ -72,6 +72,8 @@ export function ConfirmationView({ data, onEvent, className }: ElementViewProps<
         approvalId={data.id}
         title={data.title}
         description={data.description}
+        toolName={data.toolName}
+        input={data.input}
         onEvent={onEvent}
         className={className}
       />

@@ -75,6 +75,10 @@ export interface ConfirmationData {
   approved?: boolean;
   /** Replaces "Approved" / "Denied" on the resolved trace line, e.g. "Expired". */
   resolvedLabel?: string;
+  /** The tool that runs on approval, when the approval gates a tool. */
+  toolName?: string;
+  /** What runs on approval, shown above Deny / Approve while the approval is requested. */
+  input?: unknown;
 }
 
 export interface ContextData {

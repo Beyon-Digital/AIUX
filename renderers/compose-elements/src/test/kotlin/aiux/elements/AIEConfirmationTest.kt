@@ -3,9 +3,13 @@ package aiux.elements
 import aiux.elements.elements.AIEConfirmationPresentation
 import aiux.elements.elements.AIEToolApprovalState
 import aiux.elements.elements.aieConfirmationPresentation
+import aiux.elements.elements.toData
 import aiux.elements.foundation.AIEEvent
+import aiux.elements.model.AIEChatPartData
 import aiux.elements.model.AIEConfirmationData
 import aiux.elements.model.AIEConfirmationState
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -44,6 +48,19 @@ class AIEConfirmationTest {
     fun aMissingApprovedFlagCountsAsApproved() {
         val data = AIEConfirmationData(id = "x", title = "t", state = AIEConfirmationState.OUTPUT_AVAILABLE)
         assertEquals(AIEConfirmationPresentation("Approved: t", approved = true), aieConfirmationPresentation(data))
+    }
+
+    @Test
+    fun theChatPartPassesToolNameAndInputToItsData() {
+        val input = JsonObject(mapOf("path" to JsonPrimitive("/tmp/cache")))
+        val data = AIEChatPartData.Confirmation(id = "x", title = "t", toolName = "fs.delete", input = input).toData()
+        assertEquals("fs.delete", data.toolName)
+        assertEquals(input, data.input)
+        // The input is for the approval only; it does not change the resolved line.
+        assertEquals(
+            AIEConfirmationPresentation("Approved: t", approved = true),
+            aieConfirmationPresentation(data.copy(state = AIEConfirmationState.OUTPUT_AVAILABLE, approved = true)),
+        )
     }
 
     @Test

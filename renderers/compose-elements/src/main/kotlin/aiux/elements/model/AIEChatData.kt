@@ -81,6 +81,8 @@ sealed interface AIEChatPartData {
         val state: AIEConfirmationState = AIEConfirmationState.APPROVAL_REQUESTED,
         val approved: Boolean? = null,
         val resolvedLabel: String? = null,
+        val toolName: String? = null,
+        val input: JsonElement? = null,
     ) : AIEChatPartData
 
     @Immutable

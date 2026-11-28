@@ -554,6 +554,8 @@ fun aiuxConfirmationPart(approval: AIUXApproval, tool: AIUXTool? = null): AIECha
             status == AIApprovalStatus.Approved || status == AIApprovalStatus.Executed
         },
         resolvedLabel = if (status == AIApprovalStatus.Expired) "Expired" else null,
+        // With no tool, the action's payload is the only thing that shows what runs.
+        input = if (tool == null) approval.action?.payload?.takeIf { it.isNotEmpty() } else null,
     )
 }
 
