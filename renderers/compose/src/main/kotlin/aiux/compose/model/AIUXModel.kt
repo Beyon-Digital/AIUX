@@ -40,12 +40,18 @@ data class AIUXAction(
 object AIUXActions {
     const val COMPOSER_SEND = "aiux.composer.send"
     const val COMPOSER_CANCEL = "aiux.composer.cancel"
+    const val COMPOSER_CHANGE = "aiux.composer.change"
     const val COMPOSER_ATTACH = "aiux.composer.attach"
     const val COMPOSER_TOOLS = "aiux.composer.tools"
     const val COMPOSER_DICTATE = "aiux.composer.dictate"
-    const val COMPOSER_VOICE = "aiux.composer.voice"
-    const val APPROVAL_APPROVE = "aiux.approval.approve"
-    const val APPROVAL_REJECT = "aiux.approval.reject"
+    /** Payload `{approvalId, decision}`; decision is `approved` or `rejected`. */
+    const val APPROVAL_RESOLVE = "aiux.approval.resolve"
+    const val CHECKPOINT_RESTORE = "aiux.checkpoint.restore"
+    const val SUGGESTION_SELECT = "aiux.suggestion.select"
+    const val FILE_SELECT = "aiux.file.select"
+    const val LINK_OPEN = "aiux.link.open"
+    const val STACKTRACE_OPEN_FRAME = "aiux.stacktrace.openFrame"
+    const val TERMINAL_CLEAR = "aiux.terminal.clear"
     const val ERROR_RETRY = "aiux.error.retry"
     const val CITATION_OPEN = "aiux.citation.open"
     const val ATTACHMENT_OPEN = "aiux.attachment.open"
@@ -76,7 +82,13 @@ data class AIUXAttachment(
     val mimeType: String? = null,
     val uri: String? = null,
     val sizeBytes: Long? = null,
+    val state: AIUXAttachmentState? = null,
+    /** 0..1 while uploading. */
+    val progress: Double? = null,
+    val errorText: String? = null,
 )
+
+enum class AIUXAttachmentState { Idle, Uploading, Processing, Error, Done }
 
 data class AIUXCitation(
     val id: String? = null,
@@ -170,6 +182,26 @@ data class AIUXRun(
     val error: AIUXError? = null,
     val startedAt: String? = null,
     val completedAt: String? = null,
+    /** Token and cost accounting (protocol 0.2). */
+    val usage: AIUXUsage? = null,
+)
+
+data class AIUXUsage(
+    val inputTokens: Long? = null,
+    val outputTokens: Long? = null,
+    val reasoningTokens: Long? = null,
+    val cachedTokens: Long? = null,
+    val totalTokens: Long? = null,
+    /** Context window size. */
+    val maxTokens: Long? = null,
+    val costUsd: Double? = null,
+    val modelId: String? = null,
+)
+
+data class AIUXCapability(
+    val id: String,
+    val enabled: Boolean = true,
+    val description: String? = null,
 )
 
 data class AIUXSessionInfo(
@@ -177,9 +209,56 @@ data class AIUXSessionInfo(
     val title: String? = null,
     val createdAt: String? = null,
     val context: List<AIUXContextEntity> = emptyList(),
+    val capabilities: List<AIUXCapability> = emptyList(),
 )
 
-/** A typed part within a message — all 13 protocol kinds plus Unknown. */
+enum class AIUXReasoningState { Streaming, Done }
+
+enum class AIUXStepStatus { Pending, Running, Complete, Error }
+
+enum class AIUXStepsVariant { ChainOfThought, Plan, Task, Queue, Subagent }
+
+data class AIUXStepItem(
+    val id: String,
+    val title: String,
+    val status: AIUXStepStatus = AIUXStepStatus.Pending,
+    val detail: String? = null,
+    val results: List<String>? = null,
+    val files: List<String>? = null,
+    /** Icon hint (`none`, `search`, `file`). */
+    val icon: String? = null,
+    val items: List<AIUXStepItem> = emptyList(),
+)
+
+data class AIUXSuggestion(val id: String, val label: String, val prompt: String? = null)
+
+enum class AIUXFileEntryKind { File, Folder }
+
+data class AIUXFileTreeEntry(val path: String, val kind: AIUXFileEntryKind = AIUXFileEntryKind.File)
+
+data class AIUXStackFrame(
+    val functionName: String? = null,
+    val file: String? = null,
+    val line: Int? = null,
+    val column: Int? = null,
+    val internal: Boolean? = null,
+)
+
+enum class AIUXTerminalStatus { Running, Done, Error }
+
+enum class AIUXTestStatus { Passed, Failed, Skipped, Running }
+
+data class AIUXTestCase(
+    val name: String,
+    val status: AIUXTestStatus,
+    val durationMs: Long? = null,
+    val errorMessage: String? = null,
+    val errorStack: String? = null,
+)
+
+data class AIUXTestSuite(val name: String, val tests: List<AIUXTestCase> = emptyList())
+
+/** A typed part within a message — all 21 protocol kinds (ADR 0008) plus Unknown. */
 sealed class AIUXPart {
     abstract val id: String
 
@@ -196,6 +275,54 @@ sealed class AIUXPart {
     data class Progress(override val id: String, val progress: AIUXProgress) : AIUXPart()
     data class SurfaceRef(override val id: String, val surfaceId: String) : AIUXPart()
     data class Error(override val id: String, val error: AIUXError) : AIUXPart()
+    data class Reasoning(
+        override val id: String,
+        val text: String,
+        val state: AIUXReasoningState? = null,
+        val durationMs: Long? = null,
+    ) : AIUXPart()
+    /** Chain of thought, plan, task, queue or subagent. */
+    data class Steps(
+        override val id: String,
+        val variant: AIUXStepsVariant,
+        val items: List<AIUXStepItem> = emptyList(),
+        /** Title (a subagent's name). */
+        val title: String? = null,
+        val description: String? = null,
+        val status: AIUXStepStatus? = null,
+        val durationMs: Long? = null,
+        val model: String? = null,
+        val task: String? = null,
+        val tools: List<String>? = null,
+        val output: String? = null,
+    ) : AIUXPart()
+    data class Checkpoint(override val id: String, val label: String) : AIUXPart()
+    data class Suggestions(override val id: String, val items: List<AIUXSuggestion> = emptyList()) : AIUXPart()
+    data class FileTree(
+        override val id: String,
+        val entries: List<AIUXFileTreeEntry> = emptyList(),
+        val selectedPath: String? = null,
+    ) : AIUXPart()
+    data class StackTrace(
+        override val id: String,
+        val message: String,
+        val frames: List<AIUXStackFrame> = emptyList(),
+        val errorType: String? = null,
+        val raw: String? = null,
+    ) : AIUXPart()
+    data class Terminal(
+        override val id: String,
+        /** May contain ANSI SGR codes. */
+        val output: String,
+        val status: AIUXTerminalStatus,
+        val command: String? = null,
+        val exitCode: Int? = null,
+    ) : AIUXPart()
+    data class TestResults(
+        override val id: String,
+        val suites: List<AIUXTestSuite> = emptyList(),
+        val durationMs: Long? = null,
+    ) : AIUXPart()
     data class Unknown(override val id: String, val type: String, val raw: JsonElement? = null) : AIUXPart()
 }
 
@@ -276,6 +403,14 @@ object AIUXModelParser {
         title = obj["title"]?.str(),
         createdAt = obj["createdAt"]?.str(),
         context = obj["context"].arr().mapNotNull { parseContext(it as? JsonObject) },
+        capabilities = obj["capabilities"].arr().mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            AIUXCapability(
+                id = c["id"]?.str() ?: return@mapNotNull null,
+                enabled = c["enabled"].bool() ?: true,
+                description = c["description"]?.str(),
+            )
+        },
     )
 
     fun parseDispatchReport(jsonText: String): AIUXDispatchReport =
@@ -331,8 +466,136 @@ object AIUXModelParser {
             "progress" -> AIUXPart.Progress(id, parseProgress(obj["progress"] as? JsonObject) ?: AIUXProgress())
             "surface" -> obj["surfaceId"]?.str()?.let { AIUXPart.SurfaceRef(id, it) } ?: AIUXPart.Unknown(id, type, obj)
             "error" -> AIUXPart.Error(id, parseError(obj["error"] as? JsonObject) ?: AIUXError("unknown", "Unknown error"))
+            "reasoning" -> AIUXPart.Reasoning(
+                id = id,
+                text = obj["text"]?.str() ?: "",
+                state = when (obj["state"]?.str()) {
+                    "streaming" -> AIUXReasoningState.Streaming
+                    "done" -> AIUXReasoningState.Done
+                    else -> null
+                },
+                durationMs = obj["durationMs"].long(),
+            )
+            "steps" -> parseSteps(id, obj) ?: AIUXPart.Unknown(id, type, obj)
+            "checkpoint" -> AIUXPart.Checkpoint(id, obj["label"]?.str() ?: "")
+            "suggestions" -> AIUXPart.Suggestions(
+                id,
+                obj["items"].objects().mapNotNull { item ->
+                    AIUXSuggestion(
+                        id = item["id"]?.str() ?: return@mapNotNull null,
+                        label = item["label"]?.str() ?: "",
+                        prompt = item["prompt"]?.str(),
+                    )
+                },
+            )
+            "fileTree" -> AIUXPart.FileTree(
+                id,
+                obj["entries"].objects().mapNotNull { entry ->
+                    AIUXFileTreeEntry(
+                        path = entry["path"]?.str() ?: return@mapNotNull null,
+                        kind = if (entry["kind"]?.str() == "folder") AIUXFileEntryKind.Folder else AIUXFileEntryKind.File,
+                    )
+                },
+                obj["selectedPath"]?.str(),
+            )
+            "stackTrace" -> AIUXPart.StackTrace(
+                id = id,
+                message = obj["message"]?.str() ?: "",
+                frames = obj["frames"].objects().map { f ->
+                    AIUXStackFrame(
+                        functionName = f["functionName"]?.str(),
+                        file = f["file"]?.str(),
+                        line = f["line"].int(),
+                        column = f["column"].int(),
+                        internal = f["internal"].bool(),
+                    )
+                },
+                errorType = obj["errorType"]?.str(),
+                raw = obj["raw"]?.str(),
+            )
+            "terminal" -> AIUXPart.Terminal(
+                id = id,
+                output = obj["output"]?.str() ?: "",
+                status = when (obj["status"]?.str()) {
+                    "done" -> AIUXTerminalStatus.Done
+                    "error" -> AIUXTerminalStatus.Error
+                    else -> AIUXTerminalStatus.Running
+                },
+                command = obj["command"]?.str(),
+                exitCode = obj["exitCode"].int(),
+            )
+            "testResults" -> AIUXPart.TestResults(
+                id = id,
+                suites = obj["suites"].objects().map { suite ->
+                    AIUXTestSuite(
+                        name = suite["name"]?.str() ?: "",
+                        tests = suite["tests"].objects().map { t ->
+                            AIUXTestCase(
+                                name = t["name"]?.str() ?: "",
+                                status = when (t["status"]?.str()) {
+                                    "failed" -> AIUXTestStatus.Failed
+                                    "skipped" -> AIUXTestStatus.Skipped
+                                    "running" -> AIUXTestStatus.Running
+                                    else -> AIUXTestStatus.Passed
+                                },
+                                durationMs = t["durationMs"].long(),
+                                errorMessage = t["errorMessage"]?.str(),
+                                errorStack = t["errorStack"]?.str(),
+                            )
+                        },
+                    )
+                },
+                durationMs = obj["durationMs"].long(),
+            )
             else -> AIUXPart.Unknown(id, type, obj)
         }
+    }
+
+    /** Null for a variant this renderer does not know. */
+    private fun parseSteps(id: String, obj: JsonObject): AIUXPart.Steps? {
+        val variant = when (obj["variant"]?.str()) {
+            "chainOfThought" -> AIUXStepsVariant.ChainOfThought
+            "plan" -> AIUXStepsVariant.Plan
+            "task" -> AIUXStepsVariant.Task
+            "queue" -> AIUXStepsVariant.Queue
+            "subagent" -> AIUXStepsVariant.Subagent
+            else -> return null
+        }
+        return AIUXPart.Steps(
+            id = id,
+            variant = variant,
+            items = parseStepItems(obj["items"]),
+            title = obj["title"]?.str(),
+            description = obj["description"]?.str(),
+            status = parseStepStatus(obj["status"]?.str()),
+            durationMs = obj["durationMs"].long(),
+            model = obj["model"]?.str(),
+            task = obj["task"]?.str(),
+            tools = obj["tools"].strings(),
+            output = obj["output"]?.str(),
+        )
+    }
+
+    private fun parseStepItems(element: JsonElement?): List<AIUXStepItem> =
+        element.objects().mapNotNull { item ->
+            AIUXStepItem(
+                id = item["id"]?.str() ?: return@mapNotNull null,
+                title = item["title"]?.str() ?: "",
+                status = parseStepStatus(item["status"]?.str()) ?: AIUXStepStatus.Pending,
+                detail = item["detail"]?.str(),
+                results = item["results"].strings(),
+                files = item["files"].strings(),
+                icon = item["icon"]?.str(),
+                items = parseStepItems(item["items"]),
+            )
+        }
+
+    private fun parseStepStatus(raw: String?): AIUXStepStatus? = when (raw) {
+        "pending" -> AIUXStepStatus.Pending
+        "running" -> AIUXStepStatus.Running
+        "complete" -> AIUXStepStatus.Complete
+        "error" -> AIUXStepStatus.Error
+        else -> null
     }
 
     fun parseTool(obj: JsonObject?): AIUXTool? {
@@ -455,6 +718,18 @@ object AIUXModelParser {
             error = parseError(obj["error"] as? JsonObject),
             startedAt = obj["startedAt"]?.str(),
             completedAt = obj["completedAt"]?.str(),
+            usage = (obj["usage"] as? JsonObject)?.let { u ->
+                AIUXUsage(
+                    inputTokens = u["inputTokens"].long(),
+                    outputTokens = u["outputTokens"].long(),
+                    reasoningTokens = u["reasoningTokens"].long(),
+                    cachedTokens = u["cachedTokens"].long(),
+                    totalTokens = u["totalTokens"].long(),
+                    maxTokens = u["maxTokens"].long(),
+                    costUsd = u["costUsd"].dbl(),
+                    modelId = u["modelId"]?.str(),
+                )
+            },
         )
     }
 
@@ -466,6 +741,16 @@ object AIUXModelParser {
             mimeType = obj["mimeType"]?.str(),
             uri = obj["uri"]?.str(),
             sizeBytes = obj["sizeBytes"].long(),
+            state = when (obj["state"]?.str()) {
+                "idle" -> AIUXAttachmentState.Idle
+                "uploading" -> AIUXAttachmentState.Uploading
+                "processing" -> AIUXAttachmentState.Processing
+                "error" -> AIUXAttachmentState.Error
+                "done" -> AIUXAttachmentState.Done
+                else -> null
+            },
+            progress = obj["progress"].dbl(),
+            errorText = obj["errorText"]?.str(),
         )
     }
 
@@ -511,6 +796,8 @@ object AIUXModelParser {
         if (this == null || this is JsonNull) null else (this as? JsonPrimitive)?.content
 
     internal fun JsonElement?.arr(): List<JsonElement> = (this as? JsonArray) ?: emptyList()
+    private fun JsonElement?.objects(): List<JsonObject> = arr().filterIsInstance<JsonObject>()
+    private fun JsonElement?.strings(): List<String>? = (this as? JsonArray)?.mapNotNull { it.str() }
     internal fun JsonElement?.int(): Int? = (this as? JsonPrimitive)?.longOrNull?.toInt()
     internal fun JsonElement?.long(): Long? = (this as? JsonPrimitive)?.longOrNull
     internal fun JsonElement?.dbl(): Double? = (this as? JsonPrimitive)?.doubleOrNull

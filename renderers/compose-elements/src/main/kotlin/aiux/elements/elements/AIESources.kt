@@ -41,7 +41,7 @@ import java.net.URISyntaxException
 
 /** One row per URL: the first source with a given URL wins. */
 internal fun aieSourcesUnique(sources: List<AIESourceData>): List<AIESourceData> =
-    sources.distinctBy { it.url }
+    sources.distinctBy { it.url.ifEmpty { "id:${it.id}" } }
 
 /** "Used 1 source" or "Used N sources". */
 internal fun aieSourcesTitle(count: Int): String =

@@ -52,8 +52,9 @@ class SessionStoreTest {
     fun actionIdsAreStableContract() {
         // The (AIUXAction)->Unit contract the host implements (plan §23).
         assertEquals("aiux.composer.send", AIUXActions.COMPOSER_SEND)
-        assertEquals("aiux.approval.approve", AIUXActions.APPROVAL_APPROVE)
-        assertEquals("aiux.approval.reject", AIUXActions.APPROVAL_REJECT)
+        assertEquals("aiux.composer.cancel", AIUXActions.COMPOSER_CANCEL)
+        assertEquals("aiux.approval.resolve", AIUXActions.APPROVAL_RESOLVE)
+        assertEquals("aiux.checkpoint.restore", AIUXActions.CHECKPOINT_RESTORE)
         val payload = kotlinx.serialization.json.buildJsonObject { put("text", JsonPrimitive("hi")) }
         assertEquals("hi", payload["text"]?.jsonPrimitive?.content)
     }

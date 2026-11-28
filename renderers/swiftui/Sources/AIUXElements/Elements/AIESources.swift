@@ -21,7 +21,8 @@ public struct AIESourcesPresentation: Equatable, Sendable {
 
     public static func unique(_ sources: [AIESourceData]) -> [AIESourceData] {
         var seen = Set<String>()
-        return sources.filter { seen.insert($0.url).inserted }
+        // Sources without a URL are kept apart by id.
+        return sources.filter { seen.insert($0.url.isEmpty ? "id:\($0.id)" : $0.url).inserted }
     }
 
     /// The title, or the host when there is no title.

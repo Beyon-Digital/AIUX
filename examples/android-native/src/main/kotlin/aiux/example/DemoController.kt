@@ -72,10 +72,14 @@ class DemoController {
                     send(agent.runCancelled(run.runId))
                 }
             }
-            AIUXActions.APPROVAL_APPROVE, AIUXActions.APPROVAL_REJECT -> {
+            AIUXActions.APPROVAL_RESOLVE -> {
                 val approvalId = action.payload["approvalId"]?.jsonPrimitive?.content ?: return
-                pendingApprovals.remove(approvalId)
-                    ?.complete(action.id == AIUXActions.APPROVAL_APPROVE)
+                val decision = action.payload["decision"]?.jsonPrimitive?.content ?: return
+                pendingApprovals.remove(approvalId)?.complete(decision == "approved")
+            }
+            AIUXActions.SUGGESTION_SELECT -> {
+                val prompt = action.payload["prompt"]?.jsonPrimitive?.content ?: return
+                sendPrompt(prompt)
             }
             else -> Unit // navigation actions (context.open, citation.open, …) no-op in the demo
         }
@@ -105,6 +109,7 @@ class DemoController {
                 send(agent.markdownPart(messageId, "p2", "**Found:** invoice `inv-9` for **$420.00** — publish requires approval."))
 
                 send(agent.toolStarted(toolId, "search", buildJsonObject { put("q", "invoice inv-9") }))
+                send(agent.toolPart(messageId, "p3", toolId))
                 delay(400)
                 send(agent.toolProgress(toolId, 1.0, 3.0, "querying"))
                 delay(400)
@@ -113,7 +118,6 @@ class DemoController {
                 send(agent.toolCompleted(toolId, buildJsonObject {
                     put("hits", 2); put("top", "inv-9")
                 }))
-                send(agent.toolPart(messageId, "p3", toolId))
 
                 send(agent.approvalRequested(approvalId, "Publish invoice INV-9?", "Charges $420.00 to Acme."))
                 send(agent.approvalPart(messageId, "p4", approvalId))

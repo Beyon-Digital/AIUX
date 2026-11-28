@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import aiux.elements.theme.AIEPalette
+import aiux.elements.theme.AIETheme
 
 /**
  * AIUX theme contract (plan §7) mapped onto Material3 primitives.
@@ -220,8 +222,51 @@ fun AIUXThemeProvider(
             error = c.destructive,
             onError = c.destructiveForeground,
         ),
-        content = { CompositionLocalProvider(LocalAIUXTheme provides theme, content = content) },
+        content = {
+            CompositionLocalProvider(LocalAIUXTheme provides theme) {
+                AIUXElementTheme(content)
+            }
+        },
     )
+}
+
+/**
+ * The element palette for this theme's colour roles. Syntax colours, which AIUX
+ * has no roles for, follow the background's lightness.
+ */
+fun AIUXTheme.toAIEPalette(): AIEPalette {
+    val c = colors
+    val base = if (c.background.luminance() < 0.5f) AIEPalette.Dark else AIEPalette.Light
+    return base.copy(
+        background = c.background,
+        foreground = c.foreground,
+        card = c.surface,
+        cardForeground = c.foreground,
+        popover = c.surfaceElevated,
+        popoverForeground = c.foreground,
+        primary = c.accent,
+        primaryForeground = c.accentForeground,
+        secondary = c.muted,
+        secondaryForeground = c.foreground,
+        muted = c.muted,
+        mutedForeground = c.mutedForeground,
+        accent = c.muted,
+        accentForeground = c.foreground,
+        destructive = c.destructive,
+        success = c.success,
+        warning = c.warning,
+        border = c.border,
+        input = c.border,
+        ring = c.accent,
+    )
+}
+
+/** Themes the elements from the current [AIUXTheme]. */
+@Composable
+internal fun AIUXElementTheme(content: @Composable () -> Unit) {
+    val palette = AIUX.theme.toAIEPalette()
+    // The AIUX theme already chose its scheme, so both slots get the same palette.
+    AIETheme(light = palette, dark = palette, content = content)
 }
 
 private fun Color.luminance(): Float {
