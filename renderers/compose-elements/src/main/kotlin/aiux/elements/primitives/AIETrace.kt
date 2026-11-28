@@ -1,8 +1,6 @@
 package aiux.elements.primitives
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,11 +29,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import aiux.elements.foundation.rememberReduceMotion
 import aiux.elements.icons.AIEIcon
 import aiux.elements.icons.AIEIconName
 import aiux.elements.theme.AIE
-import aiux.elements.theme.AIEMotion
 import aiux.elements.theme.AIESize
 import aiux.elements.theme.AIESpace
 import aiux.elements.theme.AIEType
@@ -163,9 +159,11 @@ private fun TraceDisclosure(
     val state = rememberAIEOpenState()
     val open = state.isOpen(automatic = defaultOpen ?: automaticOpen)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // The chevron turns over the same duration and easing as the content it reveals.
+    val motion = AIE.motion
     val angle by animateFloatAsState(
         targetValue = if (open) 90f else 0f,
-        animationSpec = if (rememberReduceMotion()) snap() else tween(AIEMotion.base),
+        animationSpec = aieCollapseSpec(aieCollapseDurationMs(open, motion)),
         label = "chevron",
     )
     val muted = AIE.colors.mutedForeground

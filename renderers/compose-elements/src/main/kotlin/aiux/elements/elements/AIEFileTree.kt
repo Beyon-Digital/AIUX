@@ -2,21 +2,20 @@ package aiux.elements.elements
 
 import aiux.elements.foundation.AIEEvent
 import aiux.elements.foundation.AIEEventHandler
-import aiux.elements.foundation.rememberReduceMotion
 import aiux.elements.icons.AIEIcon
 import aiux.elements.icons.AIEIconName
 import aiux.elements.model.AIEFileEntryKind
 import aiux.elements.model.AIEFileTreeData
 import aiux.elements.model.AIEFileTreeEntryData
+import aiux.elements.primitives.AIECollapsibleBody
+import aiux.elements.primitives.aieCollapseDurationMs
+import aiux.elements.primitives.aieCollapseSpec
 import aiux.elements.theme.AIE
-import aiux.elements.theme.AIEMotion
 import aiux.elements.theme.AIERadius
 import aiux.elements.theme.AIESize
 import aiux.elements.theme.AIESpace
 import aiux.elements.theme.AIEType
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -134,9 +133,10 @@ fun AIEFileTreeRow(
 ) {
     val colors = AIE.colors
     val folder = kind == AIEFileEntryKind.FOLDER
+    val motion = AIE.motion
     val angle by animateFloatAsState(
         targetValue = if (open) 90f else 0f,
-        animationSpec = if (rememberReduceMotion()) snap() else tween(AIEMotion.fast),
+        animationSpec = aieCollapseSpec(aieCollapseDurationMs(open, motion)),
         label = "chevron",
     )
     val tint = if (selected) colors.accentForeground else colors.foreground
@@ -210,8 +210,10 @@ private fun AIEFileTreeNodes(
                 selected = !folder && node.path == selectedPath,
                 onPress = { if (folder) onToggle(node.path, !open) else onSelect(node.path) },
             )
-            if (open && node.children.isNotEmpty()) {
-                AIEFileTreeNodes(node.children, depth + 1, selectedPath, isOpen, onToggle, onSelect)
+            if (folder && node.children.isNotEmpty()) {
+                AIECollapsibleBody(open = open, keepMounted = false) {
+                    AIEFileTreeNodes(node.children, depth + 1, selectedPath, isOpen, onToggle, onSelect)
+                }
             }
         }
     }
