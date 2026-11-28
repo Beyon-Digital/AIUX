@@ -222,8 +222,8 @@ components, native networking stack, provider SDKs, public registry publishing.
 
 ## AI Elements libraries (0.3.0, branch `feat/ai-elements`, Nov 2026)
 
-Design: `docs/superpowers/specs/2026-11-28-ai-elements-design.md`. Not yet
-pushed; no PR.
+Design: `docs/superpowers/specs/2026-11-28-ai-elements-design.md`. Draft PR:
+https://github.com/Beyon-Digital/AIUX/pull/35
 
 - [x] Protocol 0.2: eight element part kinds, run usage, attachment state
   (ADR 0008)
