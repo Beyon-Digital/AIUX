@@ -39,6 +39,25 @@ import { AIConversation } from "@beyond-digital/aiux-expo";
 app; the library never executes them. `onSnapshot` delivers the canonical
 render snapshot verbatim — use it for bespoke chrome, not to drive the view.
 
+## Web
+
+On web the `browser` export condition serves the same API over the wasm core
+(`@beyond-digital/aiux-core`) and renders it with `@beyond-digital/aiux-web`.
+Install the optional peers `@beyond-digital/aiux-web` and `react-dom`, and let
+Metro treat the core as an asset:
+
+```js
+// metro.config.js
+config.resolver.assetExts.push("wasm");
+```
+
+Differences from native:
+
+- `showComposer` works; of `composerToolbar` only `attach` applies (`tools`,
+  `dictate` and `extra` are ignored).
+- Sessions live in page memory. `fallback` shows while the wasm core loads.
+- `getNativeModule()` returns `null`.
+
 ## Elements
 
 `@beyond-digital/aiux-expo/elements` has one typed component per element in

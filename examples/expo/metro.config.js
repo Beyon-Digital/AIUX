@@ -14,4 +14,7 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, "node_modules"),
 ];
 
+// The web session runs in the wasm core, loaded as an asset.
+config.resolver.assetExts.push("wasm");
+
 module.exports = config;

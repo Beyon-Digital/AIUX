@@ -20,8 +20,6 @@ import { Gallery } from "./Gallery";
 import { exampleTheme } from "./theme";
 
 const SESSION_ID = "s1";
-// The session-driven conversation is a native view; web shows the elements.
-const HAS_CONVERSATION = Platform.OS !== "web";
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -35,7 +33,7 @@ export default function App() {
   const liveKey = process.env.EXPO_PUBLIC_OPEN_ROUTER;
   const liveModel = process.env.EXPO_PUBLIC_OPENROUTER_MODEL ?? "openrouter/free";
   const [live, setLive] = useState(false);
-  const [gallery, setGallery] = useState(!HAS_CONVERSATION);
+  const [gallery, setGallery] = useState(false);
   // Mirror the selection in a ref — a toggle before `create` resolves has
   // no controller yet; creation applies the latest selection after.
   const liveRef = useRef(live);
@@ -55,7 +53,6 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (!HAS_CONVERSATION) return;
     let cancelled = false;
     void createAIUXSession({ sessionId: SESSION_ID })
       .then(async () => {
@@ -85,19 +82,17 @@ export default function App() {
     >
       <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
       <View style={[styles.header, dark && styles.headerDark]}>
-        {HAS_CONVERSATION ? (
-          <View style={styles.toggle}>
-            <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
-              Elements
-            </Text>
-            <Switch
-              value={gallery}
-              onValueChange={setGallery}
-              accessibilityLabel="show element gallery"
-            />
-          </View>
-        ) : null}
-        {liveKey && HAS_CONVERSATION ? (
+        <View style={styles.toggle}>
+          <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
+            Elements
+          </Text>
+          <Switch
+            value={gallery}
+            onValueChange={setGallery}
+            accessibilityLabel="show element gallery"
+          />
+        </View>
+        {liveKey ? (
           <View style={styles.toggle}>
             <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
               Live

@@ -287,10 +287,15 @@ describe("primitives", () => {
       unmount();
       return found;
     };
-    const ts = await colours('const name = "aiux" // note', "ts");
+    // Shiki stops tokenizing a line after 500 ms, which a cold grammar on a busy
+    // machine can exceed. Compiled patterns are cached, so a retry completes.
+    const ts = await vi.waitFor(async () => {
+      const found = await colours('const name = "aiux" // note', "ts");
+      expect(found).toContain("var(--syntax-comment)");
+      return found;
+    }, 4000);
     expect(ts).toContain("var(--syntax-keyword)");
     expect(ts).toContain("var(--syntax-string)");
-    expect(ts).toContain("var(--syntax-comment)");
 
     const ansi = await colours("\u001b[31mfail\u001b[0m \u001b[32mok\u001b[0m", "ansi");
     expect(ansi).toContain("var(--destructive)");
