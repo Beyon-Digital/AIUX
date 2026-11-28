@@ -61,6 +61,8 @@ private struct AIEButtonBody: View {
     @AIEColors private var colors
     @Environment(\.colorScheme) private var scheme
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.aieIsClosing) private var isClosing
+    @Environment(\.aieFloatsOverContent) private var floats
     @State private var isHovered = false
 
     private var isActive: Bool { isEnabled && (configuration.isPressed || isHovered) }
@@ -98,6 +100,8 @@ private struct AIEButtonBody: View {
             .padding(.horizontal, size.horizontalPadding)
             .frame(minWidth: size.isIcon ? size.height : nil, minHeight: size.height)
             .background(background, in: shape)
+            // Outline fills can be translucent; text passing behind must not show.
+            .background(floats && variant == .outline ? colors.background : .clear, in: shape)
             .overlay {
                 if variant == .outline {
                     shape.strokeBorder(scheme == .dark ? colors.input : colors.border, lineWidth: 1)
@@ -106,9 +110,21 @@ private struct AIEButtonBody: View {
             // Pressed feedback that is visible on every variant.
             .opacity(configuration.isPressed ? 0.8 : 1)
             .aieFocusRing()
-            .opacity(isEnabled ? 1 : 0.5)
+            .opacity(isEnabled || isClosing ? 1 : 0.5)
             .aieHitTarget()
             .onHover { isHovered = $0 }
+    }
+}
+
+private struct AIEFloatsOverContentKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True for controls that scrolling content passes underneath.
+    var aieFloatsOverContent: Bool {
+        get { self[AIEFloatsOverContentKey.self] }
+        set { self[AIEFloatsOverContentKey.self] = newValue }
     }
 }
 

@@ -47,6 +47,7 @@ enum AIEInputMetrics {
 
 /// A bordered, auto-growing text area with addons above and below it.
 /// The ring is drawn around the whole container while the text area has focus.
+/// `.aieComposerStyle(_:)` chooses between the bordered and the Liquid Glass surface.
 ///
 /// `onSubmit` fires for hardware Return only. It also fires for empty text,
 /// so the caller decides whether there is something to send.
@@ -66,8 +67,8 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
     @State private var isFocused = false
     @ScaledMetric(relativeTo: .body) private var fontSize: CGFloat = 16
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorScheme) private var scheme
-    @AIEColors private var colors
+    @Environment(\.aieComposerStyle) private var composerStyle
+    @Environment(\.aieComposerInChat) private var inChat
 
     public init(
         text: Binding<String>,
@@ -87,10 +88,11 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
         self.blockEnd = blockEnd()
     }
 
+    @AIEColors private var colors
+
     private var isInputDisabled: Bool { disabled || !isEnabled }
 
     public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: AIERadius.lg)
         VStack(alignment: .leading, spacing: 0) {
             // An addon with no views takes no space.
             Group(subviews: blockStart) { views in
@@ -109,17 +111,9 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
                 }
             }
         }
-        .background(scheme == .dark ? colors.input.opacity(0.3) : colors.background, in: shape)
-        .overlay {
-            shape.strokeBorder(scheme == .dark ? colors.input : colors.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-        .overlay {
-            if isFocused && !isInputDisabled {
-                shape.stroke(colors.ring, lineWidth: 2)
-                    .allowsHitTesting(false)
-            }
-        }
+        .modifier(AIEInputGroupSurface(
+            glass: composerStyle.usesGlass(inChat: inChat),
+            focused: isFocused && !isInputDisabled))
     }
 
     private var textArea: some View {
@@ -145,6 +139,52 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
             }
         }
         .opacity(isInputDisabled ? 0.5 : 1)
+    }
+}
+
+/// The container: a bordered fill, or the system's glass. Controls inside stay plain.
+private struct AIEInputGroupSurface: ViewModifier {
+    let glass: Bool
+    let focused: Bool
+
+    /// SPEC size for the glass composer.
+    private static var glassRadius: CGFloat { 24 }
+
+    @Environment(\.colorScheme) private var scheme
+    @AIEColors private var colors
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macOS 26.0, *), glass {
+            let shape = RoundedRectangle(cornerRadius: Self.glassRadius, style: .continuous)
+            content
+                .glassEffect(.regular.interactive(), in: shape)
+                .overlay { ring(shape) }
+        } else {
+            solid(content)
+        }
+        #else
+        solid(content)
+        #endif
+    }
+
+    private func solid(_ content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: AIERadius.lg)
+        return content
+            .background(scheme == .dark ? colors.input.opacity(0.3) : colors.background, in: shape)
+            .overlay {
+                shape.strokeBorder(scheme == .dark ? colors.input : colors.border, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .overlay { ring(shape) }
+    }
+
+    @ViewBuilder private func ring(_ shape: RoundedRectangle) -> some View {
+        if focused {
+            // Inside the edge, so a host that clips to the composer keeps all of it.
+            shape.strokeBorder(colors.ring, lineWidth: 2)
+                .allowsHitTesting(false)
+        }
     }
 }
 

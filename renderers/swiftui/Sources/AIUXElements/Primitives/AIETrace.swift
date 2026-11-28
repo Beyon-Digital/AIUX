@@ -108,6 +108,7 @@ public struct AIETraceCollapsible<Icon: View, Content: View, Accessory: View>: V
     private let accessory: Accessory
 
     @State private var openState = AIEOpenState()
+    @AIECollapseMotion private var motion
     @AIEColors private var colors
 
     public init(
@@ -149,7 +150,7 @@ public struct AIETraceCollapsible<Icon: View, Content: View, Accessory: View>: V
                         AIEIcon(.chevronRight)
                             .foregroundStyle(status == .error ? colors.destructive : colors.mutedForeground)
                             .rotationEffect(.degrees(isOpen.wrappedValue ? 90 : 0))
-                            .animation(.easeOut(duration: AIEMotion.fast), value: isOpen.wrappedValue)
+                            .animation(motion.animation(opening: isOpen.wrappedValue), value: isOpen.wrappedValue)
                     }
                 }
                 Spacer(minLength: 0)
@@ -170,7 +171,6 @@ public struct AIETraceCollapsible<Icon: View, Content: View, Accessory: View>: V
                     .padding(.bottom, AIESpace.s1)
             }
         }
-        .animation(nil, value: isOpen.wrappedValue)
     }
 }
 

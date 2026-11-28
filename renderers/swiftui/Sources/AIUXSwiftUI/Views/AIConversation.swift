@@ -10,7 +10,9 @@ import AIUXElements
 // while the reader is at the end; the user's message settles near the top).
 // Two presentation modes (§14):
 //   - `.fullscreen` — takes over the surface: context bar, message stream,
-//     suggestions and composer pinned at the bottom.
+//     suggestions and composer pinned at the bottom (on iOS 26 a glass
+//     composer that the stream scrolls under; `.aieComposerStyle(.solid)`
+//     turns it off).
 //   - `.embedded`   — message stream and suggestions for embedding in host
 //                     chrome (the host may place its own `AIComposer`).
 //
@@ -62,29 +64,36 @@ public struct AIConversation: View {
         let model = AIUXChatMapping.chatModel(from: store.snapshot, allowsImageURL: remoteURLPolicy)
         let presentation = AIUXConversationPresentation(model: model)
 
+        let composer = mode == .fullscreen && showsComposer
+
         VStack(spacing: 0) {
             if mode == .fullscreen, !store.snapshot.context.isEmpty {
                 AIContextBar(entities: store.snapshot.context)
             }
 
-            if store.snapshot.messages.isEmpty, let error = store.lastError {
-                centered { errorState(error) }
-            } else if presentation.isEmpty {
-                centered { emptyState }
-            } else {
-                AIEMessageScroller(
-                    items: presentation.rows,
-                    configuration: AIEScrollerConfiguration(defaultPosition: .lastAnchor),
-                    isAnchor: { $0.isAnchor }
-                ) { row in
-                    AIUXConversationRowView(row: row, model: model)
+            Group {
+                if store.snapshot.messages.isEmpty, let error = store.lastError {
+                    centered { errorState(error) }
+                } else if presentation.isEmpty {
+                    centered { emptyState }
+                } else {
+                    AIEMessageScroller(
+                        items: presentation.rows,
+                        configuration: AIEScrollerConfiguration(defaultPosition: .lastAnchor),
+                        isAnchor: { $0.isAnchor }
+                    ) { row in
+                        AIUXConversationRowView(row: row, model: model)
+                    }
+                    // Another session opens with fresh scroll state.
+                    .id(ObjectIdentifier(store))
+                    .scrollDismissesKeyboard(.interactively)
                 }
-                // Another session opens with fresh scroll state.
-                .id(ObjectIdentifier(store))
-                .scrollDismissesKeyboard(.interactively)
+            }
+            .aieComposerDock {
+                if composer { footer(presentation, model: model) }
             }
 
-            footer(presentation, model: model)
+            if !composer { footer(presentation, model: model) }
         }
         .background(palette.background)
         .foregroundStyle(palette.foreground)

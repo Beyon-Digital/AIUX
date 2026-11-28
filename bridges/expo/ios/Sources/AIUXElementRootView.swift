@@ -60,7 +60,9 @@ struct AIUXElementRootView: View {
                     of: { $0.size },
                     action: { model.onSize($0) }
                 )
-                .frame(maxHeight: .infinity, alignment: .top)
+                // The host's height trails an animating element by a frame or two.
+                // Without `minHeight` a taller element is centred, so it jumps.
+                .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
     }
 }

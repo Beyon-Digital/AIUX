@@ -96,7 +96,7 @@ private struct AIEFileTreeRow: View {
     let onPress: () -> Void
 
     @AIEColors private var colors
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AIECollapseMotion private var motion
 
     var body: some View {
         let isFolder = node.kind == .folder
@@ -108,7 +108,7 @@ private struct AIEFileTreeRow: View {
                 if isFolder {
                     AIEIcon(.chevronRight)
                         .rotationEffect(.degrees(open ? 90 : 0))
-                        .animation(reduceMotion ? nil : .easeOut(duration: AIEMotion.fast), value: open)
+                        .animation(motion.animation(opening: open), value: open)
                 } else {
                     Color.clear.frame(width: AIESize.icon, height: AIESize.icon)
                 }
@@ -126,7 +126,7 @@ private struct AIEFileTreeRow: View {
     }
 }
 
-/// The rows at one level. Open folders render their children, indented.
+/// The rows at one level. Open folders reveal their children, indented.
 private struct AIEFileTreeBranch: View {
     let nodes: [AIEFileTreeNode]
     let selectedPath: String?
@@ -155,15 +155,20 @@ private struct AIEFileTreeBranch: View {
                 }
             }
 
-            if open, !node.children.isEmpty {
-                AIEFileTreeBranch(
-                    nodes: node.children,
-                    selectedPath: selectedPath,
-                    defaultExpanded: defaultExpanded,
-                    toggles: $toggles,
-                    onEvent: onEvent
-                )
-                .padding(.leading, AIESpace.s4)
+            if !node.children.isEmpty {
+                AIECollapsibleBody(isOpen: open, keepMounted: false) {
+                    // Rows touch, as they do at the top level.
+                    VStack(alignment: .leading, spacing: 0) {
+                        AIEFileTreeBranch(
+                            nodes: node.children,
+                            selectedPath: selectedPath,
+                            defaultExpanded: defaultExpanded,
+                            toggles: $toggles,
+                            onEvent: onEvent
+                        )
+                    }
+                    .padding(.leading, AIESpace.s4)
+                }
             }
         }
     }

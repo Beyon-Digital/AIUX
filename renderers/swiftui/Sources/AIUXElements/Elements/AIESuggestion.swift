@@ -28,6 +28,9 @@ public struct AIESuggestionView: View {
     private let data: AIESuggestionData
     private let onEvent: AIEEventHandler
 
+    @Environment(\.aieComposerStyle) private var composerStyle
+    @Environment(\.aieComposerInChat) private var inChat
+
     public init(data: AIESuggestionData, onEvent: @escaping AIEEventHandler = { _ in }) {
         self.data = data
         self.onEvent = onEvent
@@ -51,6 +54,8 @@ public struct AIESuggestionView: View {
                 }
                 .padding(.vertical, AIESpace.s1) // room for the focus ring
             }
+            // Above a glass composer the conversation passes behind these buttons.
+            .environment(\.aieFloatsOverContent, composerStyle.usesGlass(inChat: inChat))
             .aieScrollFade(.horizontal)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)

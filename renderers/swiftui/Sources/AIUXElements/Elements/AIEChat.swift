@@ -283,7 +283,8 @@ extension AIEChatMessageData {
 // MARK: - Slots
 
 /// The chat frame: the conversation above, the footer pinned below it in a
-/// 720 pt column. Dragging the conversation down dismisses the keyboard.
+/// 720 pt column. Dragging the conversation down dismisses the keyboard. On
+/// iOS 26 the composer is glass and the conversation scrolls underneath it.
 ///
 ///     AIEChat {
 ///         AIEMessageScroller(items: rows, isAnchor: \.isAnchor) { row in ... }
@@ -308,14 +309,12 @@ public struct AIEChat<Conversation: View, Footer: View>: View {
         conversation
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .aieComposerDock {
                 VStack(alignment: .leading, spacing: AIESpace.s2) { footer }
                     .frame(maxWidth: AIESize.column, alignment: .leading)
                     .padding(.horizontal, AIESpace.s4)
                     .padding(.vertical, AIESpace.s2)
                     .frame(maxWidth: .infinity)
-                    // Under the keyboard too, so rows never show around its corners.
-                    .background { colors.background.ignoresSafeArea() }
             }
             .foregroundStyle(colors.foreground)
             .background(colors.background)

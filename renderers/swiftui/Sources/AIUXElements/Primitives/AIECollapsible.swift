@@ -20,7 +20,8 @@ public struct AIEOpenState: Equatable, Sendable {
     public mutating func toggle() { isOpen.toggle() }
 }
 
-/// A trigger button above content that fades in. Height changes are never animated.
+/// A trigger button above content that opens by height and fades in. Content that
+/// grows while open resizes at once. `.aieMotion(_:)` sets the timing.
 ///
 ///     AIECollapsible(isOpen: $isOpen) { Text("Details") } content: { Text("More") }
 public struct AIECollapsible<Trigger: View, Content: View>: View {
@@ -47,7 +48,6 @@ public struct AIECollapsible<Trigger: View, Content: View>: View {
             AIECollapsibleTrigger(isOpen: $isOpen) { trigger }
             AIECollapsibleBody(isOpen: isOpen, keepMounted: keepMounted) { content }
         }
-        .animation(nil, value: isOpen)
     }
 }
 
@@ -71,40 +71,117 @@ private struct AIECollapsibleTriggerStyle: ButtonStyle {
     }
 }
 
+/// The content under a trigger: clipped height and opacity motion between closed and open.
+/// First appearance is never animated.
 struct AIECollapsibleBody<Content: View>: View {
     private let isOpen: Bool
     private let keepMounted: Bool
     private let content: Content
 
-    @State private var isVisible: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The target of the motion. It follows `isOpen` one update later.
+    @State private var isRevealed: Bool
+    /// Keeps closing content alive until it has gone.
+    @State private var isMounted: Bool
+    /// Tells a finished close whether it is still the latest change.
+    @State private var changes = 0
+    @AIECollapseMotion private var motion
 
     init(isOpen: Bool, keepMounted: Bool, @ViewBuilder content: () -> Content) {
         self.isOpen = isOpen
         self.keepMounted = keepMounted
         self.content = content()
-        _isVisible = State(initialValue: isOpen)
+        _isRevealed = State(initialValue: isOpen)
+        _isMounted = State(initialValue: isOpen)
     }
 
     var body: some View {
-        // The outer stack always exists, so `onChange` fires even with nothing mounted.
-        VStack(alignment: .leading, spacing: 0) {
-            if isOpen || keepMounted {
+        let progress: CGFloat = isRevealed ? 1 : 0
+        // The layout always exists, so `onChange` fires even with nothing mounted
+        // and the height has somewhere to start from.
+        AIECollapseLayout(progress: progress) {
+            if isOpen || isMounted || keepMounted {
                 VStack(alignment: .leading, spacing: AIESpace.s2) { content }
-                    .opacity(isVisible ? 1 : 0)
-                    .frame(height: isOpen ? nil : 0, alignment: .top)
-                    .allowsHitTesting(isOpen)
                     .disabled(!isOpen)
-                    .accessibilityHidden(!isOpen)
+                    .environment(\.aieIsClosing, !isOpen && isMounted)
                     .transition(.identity)
             }
         }
-        .onChange(of: isOpen) { _, open in
-            if open && !reduceMotion {
-                withAnimation(.easeOut(duration: AIEMotion.base)) { isVisible = true }
-            } else {
-                isVisible = open
+        .opacity(progress)
+        .clipShape(AIECollapseClip(progress: progress))
+        .allowsHitTesting(isOpen)
+        .accessibilityHidden(!isOpen)
+        .onChange(of: isOpen) { _, open in reveal(open) }
+    }
+
+    private func reveal(_ open: Bool) {
+        changes += 1
+        let change = changes
+        if open { isMounted = true }
+        guard let animation = motion.animation(opening: open) else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                isRevealed = open
+                isMounted = open
             }
+            return
         }
+        withAnimation(animation) {
+            isRevealed = open
+        } completion: {
+            if !open && change == changes { isMounted = false }
+        }
+    }
+}
+
+private struct AIEClosingKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True while content is disabled only because it is on its way out, so
+    /// controls fade with it instead of also dimming.
+    var aieIsClosing: Bool {
+        get { self[AIEClosingKey.self] }
+        set { self[AIEClosingKey.self] = newValue }
+    }
+}
+
+/// Takes `progress` of its subview's height. The subview keeps its full height,
+/// placed from the top, so text and code never reflow while the height moves.
+struct AIECollapseLayout: Layout {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: size.width, height: size.height * progress)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: bounds.origin, anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
+}
+
+/// Clips top and bottom only while the height is short of full, so focus rings
+/// stay whole once open.
+private struct AIECollapseClip: Shape {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let outset = AIESpace.s1
+        return Path(rect.insetBy(dx: -outset, dy: progress < 1 ? 0 : -outset))
     }
 }
