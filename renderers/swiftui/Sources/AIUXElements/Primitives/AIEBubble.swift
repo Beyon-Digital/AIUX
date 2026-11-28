@@ -121,7 +121,8 @@ struct AIEFractionWidthLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let subview = subviews.first else { return }
-        let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width * fraction, height: nil))
+        // bounds already honours the fraction (see sizeThatFits); applying it again wraps short bubbles.
+        let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
         let x = trailing ? bounds.maxX - size.width : bounds.minX
         subview.place(
             at: CGPoint(x: x, y: bounds.minY),
