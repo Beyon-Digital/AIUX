@@ -12,9 +12,10 @@ import Testing
 
     private let expected: [String: Expected] = [
         "approval requested": Expected(title: "Run a shell command?", pending: true),
-        "approval responded": Expected(title: "Approved", status: .running),
-        "approved": Expected(title: "Approved"),
-        "denied": Expected(title: "Denied", approved: false),
+        "approval responded": Expected(title: "Approved: Delete the stale build cache?", status: .running),
+        "approved": Expected(title: "Approved: Write to the migration file?"),
+        "denied": Expected(title: "Denied: Push the branch to origin?", approved: false),
+        "expired": Expected(title: "Expired: Deploy the web bundle to production?", approved: false),
     ]
 
     private func fixture(_ name: String) throws -> AIEConfirmationData {
@@ -50,14 +51,14 @@ import Testing
     @Test func missingApprovedFlagCountsAsApproved() {
         let data = AIEConfirmationData(id: "a", title: "t", state: .outputAvailable)
         let got = AIEConfirmationPresentation(data: data)
-        #expect(got.title == "Approved")
+        #expect(got.title == "Approved: t")
         #expect(got.approved)
     }
 
     @Test func outputDeniedIsDeniedEvenWhenFlaggedApproved() {
         let data = AIEConfirmationData(id: "a", title: "t", state: .outputDenied, approved: true)
         let got = AIEConfirmationPresentation(data: data)
-        #expect(got.title == "Denied")
+        #expect(got.title == "Denied: t")
         #expect(!got.approved)
         #expect(got.status == .done)
     }
@@ -65,8 +66,20 @@ import Testing
     @Test func deniedResponseIsNotRunning() {
         let data = AIEConfirmationData(id: "a", title: "t", state: .approvalResponded, approved: false)
         let got = AIEConfirmationPresentation(data: data)
-        #expect(got.title == "Denied")
+        #expect(got.title == "Denied: t")
         #expect(got.status == .done)
+    }
+
+    @Test func resolvedLabelReplacesTheDefaultLabel() {
+        let data = AIEConfirmationData(
+            id: "a", title: "t", state: .outputDenied, approved: false, resolvedLabel: "Expired"
+        )
+        #expect(AIEConfirmationPresentation(data: data).title == "Expired: t")
+    }
+
+    @Test func emptyTitleShowsOnlyTheLabel() {
+        let data = AIEConfirmationData(id: "a", title: "", state: .outputAvailable, approved: true)
+        #expect(AIEConfirmationPresentation(data: data).title == "Approved")
     }
 
     @Test func unknownWireStateStaysPending() throws {

@@ -341,8 +341,9 @@ final class AIUXChatMappingTests: XCTestCase {
         for (toolStatus, status, state, approved) in cases {
             // Referenced without its tool, the approval stays where it was put.
             let result = try parts(ref, extra: tool(toolStatus) + "," + approval(status))
+            let label = status == "expired" ? "Expired" : nil
             XCTAssertEqual(result, [.confirmation(AIEConfirmationData(
-                id: "a1", title: "Run search?", state: state, approved: approved
+                id: "a1", title: "Run search?", state: state, approved: approved, resolvedLabel: label
             ))], status)
         }
     }

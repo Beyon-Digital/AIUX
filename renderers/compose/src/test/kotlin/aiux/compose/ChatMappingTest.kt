@@ -181,6 +181,8 @@ class ChatMappingTest {
         assertEquals("Expires 2026-01-01T00:00:00Z", requested.description)
         assertEquals(AIEConfirmationState.OUTPUT_DENIED, confirmation("rejected").state)
         assertEquals(AIEConfirmationState.OUTPUT_DENIED, confirmation("expired").state)
+        assertEquals("Expired", confirmation("expired").resolvedLabel)
+        assertNull(confirmation("rejected").resolvedLabel)
         assertEquals(AIEConfirmationState.OUTPUT_AVAILABLE, confirmation("approved").state)
         assertEquals(true, confirmation("executed").approved)
     }

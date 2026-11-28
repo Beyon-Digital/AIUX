@@ -63,6 +63,8 @@ data class AIEConfirmationData(
     val description: String? = null,
     val state: AIEConfirmationState = AIEConfirmationState.APPROVAL_REQUESTED,
     val approved: Boolean? = null,
+    /** Replaces "Approved" / "Denied" on the resolved trace line, e.g. "Expired". */
+    val resolvedLabel: String? = null,
 )
 
 @Immutable

@@ -12,18 +12,24 @@ export type ConfirmationPresentation = {
   status?: "running";
 };
 
+/** "<label>: <title>", where the label is `resolvedLabel` or Approved / Denied. */
+function resolvedTitle(data: ConfirmationData, fallback: string): string {
+  const label = data.resolvedLabel ?? fallback;
+  return data.title ? `${label}: ${data.title}` : label;
+}
+
 /** Trace line for a resolved approval. Unknown and pending states use the question itself. */
 export function getConfirmationPresentation(data: ConfirmationData): ConfirmationPresentation | undefined {
   const approved = data.approved !== false;
   switch (data.state) {
     case "approval-responded":
       return approved
-        ? { title: "Approved", approved, status: "running" }
-        : { title: "Denied", approved };
+        ? { title: resolvedTitle(data, "Approved"), approved, status: "running" }
+        : { title: resolvedTitle(data, "Denied"), approved };
     case "output-available":
-      return { title: approved ? "Approved" : "Denied", approved };
+      return { title: resolvedTitle(data, approved ? "Approved" : "Denied"), approved };
     case "output-denied":
-      return { title: "Denied", approved: false };
+      return { title: resolvedTitle(data, "Denied"), approved: false };
     // approval-requested and unknown states are shown as the approval itself.
     default:
       return undefined;

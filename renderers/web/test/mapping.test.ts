@@ -298,19 +298,20 @@ describe("tool and approval parts", () => {
   });
 
   it.each([
-    ["approved", "output-available", true],
-    ["executed", "output-available", true],
-    ["rejected", "output-denied", false],
-    ["expired", "output-denied", false],
-  ] as const)("resolved approval %s", (status, expected, approved) => {
-    const data = toChatData({ approvals: [{ id: "a1", prompt: "?", status }] });
+    ["approved", "output-available", true, undefined],
+    ["executed", "output-available", true, undefined],
+    ["rejected", "output-denied", false, undefined],
+    ["expired", "output-denied", false, "Expired"],
+  ] as const)("resolved approval %s", (status, expected, approved, resolvedLabel) => {
+    const data = toChatData({ approvals: [{ id: "a1", prompt: "Run search?", status }] });
     expect(data.activity).toEqual([
       {
         type: "confirmation",
         id: "a1",
-        title: "?",
+        title: "Run search?",
         state: expected,
         approved,
+        ...(resolvedLabel ? { resolvedLabel } : {}),
       },
     ]);
   });

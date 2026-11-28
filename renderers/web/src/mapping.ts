@@ -334,6 +334,7 @@ function confirmationPart(
       status === "requested"
         ? undefined
         : status === "approved" || status === "executed",
+    resolvedLabel: status === "expired" ? "Expired" : undefined,
   });
 }
 

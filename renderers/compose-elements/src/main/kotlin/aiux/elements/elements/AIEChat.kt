@@ -297,7 +297,7 @@ internal fun AIEChatPartData.ChainOfThought.toData() =
 internal fun AIEChatPartData.Checkpoint.toData() = AIECheckpointData(id, label)
 
 internal fun AIEChatPartData.Confirmation.toData() =
-    AIEConfirmationData(id, title, description, state, approved)
+    AIEConfirmationData(id, title, description, state, approved, resolvedLabel)
 
 internal fun AIEChatPartData.Context.toData() = AIEContextData(
     usedTokens, maxTokens, inputTokens, outputTokens, reasoningTokens, cachedTokens, costUsd, modelId,

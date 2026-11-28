@@ -17,9 +17,14 @@ class AIEConfirmationTest {
     // Null while the approval is still asked; otherwise the resolved trace line.
     private val expected = mapOf(
         "approval requested" to null,
-        "approval responded" to AIEConfirmationPresentation("Approved", approved = true, running = true),
-        "approved" to AIEConfirmationPresentation("Approved", approved = true),
-        "denied" to AIEConfirmationPresentation("Denied", approved = false),
+        "approval responded" to AIEConfirmationPresentation(
+            "Approved: Delete the stale build cache?", approved = true, running = true,
+        ),
+        "approved" to AIEConfirmationPresentation("Approved: Write to the migration file?", approved = true),
+        "denied" to AIEConfirmationPresentation("Denied: Push the branch to origin?", approved = false),
+        "expired" to AIEConfirmationPresentation(
+            "Expired: Deploy the web bundle to production?", approved = false,
+        ),
     )
 
     @Test
@@ -38,6 +43,24 @@ class AIEConfirmationTest {
     @Test
     fun aMissingApprovedFlagCountsAsApproved() {
         val data = AIEConfirmationData(id = "x", title = "t", state = AIEConfirmationState.OUTPUT_AVAILABLE)
+        assertEquals(AIEConfirmationPresentation("Approved: t", approved = true), aieConfirmationPresentation(data))
+    }
+
+    @Test
+    fun resolvedLabelReplacesTheDefaultLabel() {
+        val data = AIEConfirmationData(
+            id = "x",
+            title = "t",
+            state = AIEConfirmationState.OUTPUT_DENIED,
+            approved = false,
+            resolvedLabel = "Expired",
+        )
+        assertEquals(AIEConfirmationPresentation("Expired: t", approved = false), aieConfirmationPresentation(data))
+    }
+
+    @Test
+    fun emptyTitleShowsOnlyTheLabel() {
+        val data = AIEConfirmationData(id = "x", title = "", state = AIEConfirmationState.OUTPUT_AVAILABLE, approved = true)
         assertEquals(AIEConfirmationPresentation("Approved", approved = true), aieConfirmationPresentation(data))
     }
 
@@ -49,7 +72,7 @@ class AIEConfirmationTest {
             state = AIEConfirmationState.OUTPUT_DENIED,
             approved = true,
         )
-        assertEquals(AIEConfirmationPresentation("Denied", approved = false), aieConfirmationPresentation(data))
+        assertEquals(AIEConfirmationPresentation("Denied: t", approved = false), aieConfirmationPresentation(data))
     }
 
     @Test

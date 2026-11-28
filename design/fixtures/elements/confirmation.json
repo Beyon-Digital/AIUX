@@ -37,6 +37,16 @@
         "state": "output-denied",
         "approved": false
       }
+    },
+    {
+      "name": "expired",
+      "data": {
+        "id": "ap-105",
+        "title": "Deploy the web bundle to production?",
+        "state": "output-denied",
+        "approved": false,
+        "resolvedLabel": "Expired"
+      }
     }
   ]
 }

@@ -64,19 +64,23 @@ public struct AIEConfirmationData: Codable, Hashable, Sendable, Identifiable {
     public var description: String?
     public var state: AIEConfirmationState
     public var approved: Bool?
+    /// Replaces "Approved" / "Denied" on the resolved trace line, e.g. "Expired".
+    public var resolvedLabel: String?
 
     public init(
         id: String,
         title: String,
         description: String? = nil,
         state: AIEConfirmationState = .approvalRequested,
-        approved: Bool? = nil
+        approved: Bool? = nil,
+        resolvedLabel: String? = nil
     ) {
         self.id = id
         self.title = title
         self.description = description
         self.state = state
         self.approved = approved
+        self.resolvedLabel = resolvedLabel
     }
 }
 

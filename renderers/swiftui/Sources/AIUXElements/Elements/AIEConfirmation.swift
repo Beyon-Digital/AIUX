@@ -21,17 +21,17 @@ public struct AIEConfirmationPresentation: Equatable, Sendable {
         switch data.state {
         case .approvalResponded:
             isPending = false
-            title = approved ? "Approved" : "Denied"
+            title = Self.resolvedTitle(data, fallback: approved ? "Approved" : "Denied")
             self.approved = approved
             status = approved ? .running : .done
         case .outputAvailable:
             isPending = false
-            title = approved ? "Approved" : "Denied"
+            title = Self.resolvedTitle(data, fallback: approved ? "Approved" : "Denied")
             self.approved = approved
             status = .done
         case .outputDenied:
             isPending = false
-            title = "Denied"
+            title = Self.resolvedTitle(data, fallback: "Denied")
             self.approved = false
             status = .done
         case .approvalRequested:
@@ -41,6 +41,12 @@ public struct AIEConfirmationPresentation: Equatable, Sendable {
             status = .done
         }
         description = data.state == .approvalRequested ? data.description : nil
+    }
+
+    /// "<label>: <title>", where the label is `resolvedLabel` or the given default.
+    private static func resolvedTitle(_ data: AIEConfirmationData, fallback: String) -> String {
+        let label = data.resolvedLabel ?? fallback
+        return data.title.isEmpty ? label : "\(label): \(data.title)"
     }
 }
 

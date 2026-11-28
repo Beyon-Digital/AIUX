@@ -514,6 +514,7 @@ fun aiuxConfirmationPart(approval: AIUXApproval, tool: AIUXTool? = null): AIECha
         } else {
             status == AIApprovalStatus.Approved || status == AIApprovalStatus.Executed
         },
+        resolvedLabel = if (status == AIApprovalStatus.Expired) "Expired" else null,
     )
 }
 

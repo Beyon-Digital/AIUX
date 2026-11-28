@@ -20,9 +20,14 @@ function fixture(name: string): ConfirmationData {
 // `undefined` means the approval is still waiting: Approve and Deny are shown instead.
 const expected: Record<string, ConfirmationPresentation | undefined> = {
   "approval requested": undefined,
-  "approval responded": { title: "Approved", approved: true, status: "running" },
-  approved: { title: "Approved", approved: true },
-  denied: { title: "Denied", approved: false },
+  "approval responded": {
+    title: "Approved: Delete the stale build cache?",
+    approved: true,
+    status: "running",
+  },
+  approved: { title: "Approved: Write to the migration file?", approved: true },
+  denied: { title: "Denied: Push the branch to origin?", approved: false },
+  expired: { title: "Expired: Deploy the web bundle to production?", approved: false },
 };
 
 const line = (container: HTMLElement) => container.querySelector('[data-slot="trace-line"]');
@@ -39,7 +44,7 @@ describe("getConfirmationPresentation", () => {
   it("shows a denied response as denied while it is still responded", () => {
     expect(
       getConfirmationPresentation({ ...fixture("approval responded"), approved: false }),
-    ).toEqual({ title: "Denied", approved: false });
+    ).toEqual({ title: "Denied: Delete the stale build cache?", approved: false });
   });
 
   it("treats an unknown state as the approval request", () => {
@@ -97,7 +102,7 @@ describe("ConfirmationView", () => {
 
     rerender(<ConfirmationView data={{ ...data, state: "output-available", approved: true }} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText("Approved")).toBeInTheDocument();
+    expect(screen.getByText("Approved: Run a shell command?")).toBeInTheDocument();
     expect(line(container)).toBeInTheDocument();
   });
 

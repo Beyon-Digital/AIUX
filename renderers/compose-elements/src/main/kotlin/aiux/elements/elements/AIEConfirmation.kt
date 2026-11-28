@@ -28,12 +28,19 @@ fun aieConfirmationPresentation(data: AIEConfirmationData): AIEConfirmationPrese
     return when (data.state) {
         AIEConfirmationState.APPROVAL_REQUESTED -> null
         AIEConfirmationState.APPROVAL_RESPONDED ->
-            if (approved) AIEConfirmationPresentation("Approved", approved = true, running = true)
-            else AIEConfirmationPresentation("Denied", approved = false)
+            if (approved) AIEConfirmationPresentation(resolvedTitle(data, "Approved"), approved = true, running = true)
+            else AIEConfirmationPresentation(resolvedTitle(data, "Denied"), approved = false)
         AIEConfirmationState.OUTPUT_AVAILABLE ->
-            AIEConfirmationPresentation(if (approved) "Approved" else "Denied", approved)
-        AIEConfirmationState.OUTPUT_DENIED -> AIEConfirmationPresentation("Denied", approved = false)
+            AIEConfirmationPresentation(resolvedTitle(data, if (approved) "Approved" else "Denied"), approved)
+        AIEConfirmationState.OUTPUT_DENIED ->
+            AIEConfirmationPresentation(resolvedTitle(data, "Denied"), approved = false)
     }
+}
+
+/** "<label>: <title>", where the label is `resolvedLabel` or the given default. */
+private fun resolvedTitle(data: AIEConfirmationData, fallback: String): String {
+    val label = data.resolvedLabel ?: fallback
+    return if (data.title.isEmpty()) label else "$label: ${data.title}"
 }
 
 // Slot components.

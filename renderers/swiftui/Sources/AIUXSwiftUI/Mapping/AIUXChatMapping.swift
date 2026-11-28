@@ -482,7 +482,8 @@ struct AIUXChatMapper {
             state: state,
             approved: approval.status == .requested
                 ? nil
-                : approval.status == .approved || approval.status == .executed
+                : approval.status == .approved || approval.status == .executed,
+            resolvedLabel: approval.status == .expired ? "Expired" : nil
         ))
     }
 

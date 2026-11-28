@@ -73,6 +73,8 @@ export interface ConfirmationData {
   description?: string;
   state: 'approval-requested' | 'approval-responded' | 'output-available' | 'output-denied';
   approved?: boolean;
+  /** Replaces "Approved" / "Denied" on the resolved trace line, e.g. "Expired". */
+  resolvedLabel?: string;
 }
 
 export interface ContextData {
