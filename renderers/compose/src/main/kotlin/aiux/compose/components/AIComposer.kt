@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,7 +134,7 @@ fun AIComposer(
             }
             if (aiuxComposerShowsVoice(toolbar, running, draft.text)) {
                 ComposerToolButton(enabled, "Voice mode", { onAction(AIUXAction(AIUXActions.COMPOSER_VOICE)) }) {
-                    AIEIcon(AIEIconName.Mic)
+                    WaveformGlyph(LocalContentColor.current, Modifier.size(AIESize.icon))
                 }
             }
             toolbar.extra.forEach { tool ->
@@ -167,6 +168,27 @@ private fun ComposerToolButton(
         enabled = enabled,
         contentDescription = contentDescription,
     ) { icon() }
+}
+
+/** Voice-mode waveform: five rounded vertical bars, distinct from the dictate mic. */
+@Composable
+private fun WaveformGlyph(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val bar = w * 0.10f
+        val heights = floatArrayOf(0.42f, 0.78f, 1f, 0.66f, 0.34f)
+        val gap = (w - bar * heights.size) / (heights.size - 1)
+        heights.forEachIndexed { i, frac ->
+            val bh = h * 0.82f * frac
+            drawRoundRect(
+                color,
+                topLeft = Offset(i * (bar + gap), (h - bh) / 2f),
+                size = Size(bar, bh),
+                cornerRadius = CornerRadius(bar / 2f, bar / 2f),
+            )
+        }
+    }
 }
 
 /**
