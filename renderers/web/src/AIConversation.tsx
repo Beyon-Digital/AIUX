@@ -279,10 +279,8 @@ function ConversationBody({
   const renderActivity = usePartRenderer("");
   const { activity } = data;
   // Passthrough parts are outside the element contract; `isVisible` knows them.
-  const { empty, thinking, suggestions } = getChatPresentation(
-    data as ChatData,
-    isVisible,
-  );
+  const { empty, thinking, suggestions, suggestionTargets } =
+    getChatPresentation(data as ChatData, isVisible);
   const messages = new Map((snapshot.messages ?? []).map((m) => [m.id, m]));
   const hasActivity = activity.length > 0;
 
@@ -370,7 +368,20 @@ function ConversationBody({
         </ChatConversation>
       )}
       <ChatFooter>
-        <SuggestionView data={{ suggestions }} onEvent={onEvent} />
+        <SuggestionView
+          data={{ suggestions }}
+          onEvent={
+            onEvent &&
+            (({ action, payload }) =>
+              onEvent({
+                action,
+                payload: {
+                  ...payload,
+                  ...suggestionTargets[String(payload.suggestionId)],
+                },
+              }))
+          }
+        />
         <AIComposer
           onAction={onAction}
           attachmentsEnabled={attachmentsEnabled}

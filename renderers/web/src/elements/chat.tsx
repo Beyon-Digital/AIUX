@@ -8,7 +8,7 @@ import type {
   SuggestionData,
 } from "@beyond-digital/aiux-protocol-types/elements";
 import { PencilIcon, RotateCcwIcon, ThumbsDownIcon, ThumbsUpIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { useMemo, type ComponentProps, type ReactNode } from "react";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -157,6 +157,8 @@ export type ChatPresentation = {
   thinking?: { messageId?: string };
   /** The latest message's suggestions, shown above the input. */
   suggestions: SuggestionData["suggestions"];
+  /** Suggestion id to the message part it came from, for its event. */
+  suggestionTargets: Record<string, { messageId: string; partId: string }>;
   /** The composer's data. Its status falls back to the chat's. */
   input: PromptInputData;
 };
@@ -172,8 +174,17 @@ export function getChatPresentation(
   const inputStatus: ChatStatus | undefined = data.input?.status ?? status;
   const parts = last ? getChatMessageParts(last) : [];
 
+  const suggested = parts.flatMap((part) => (part.type === "suggestion" ? [part] : []));
+
   const presentation: ChatPresentation = {
-    suggestions: parts.flatMap((part) => (part.type === "suggestion" ? part.suggestions : [])),
+    suggestions: suggested.flatMap((part) => part.suggestions),
+    suggestionTargets: Object.fromEntries(
+      last
+        ? suggested.flatMap((part) =>
+            part.suggestions.map((s) => [s.id, { messageId: last.id, partId: part.id }]),
+          )
+        : [],
+    ),
     input: { ...data.input, ...(inputStatus ? { status: inputStatus } : {}) },
   };
 
@@ -298,6 +309,10 @@ export type ChatPartProps = {
   streaming?: boolean | undefined;
   /** Targets of `aiux-cite:` links in a text part. */
   sources?: SourceData[] | undefined;
+  /** Show a text part as written, unless the part's own `literal` flag says otherwise. */
+  literal?: boolean | undefined;
+  /** The message that holds the part. Its events then carry `messageId` and `partId`. */
+  messageId?: string | undefined;
   onEvent?: OnEvent;
 };
 
@@ -308,13 +323,28 @@ export function ChatPart({
   variant = "ghost",
   streaming,
   sources,
-  onEvent,
+  literal,
+  messageId,
+  onEvent: hostEvent,
 }: ChatPartProps) {
+  const partId = part.id;
+  const onEvent = useMemo<OnEvent>(() => {
+    if (!hostEvent || messageId === undefined) return hostEvent;
+    return ({ action, payload }) =>
+      hostEvent({ action, payload: { ...payload, messageId, partId } });
+  }, [hostEvent, messageId, partId]);
+
   switch (part.type) {
     case "text":
       return (
         <MessageBubble variant={variant} align={align}>
-          <MessageResponse streaming={streaming} sources={sources} onEvent={onEvent}>
+          <MessageResponse
+            // Set by the protocol mapping; not part of the shared element contract.
+            literal={(part as { literal?: boolean }).literal ?? literal}
+            streaming={streaming}
+            sources={sources}
+            onEvent={onEvent}
+          >
             {part.text}
           </MessageResponse>
         </MessageBubble>
@@ -366,6 +396,10 @@ export type ChatPartsProps = {
   streaming?: boolean | undefined;
   /** Draws a part in place of its element. Return `undefined` to keep the element. */
   renderPart?: ((part: ChatPartData) => ReactNode) | undefined;
+  /** Show text parts as written: the tool, system and user roles. */
+  literal?: boolean | undefined;
+  /** Added with `partId` to every event a part raises. */
+  messageId?: string | undefined;
   onEvent?: OnEvent;
 };
 
@@ -379,6 +413,8 @@ export function ChatParts({
   variant,
   streaming,
   renderPart,
+  literal,
+  messageId,
   onEvent,
 }: ChatPartsProps) {
   const sources = citedSources(parts);
@@ -396,7 +432,12 @@ export function ChatParts({
           return (
             <Trace key={partKey(group.parts[0]!)}>
               {group.parts.map((part) => (
-                <ChatPart key={partKey(part)} part={part} onEvent={onEvent} />
+                <ChatPart
+                  key={partKey(part)}
+                  part={part}
+                  messageId={messageId}
+                  onEvent={onEvent}
+                />
               ))}
             </Trace>
           );
@@ -418,6 +459,8 @@ export function ChatParts({
               variant={variant}
               streaming={streaming === true && part === tail}
               sources={sources}
+              literal={literal}
+              messageId={messageId}
               onEvent={onEvent}
             />
           );
@@ -425,7 +468,7 @@ export function ChatParts({
         return (
           // The wrapper stops buttons from stretching across the column.
           <div key={partKey(part)} data-slot="chat-part" className="w-full min-w-0">
-            <ChatPart part={part} onEvent={onEvent} />
+            <ChatPart part={part} messageId={messageId} onEvent={onEvent} />
           </div>
         );
       })}
@@ -537,6 +580,8 @@ export function ChatMessage({
           variant={variant}
           streaming={message.streaming}
           renderPart={renderPart}
+          literal={["user", "system", "tool"].includes(message.role)}
+          messageId={messageId}
           onEvent={onEvent}
         />
         {thinking ? <ChatThinking /> : null}
@@ -591,7 +636,7 @@ export type ChatViewProps = ElementViewProps<ChatData> & {
 
 /** A whole chat drawn from data: messages, suggestions and the composer. */
 export function ChatView({ data, onEvent, onFiles, className }: ChatViewProps) {
-  const { empty, thinking, suggestions, input } = getChatPresentation(data);
+  const { empty, thinking, suggestions, suggestionTargets, input } = getChatPresentation(data);
 
   return (
     <Chat className={className}>
@@ -620,7 +665,17 @@ export function ChatView({ data, onEvent, onFiles, className }: ChatViewProps) {
         </ChatConversation>
       )}
       <ChatFooter>
-        <SuggestionView data={{ suggestions }} onEvent={onEvent} />
+        <SuggestionView
+          data={{ suggestions }}
+          onEvent={
+            onEvent &&
+            (({ action, payload }) =>
+              onEvent({
+                action,
+                payload: { ...payload, ...suggestionTargets[String(payload.suggestionId)] },
+              }))
+          }
+        />
         <PromptInputView data={input} onEvent={onEvent} onFiles={onFiles} />
       </ChatFooter>
     </Chat>

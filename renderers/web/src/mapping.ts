@@ -42,7 +42,18 @@ export type AiuxPassthroughPartData = {
   part: AiuxPart;
 };
 
-export type AiuxChatPartData = ChatPartData | AiuxPassthroughPartData;
+/**
+ * A text part with the web renderer's markdown switch: `true` shows it as
+ * written, `false` forces markdown, absent follows the message role.
+ */
+type AiuxTextPartData = Extract<ChatPartData, { type: "text" }> & {
+  literal?: boolean;
+};
+
+export type AiuxChatPartData =
+  | ChatPartData
+  | AiuxTextPartData
+  | AiuxPassthroughPartData;
 
 export type AiuxChatMessageData = Omit<
   ChatData["messages"][number],
@@ -347,6 +358,10 @@ export interface MappingContext {
   toolApprovals: ReadonlyMap<string, Approval>;
   /** Approvals that a tool shows, so they are not drawn on their own. */
   foldedApprovals: ReadonlySet<string>;
+  /** Tools no message names, shown where their pending approval sits. */
+  placedTools: ReadonlySet<string>;
+  /** `tool:<id>` or `approval:<id>` → the one message part that draws it. */
+  owners: ReadonlyMap<string, string>;
   /** A run or message is in progress. */
   live: boolean;
   /** `false` once the chat has stopped; `undefined` when nothing says. */
@@ -371,6 +386,28 @@ function referencedIds(messages: readonly Message[]) {
   return ids;
 }
 
+const ownerRef = (messageId: string, partId: string) =>
+  JSON.stringify([messageId, partId]);
+
+/** The first part, in snapshot order, to name each tool and approval. */
+function partOwners(messages: readonly Message[]): Map<string, string> {
+  const owners = new Map<string, string>();
+  for (const message of messages) {
+    for (const part of message.parts ?? []) {
+      const key =
+        part.type === "tool"
+          ? `tool:${part.toolId}`
+          : part.type === "approval"
+            ? `approval:${part.approvalId}`
+            : undefined;
+      if (key && !owners.has(key)) {
+        owners.set(key, ownerRef(message.id, part.id));
+      }
+    }
+  }
+  return owners;
+}
+
 /** Lookups shared by every message of one snapshot. */
 export function createMappingContext(snapshot: AiuxSnapshot): MappingContext {
   const messages = snapshot.messages ?? [];
@@ -379,11 +416,13 @@ export function createMappingContext(snapshot: AiuxSnapshot): MappingContext {
   const tools = new Map((snapshot.tools ?? []).map((t) => [t.id, t]));
 
   const toolApprovals = new Map<string, Approval>();
+  const placedTools = new Set<string>();
   for (const approval of approvals) {
     const toolId = approval.toolId;
     if (!toolId || !tools.has(toolId)) continue;
     // An approval placed in a message without its tool stays where it was put.
     if (!referenced.tool.has(toolId) && referenced.approval.has(approval.id)) {
+      if (approval.status === "requested") placedTools.add(toolId);
       continue;
     }
     // A pending request wins; otherwise the latest.
@@ -402,6 +441,8 @@ export function createMappingContext(snapshot: AiuxSnapshot): MappingContext {
     approvals: new Map(approvals.map((a) => [a.id, a])),
     toolApprovals,
     foldedApprovals: new Set([...toolApprovals.values()].map((a) => a.id)),
+    placedTools,
+    owners: partOwners(messages),
     live,
     streaming: live
       ? true
@@ -411,8 +452,11 @@ export function createMappingContext(snapshot: AiuxSnapshot): MappingContext {
   };
 }
 
-function toolParts(tool: Tool, context: MappingContext): AiuxChatPartData[] {
-  const approval = context.toolApprovals.get(tool.id);
+function toolParts(
+  tool: Tool,
+  context: MappingContext,
+  approval = context.toolApprovals.get(tool.id),
+): AiuxChatPartData[] {
   const state = toolState(tool, approval);
   const data = defined<Part<"tool">>({
     type: "tool",
@@ -445,6 +489,26 @@ function toolParts(tool: Tool, context: MappingContext): AiuxChatPartData[] {
       part: { type: "progress", id, progress: tool.progress },
     },
   ];
+}
+
+/**
+ * An approval drawn away from its tool's row. While it is pending the reader
+ * must see what they approve, so a known tool brings its name and input.
+ */
+function approvalParts(
+  approval: Approval,
+  context: MappingContext,
+): AiuxChatPartData[] {
+  const tool = approval.toolId
+    ? context.tools.get(approval.toolId)
+    : undefined;
+  if (!tool || approval.status !== "requested") {
+    return [confirmationPart(approval, tool)];
+  }
+  // The tool may have a row of its own, so the id names the approval too.
+  return toolParts(tool, context, approval).map((part) =>
+    part.type === "tool" ? { ...part, id: `${tool.id}:${approval.id}` } : part,
+  );
 }
 
 /* ── Citations and attachments ────────────────────────────────────────── */
@@ -507,7 +571,16 @@ export function toChatMessage(
   /** Citation ids dropped as duplicates → the id that stayed. */
   const aliases = new Map<string, string>();
   const seen = new Set<string>();
-  const once = (key: string) => !seen.has(key) && Boolean(seen.add(key));
+  /** True for the one part in the snapshot that draws this entity. */
+  const once = (key: string, partId: string) => {
+    const owner = context.owners.get(key);
+    if (owner !== undefined && owner !== ownerRef(message.id, partId)) {
+      return false;
+    }
+    return !seen.has(key) && Boolean(seen.add(key));
+  };
+  // Only the assistant writes markdown.
+  const literal = message.role !== "assistant";
   const passthrough = (part: AiuxPart) =>
     parts.push({ type: "aiux", id: part.id, part });
   let run: { sources: SourceData[]; byUrl: Map<string, string> } | undefined;
@@ -532,16 +605,28 @@ export function toChatMessage(
 
     switch (part.type) {
       case "text":
-        parts.push({ type: "text", id: part.id, text: part.text ?? "" });
+        parts.push({
+          type: "text",
+          id: part.id,
+          text: part.text ?? "",
+          literal: true,
+        });
         break;
       case "markdown":
-        parts.push({ type: "text", id: part.id, text: part.markdown ?? "" });
+        parts.push({
+          type: "text",
+          id: part.id,
+          text: part.markdown ?? "",
+          ...(literal ? { literal } : {}),
+        });
         break;
       case "code":
         parts.push({
           type: "text",
           id: part.id,
           text: fencedCode(part.code ?? "", part.language),
+          // The fence is ours and its content stays literal inside it.
+          ...(literal ? { literal: false } : {}),
         });
         break;
       case "image":
@@ -553,7 +638,7 @@ export function toChatMessage(
       case "tool": {
         const tool = context.tools.get(part.toolId);
         if (!tool) passthrough(part);
-        else if (once(`tool:${tool.id}`)) {
+        else if (once(`tool:${tool.id}`, part.id)) {
           parts.push(...toolParts(tool, context));
         }
         break;
@@ -563,16 +648,9 @@ export function toChatMessage(
         if (!approval) passthrough(part);
         else if (
           !context.foldedApprovals.has(approval.id) &&
-          once(`approval:${approval.id}`)
+          once(`approval:${approval.id}`, part.id)
         ) {
-          parts.push(
-            confirmationPart(
-              approval,
-              approval.toolId
-                ? context.tools.get(approval.toolId)
-                : undefined,
-            ),
-          );
+          parts.push(...approvalParts(approval, context));
         }
         break;
       }
@@ -586,7 +664,7 @@ export function toChatMessage(
 
   if (aliases.size > 0) {
     for (const part of parts) {
-      if (part.type !== "text") continue;
+      if (part.type !== "text" || ("literal" in part && part.literal)) continue;
       part.text = part.text.replace(
         CITE_LINK,
         (match, prefix: string, id: string) => {
@@ -657,20 +735,20 @@ function activityParts(
     part,
   });
   return [
-    ...(snapshot.tools ?? [])
-      .filter((t) => !referenced.tool.has(t.id))
+    // The context maps hold each id once.
+    ...[...context.tools.values()]
+      .filter(
+        (t) =>
+          !referenced.tool.has(t.id) &&
+          (context.toolApprovals.has(t.id) || !context.placedTools.has(t.id)),
+      )
       .flatMap((t) => toolParts(t, context)),
-    ...(snapshot.approvals ?? [])
+    ...[...context.approvals.values()]
       .filter(
         (a) =>
           !referenced.approval.has(a.id) && !context.foldedApprovals.has(a.id),
       )
-      .map((a) =>
-        confirmationPart(
-          a,
-          a.toolId ? context.tools.get(a.toolId) : undefined,
-        ),
-      ),
+      .flatMap((a) => approvalParts(a, context)),
     ...(snapshot.artifacts ?? [])
       .filter((a) => !referenced.artifact.has(a.id))
       .map((a) =>

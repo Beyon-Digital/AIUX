@@ -206,7 +206,7 @@ describe("ChatView composition", () => {
       [
         {
           action: "aiux.suggestion.select",
-          payload: { suggestionId: "g1", prompt: "Run the tests" },
+          payload: { suggestionId: "g1", prompt: "Run the tests", messageId: "a", partId: "g" },
         },
       ],
     ]);

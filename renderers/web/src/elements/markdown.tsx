@@ -54,12 +54,19 @@ export type ResponseProps = {
   /** Replaces the default inline citation badge. */
   renderCitation?: ((props: CitationRenderProps) => ReactNode) | undefined;
   onEvent?: ((e: ElementEvent) => void) | undefined;
+  /** Show the text exactly as written, with no markdown. */
+  literal?: boolean | undefined;
   className?: string | undefined;
 };
 
 type ResponseContextValue = Pick<ResponseProps, "sources" | "renderCitation" | "onEvent">;
 
 const ResponseContext = createContext<ResponseContextValue>({});
+
+/** True inside a link or citation, where another control cannot nest. */
+const InLinkContext = createContext(false);
+
+const linkClass = "font-medium wrap-anywhere text-primary underline underline-offset-4";
 
 function Citation({ id, children }: { id: string; children: ReactNode }) {
   const { sources, renderCitation, onEvent } = useContext(ResponseContext);
@@ -97,10 +104,10 @@ function decodeId(id: string): string {
 
 function ResponseLink({ href, children }: ComponentProps<"a">) {
   const { onEvent } = useContext(ResponseContext);
-  const linkClass = "font-medium wrap-anywhere text-primary underline underline-offset-4";
+  const label = <InLinkContext.Provider value>{children}</InLinkContext.Provider>;
 
   if (href?.startsWith(CITE)) {
-    return <Citation id={decodeId(href.slice(CITE.length))}>{children}</Citation>;
+    return <Citation id={decodeId(href.slice(CITE.length))}>{label}</Citation>;
   }
   // Blocked URLs and links still being streamed read as plain text.
   if (!href || href.startsWith("streamdown:")) return <span>{children}</span>;
@@ -108,7 +115,7 @@ function ResponseLink({ href, children }: ComponentProps<"a">) {
   if (href.startsWith("#")) {
     return (
       <a href={href} className={linkClass}>
-        {children}
+        {label}
       </a>
     );
   }
@@ -120,8 +127,30 @@ function ResponseLink({ href, children }: ComponentProps<"a">) {
       className={linkClass}
       onClick={() => emit(onEvent, "aiux.link.open", { url: href })}
     >
-      {children}
+      {label}
     </a>
+  );
+}
+
+/**
+ * Images are never loaded: the alt text is a link that only asks the host to open the URL.
+ * There is deliberately no `img` and no `href`.
+ */
+function ResponseImage({ src, alt }: ComponentProps<"img">) {
+  const { onEvent } = useContext(ResponseContext);
+  const inLink = useContext(InLinkContext);
+  const label = alt?.trim() || "Image";
+
+  if (inLink || typeof src !== "string" || !src) return <span>{label}</span>;
+  return (
+    <button
+      type="button"
+      role="link"
+      className={cn(linkClass, "inline cursor-pointer text-start")}
+      onClick={() => emit(onEvent, "aiux.link.open", { url: src })}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -219,9 +248,7 @@ const components: Components = {
     />
   ),
   hr: (props) => <hr {...dom(props)} className="border-t" />,
-  img: ({ alt, ...props }) => (
-    <img {...dom(props)} alt={alt ?? ""} loading="lazy" className="max-w-full rounded-lg" />
-  ),
+  img: (props) => <ResponseImage {...dom(props)} />,
   table: (props) => (
     <div role="region" aria-label="Table" tabIndex={0} className="w-full overflow-x-auto">
       <table {...dom(props)} className="w-full text-start text-sm" />
@@ -238,11 +265,14 @@ const components: Components = {
 type Plugin = NonNullable<StreamdownProps["rehypePlugins"]>[number];
 type SanitizeSchema = { protocols?: Record<string, string[]> };
 
-// Raw HTML stays off. Sanitising also has to let `aiux-cite:` links through.
+// Streamdown's sanitising and URL hardening. Raw HTML stays off, so its `raw`
+// plugin is left out. Sanitising also has to let `aiux-cite:` links through.
 const [sanitize, schema] = defaultRehypePlugins.sanitize as unknown as [
   Plugin,
   SanitizeSchema,
 ];
+const [harden, hardenOptions] = defaultRehypePlugins.harden as unknown as [Plugin, object];
+const blocked = "text-muted-foreground";
 const rehypePlugins = [
   [
     sanitize,
@@ -254,21 +284,39 @@ const rehypePlugins = [
       },
     },
   ],
+  // The default policy, with its blocked-URL notes in theme colours.
+  [harden, { ...hardenOptions, blockedImageClass: blocked, blockedLinkClass: blocked }],
 ] as unknown as Plugin[];
 
-/** Streaming markdown for assistant text. */
+/** Streaming markdown for assistant text; `literal` text is shown as written. */
 export function Response({
   children,
   streaming = false,
   sources,
   renderCitation,
   onEvent,
+  literal = false,
   className,
 }: ResponseProps) {
   const context = useMemo(
     () => ({ sources, renderCitation, onEvent }),
     [sources, renderCitation, onEvent],
   );
+
+  if (literal) {
+    return (
+      <div
+        data-slot="literal-text"
+        className={cn(
+          "aie min-w-0 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere",
+          className,
+        )}
+      >
+        {children}
+        {streaming ? <span aria-hidden="true">{" \u258B"}</span> : null}
+      </div>
+    );
+  }
 
   return (
     <ResponseContext.Provider value={context}>

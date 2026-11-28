@@ -190,9 +190,17 @@ describe("AIConversation canonical actions", () => {
     expect(onAction.mock.calls.map(([action]) => action)).toEqual([
       {
         id: "aiux.approval.resolve",
-        payload: { approvalId: "a1", decision: "approved" },
+        payload: {
+          approvalId: "a1",
+          decision: "approved",
+          messageId: "m1",
+          partId: "a1",
+        },
       },
-      { id: "aiux.checkpoint.restore", payload: { checkpointId: "c1" } },
+      {
+        id: "aiux.checkpoint.restore",
+        payload: { checkpointId: "c1", messageId: "m1", partId: "c1" },
+      },
       { id: "aiux.attachment.open", payload: { attachmentId: "f1" } },
     ]);
   });

@@ -26,10 +26,17 @@ export function TextPartView({ text }: { text: string }) {
   return <p className="aiux-text">{text}</p>;
 }
 
-export function MarkdownPartView({ markdown }: { markdown: string }) {
+export function MarkdownPartView({
+  markdown,
+  target,
+}: {
+  markdown: string;
+  /** Added to the events the markdown raises. */
+  target?: { messageId: string; partId: string } | undefined;
+}) {
   return (
     <div className="aiux-markdown">
-      <AiuxMarkdown source={markdown} />
+      <AiuxMarkdown source={markdown} target={target} />
     </div>
   );
 }
@@ -299,7 +306,12 @@ export function PartView({
     case "text":
       return <TextPartView text={part.text} />;
     case "markdown":
-      return <MarkdownPartView markdown={part.markdown} />;
+      return (
+        <MarkdownPartView
+          markdown={part.markdown}
+          target={messageId ? { messageId, partId: part.id } : undefined}
+        />
+      );
     case "code":
       return <CodePartView code={part.code} language={part.language} />;
     case "image":
@@ -329,12 +341,18 @@ export function PartView({
         />
       );
     default:
-      return <ElementPartView part={part} />;
+      return <ElementPartView part={part} messageId={messageId} />;
   }
 }
 
 /** Protocol 0.2 kinds are drawn by their element. */
-function ElementPartView({ part }: { part: AiuxPart }) {
+function ElementPartView({
+  part,
+  messageId,
+}: {
+  part: AiuxPart;
+  messageId: string;
+}) {
   const { onAction } = useAiuxRenderContext();
   const element = toElementPart(part);
   if (!element) {
@@ -348,6 +366,8 @@ function ElementPartView({ part }: { part: AiuxPart }) {
   return (
     <ChatPart
       part={element}
+      // Empty for activity outside every message.
+      messageId={messageId || undefined}
       onEvent={
         onAction &&
         (({ action, payload }) => onAction({ id: action, payload }))

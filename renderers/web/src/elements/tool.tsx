@@ -184,6 +184,10 @@ export type ToolApprovalProps = {
   approvalId: string;
   title: string;
   description?: string | undefined;
+  /** The tool that runs on approval. */
+  toolName?: string | undefined;
+  /** What it runs with, shown above the buttons. */
+  input?: unknown;
   onEvent?: ((e: ElementEvent) => void) | undefined;
   className?: string | undefined;
 };
@@ -193,6 +197,8 @@ export function ToolApproval({
   approvalId,
   title,
   description,
+  toolName,
+  input,
   onEvent,
   className,
 }: ToolApprovalProps) {
@@ -216,12 +222,19 @@ export function ToolApproval({
       {/* Never clamp: the reader must see all of what they approve. */}
       <ItemContent className="min-w-48">
         <ItemTitle className="line-clamp-none wrap-anywhere">{title}</ItemTitle>
+        {toolName ? (
+          <ItemDescription className="line-clamp-none wrap-anywhere">
+            Tool: {toolName}
+          </ItemDescription>
+        ) : null}
         {description ? (
           <ItemDescription className="line-clamp-none wrap-anywhere">
             {description}
           </ItemDescription>
         ) : null}
       </ItemContent>
+      {/* A full-width row, so the buttons always follow it. */}
+      <ToolInput input={input} className="min-w-0 basis-full" />
       <ItemActions className="ms-auto">
         <Button
           type="button"
@@ -252,6 +265,8 @@ export function ToolView({ data, onEvent, className }: ElementViewProps<ToolData
         approvalId={approvalId}
         title={title}
         description={data.approval?.description}
+        toolName={data.name}
+        input={data.input}
         onEvent={onEvent}
         className={className}
       />

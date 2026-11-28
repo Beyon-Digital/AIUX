@@ -52,7 +52,7 @@ describe("text-like parts", () => {
         { id: "p2", type: "markdown", markdown: "**bold**" },
       ]),
     ).toEqual([
-      { type: "text", id: "p1", text: "plain" },
+      { type: "text", id: "p1", text: "plain", literal: true },
       { type: "text", id: "p2", text: "**bold**" },
     ]);
   });
@@ -152,8 +152,8 @@ describe("citation parts", () => {
       parts([
         {
           id: "p0",
-          type: "text",
-          text: "See [1](aiux-cite:c1) and [2](aiux-cite:c2).",
+          type: "markdown",
+          markdown: "See [1](aiux-cite:c1) and [2](aiux-cite:c2).",
         },
         cite("c1", "https://a.test"),
         cite("c2", "https://a.test"),
@@ -175,7 +175,7 @@ describe("citation parts", () => {
           { id: "c3", url: "https://b.test", quote: "q" },
         ],
       },
-      { type: "text", id: "p9", text: "next" },
+      { type: "text", id: "p9", text: "next", literal: true },
       {
         type: "sources",
         id: "p-c4",
@@ -276,25 +276,38 @@ describe("tool and approval parts", () => {
     });
   });
 
-  it("keeps an approval placed without its tool as a confirmation", () => {
+  it("shows the tool where a pending approval was placed without it", () => {
     const data = toChatData(
       snapshot([{ id: "p2", type: "approval", approvalId: "a1" }], {
-        tools: [tool()],
+        tools: [tool({ input: { q: 1 } })],
         approvals: [approval()],
       }),
     );
     expect(first(data).parts).toEqual([
       {
-        type: "confirmation",
-        id: "a1",
-        title: "Run search?",
+        type: "tool",
+        id: "t1:a1",
+        name: "search",
         state: "approval-requested",
+        input: { q: 1 },
+        approval: { id: "a1", title: "Run search?" },
       },
     ]);
-    // The unreferenced tool does not ask a second time.
-    expect(data.activity).toMatchObject([
-      { type: "tool", state: "input-streaming" },
+    // The unreferenced tool is not drawn a second time.
+    expect(data.activity).toEqual([]);
+  });
+
+  it("keeps a resolved approval placed without its tool as a confirmation", () => {
+    const data = toChatData(
+      snapshot([{ id: "p2", type: "approval", approvalId: "a1" }], {
+        tools: [tool()],
+        approvals: [approval({ status: "rejected" })],
+      }),
+    );
+    expect(first(data).parts).toMatchObject([
+      { type: "confirmation", id: "a1", state: "output-denied" },
     ]);
+    expect(data.activity).toMatchObject([{ type: "tool", id: "t1" }]);
   });
 
   it.each([

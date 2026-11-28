@@ -80,9 +80,6 @@ describe("ToolView", () => {
 
     expect(container.firstElementChild).toHaveClass("aie", "custom");
     expect(screen.getByText(title)).toBeInTheDocument();
-    // Raw input and output stay hidden until the reader expands.
-    expect(container.querySelector('[data-slot="code-block"]')).toBeNull();
-
     if (data.state === "approval-requested") {
       expect(screen.getByRole("button", { name: "Deny" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
@@ -90,6 +87,8 @@ describe("ToolView", () => {
       return;
     }
 
+    // Raw input and output stay hidden until the reader expands.
+    expect(container.querySelector('[data-slot="code-block"]')).toBeNull();
     expect(line(container)?.getAttribute("data-status") ?? undefined).toBe(status);
     if (collapsible) {
       expect(screen.getByRole("button", { name: title })).toHaveAttribute(
@@ -173,6 +172,29 @@ describe("ToolView", () => {
     expect(onEvent.mock.calls).toEqual([
       [{ action: "aiux.approval.resolve", payload: { approvalId: "ap-201", decision } }],
     ]);
+  });
+
+  it("names the tool and shows its input above Deny and Approve", () => {
+    const data = fixture("approval requested");
+    render(<ToolView data={data} />);
+
+    const named = screen.getByText(`Tool: ${data.name}`);
+    const input = screen.getByLabelText("Input");
+    expect(input).toHaveTextContent("dist/old.js");
+    expect(input).toHaveAttribute("data-wrap", "true");
+    expect(input).toHaveClass("max-h-64");
+    for (const name of ["Deny", "Approve"]) {
+      const button = screen.getByRole("button", { name });
+      for (const above of [named, input]) {
+        expect(above.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      }
+    }
+  });
+
+  it("names the tool when there is no input", () => {
+    render(<ToolView data={{ id: "a", name: "wipe", state: "approval-requested" }} />);
+    expect(screen.getByText("Tool: wipe")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Input")).not.toBeInTheDocument();
   });
 
   it("enables the buttons again for a new approval", async () => {

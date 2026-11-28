@@ -426,7 +426,12 @@ export function MessageView({ data, sources, onEvent, className }: MessageViewPr
         ) : null}
         {bubble ? (
           <MessageBubble variant={variant} align={align}>
-            <MessageResponse streaming={data.streaming} sources={sources} onEvent={onEvent}>
+            <MessageResponse
+              literal={["user", "system", "tool"].includes(data.role)}
+              streaming={data.streaming}
+              sources={sources}
+              onEvent={onEvent}
+            >
               {data.text}
             </MessageResponse>
           </MessageBubble>
