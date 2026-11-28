@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
@@ -79,7 +80,7 @@ fun AIETraceLine(
     description: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    TraceRow(title, status, icon.asSlot(), description, modifier.semantics(mergeDescendants = true) {})
+    TraceRow(title, status, icon.asSlot(), description, modifier.plainLineHeight().semantics(mergeDescendants = true) {})
 }
 
 /** [AIETraceLine] with a custom 16 dp icon, such as `icon = { AIESpinner() }`. */
@@ -91,8 +92,11 @@ fun AIETraceLine(
     description: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    TraceRow(title, status, icon, description, modifier.semantics(mergeDescendants = true) {})
+    TraceRow(title, status, icon, description, modifier.plainLineHeight().semantics(mergeDescendants = true) {})
 }
+
+// Plain lines sit at the same 32 dp rhythm as collapsible triggers (40 dp), so the column reads evenly.
+private fun Modifier.plainLineHeight(): Modifier = heightIn(min = AIESpace.s8)
 
 /**
  * A trace line that expands to show [content]. Open = the reader's choice, else [defaultOpen],

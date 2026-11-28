@@ -21,9 +21,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -206,7 +208,13 @@ private fun CitedSentence(
                     Modifier
                         .wrapContentSize(Alignment.CenterStart, unbounded = true)
                         .onSizeChanged { measured = it },
-                ) { citation() }
+                ) {
+                    // 8 dp between the sentence and the button; the measured size includes the gap.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(AIESpace.s2))
+                        citation()
+                    }
+                }
             },
         ),
     )

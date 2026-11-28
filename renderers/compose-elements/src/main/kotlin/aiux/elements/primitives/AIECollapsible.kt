@@ -42,7 +42,7 @@ import aiux.elements.foundation.rememberReduceMotion
 import aiux.elements.theme.AIE
 import aiux.elements.theme.AIEMotion
 import aiux.elements.theme.AIERadius
-import aiux.elements.theme.AIESpace
+import aiux.elements.theme.AIESize
 
 /** The open-state rule for every element: the reader's choice wins over the automatic value. */
 fun aieIsOpen(userChoice: Boolean?, automatic: Boolean): Boolean = userChoice ?: automatic
@@ -110,7 +110,7 @@ fun AIECollapsible(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = AIESpace.s12)
+                    .heightIn(min = AIESize.control)
                     .aieFocusRing(focused, AIE.colors.ring, AIERadius.sm)
                     .clip(RoundedCornerShape(AIERadius.sm))
                     .clickable(

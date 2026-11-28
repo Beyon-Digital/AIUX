@@ -81,9 +81,9 @@ fun AIEBubble(
                 ),
         ) {
             Column(
+                // Ghost draws no shape: clipping with zero padding cut glyph overhangs and the caret.
                 modifier = Modifier
-                    .clip(shape)
-                    .background(container)
+                    .then(if (ghost) Modifier else Modifier.clip(shape).background(container))
                     .then(if (variant == AIEBubbleVariant.Outline) Modifier.border(1.dp, colors.input, shape) else Modifier)
                     .then(if (ghost) Modifier else Modifier.padding(horizontal = AIESpace.s3, vertical = AIESpace.s2)),
             ) {

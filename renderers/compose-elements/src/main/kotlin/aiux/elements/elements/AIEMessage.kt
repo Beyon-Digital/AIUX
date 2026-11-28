@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -296,24 +297,41 @@ fun AIEMessageAvatar(name: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/** A sideways row of the message's files. Renders nothing when there are none. */
+/**
+ * A sideways row of the message's files, at the end for a reader's message ([align]). Renders
+ * nothing when there are none.
+ */
 @Composable
 fun AIEMessageAttachments(
     attachments: List<AIEAttachmentData>,
     modifier: Modifier = Modifier,
+    align: AIEAlign = AIEAlign.START,
     onOpen: (AIEAttachmentData) -> Unit = {},
 ) {
     if (attachments.isEmpty()) return
-    AIEAttachmentGroup(modifier) {
-        attachments.forEach { attachment ->
-            key(attachment.id) {
-                AIEAttachment(
-                    data = attachment,
-                    modifier = Modifier.widthIn(max = AttachmentMaxWidth).width(IntrinsicSize.Max),
-                    size = AIEAttachmentSize.Sm,
-                    onClick = { onOpen(attachment) },
-                )
-            }
+    if (align == AIEAlign.END) {
+        // The group takes only the width its files need, so a short row sits at the end and a long one scrolls.
+        Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            AIEAttachmentGroup { AIEMessageAttachmentItems(attachments, onOpen) }
+        }
+    } else {
+        AIEAttachmentGroup(modifier) { AIEMessageAttachmentItems(attachments, onOpen) }
+    }
+}
+
+@Composable
+private fun RowScope.AIEMessageAttachmentItems(
+    attachments: List<AIEAttachmentData>,
+    onOpen: (AIEAttachmentData) -> Unit,
+) {
+    attachments.forEach { attachment ->
+        key(attachment.id) {
+            AIEAttachment(
+                data = attachment,
+                modifier = Modifier.widthIn(max = AttachmentMaxWidth).width(IntrinsicSize.Max),
+                size = AIEAttachmentSize.Sm,
+                onClick = { onOpen(attachment) },
+            )
         }
     }
 }
@@ -534,6 +552,7 @@ fun AIEMessageView(
         ) {
             AIEMessageAttachments(
                 attachments = data.attachments.orEmpty(),
+                align = presentation.align,
                 onOpen = { onEvent(aieMessageAttachmentOpenEvent(it.id)) },
             )
             if (presentation.bubble) {

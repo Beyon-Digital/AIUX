@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import aiux.elements.icons.AIEIcon
 import aiux.elements.icons.AIEIconName
@@ -69,11 +70,12 @@ fun AIEMarker(
             horizontalArrangement = Arrangement.spacedBy(AIESpace.s3),
         ) {
             Box(Modifier.weight(1f).height(1.dp).background(colors.border))
+            // The label gives way (one line, ellipsis) so the trailing action keeps its full width.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AIESpace.s2),
             ) {
-                AIEMarkerContent(text, icon, running, trailing, Modifier)
+                AIEMarkerContent(text, icon, running, trailing, Modifier.weight(1f, fill = false))
             }
             Box(Modifier.weight(1f).height(1.dp).background(colors.border))
         }
@@ -94,6 +96,8 @@ private fun RowScope.AIEMarkerContent(
         modifier = textModifier.aieShimmer(running),
         style = AIEType.sm,
         color = AIE.colors.mutedForeground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
     trailing?.invoke(this)
 }

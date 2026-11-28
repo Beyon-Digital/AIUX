@@ -33,8 +33,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +105,16 @@ internal fun aieFileFolderOpen(
 ): Boolean = toggles[path] ?: (defaultExpanded?.contains(path) ?: true)
 
 internal fun aieFileSelectEvent(path: String): AIEEvent = AIEEvent.of("aiux.file.select", "path" to path)
+
+// Folder toggles as a flat list of path, "1" or "0" pairs, which a saved bundle can hold.
+private val FileToggleSaver = Saver<Map<String, Boolean>, Any>(
+    save = { toggles ->
+        ArrayList(toggles.flatMap { (path, open) -> listOf(path, if (open) "1" else "0") })
+    },
+    restore = { saved ->
+        (saved as List<*>).map { it as String }.chunked(2).associate { it[0] to (it[1] == "1") }
+    },
+)
 
 // Slot components.
 
@@ -217,7 +230,8 @@ fun AIEFileTreeView(
     modifier: Modifier = Modifier,
 ) {
     val roots = remember(data.entries) { aieFileTree(data.entries) }
-    var toggles by remember { mutableStateOf(emptyMap<String, Boolean>()) }
+    // Saved, so a folder keeps its state when it scrolls off screen and is composed again.
+    var toggles by rememberSaveable(stateSaver = FileToggleSaver) { mutableStateOf(emptyMap<String, Boolean>()) }
     Column(modifier.fillMaxWidth()) {
         AIEFileTreeNodes(
             nodes = roots,

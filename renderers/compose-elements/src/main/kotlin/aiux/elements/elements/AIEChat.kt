@@ -460,7 +460,7 @@ fun AIEChatMessage(
                 null
             } else {
                 {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(AIESpace.s2)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(AIESpace.s1)) {
                         if (note != null) {
                             Text(
                                 note,
@@ -493,6 +493,7 @@ fun AIEChatMessage(
         ) {
             AIEMessageAttachments(
                 attachments = data.attachments.orEmpty(),
+                align = aieMessagePresentation(data).align,
                 onOpen = { onEvent(aieMessageAttachmentOpenEvent(it.id)) },
             )
             aieChatPartGroups(parts).forEach { group ->
