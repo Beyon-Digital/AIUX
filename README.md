@@ -33,6 +33,13 @@ Host transport → AIUXEvent[] → Rust Core → AIUXSnapshot → Renderer
 - **API reference:** [docs/api/](docs/api/) (per-package, source-verified) · [docs/protocol/api-reference.md](docs/protocol/api-reference.md) (wire schemas)
 - **Plan of record:** [docs/PLAN.md](docs/PLAN.md) · **Tracker:** [TASKS.md](TASKS.md) · **Decisions:** [docs/adr/](docs/adr/)
 
+## Element libraries
+
+Native and web element libraries for AI interfaces (chat, messages, tools,
+reasoning, plans, terminals, and more) ship for web, SwiftUI, Compose and Expo.
+See the [element overview](docs/elements/README.md). Expo native builds and physical
+devices are not yet verified.
+
 ## Install and availability
 
 See [consumer installation](docs/integration/install.md) for versioned commands,

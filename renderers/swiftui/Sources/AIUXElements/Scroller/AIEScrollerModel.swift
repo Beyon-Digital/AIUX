@@ -122,6 +122,8 @@ final class AIEScrollerModel<ID: Hashable & Sendable>: AIEScrollControlling {
     func finishOpening() {
         guard !isPositioned else { return }
         recomputeSpacer()
+        // Set before scrolling: a short last turn rendered blank when the jump ran while unpositioned.
+        isPositioned = true
         if let anchor = spacerAnchor {
             if spacer > 0 {
                 apply(machine.handle(.jumpToEnd), animated: false)
@@ -130,7 +132,6 @@ final class AIEScrollerModel<ID: Hashable & Sendable>: AIEScrollControlling {
                 jump(to: anchor, animated: false)
             }
         }
-        isPositioned = true
         publish()
     }
 
