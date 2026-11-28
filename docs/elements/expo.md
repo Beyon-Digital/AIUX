@@ -185,7 +185,8 @@ pnpm start
 
 In the app, switch on "show element gallery" to render every element with sample
 data. The gallery code is in [`examples/expo/src/Gallery.tsx`](../../examples/expo/src/Gallery.tsx).
-Native builds are not yet verified.
+The native apps have been built and run on a simulator and an emulator, not on
+physical devices.
 
 ## Peer dependencies
 
