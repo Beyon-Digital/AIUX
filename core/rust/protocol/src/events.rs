@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::entities::{
@@ -262,8 +262,18 @@ pub struct RunCompleted {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Value>,
     /// Token and cost accounting, stored on the run.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "recognised",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub usage: Option<Usage>,
+}
+
+/// `None` for a value of another shape: 0.1 ignored this field, whatever it
+/// held.
+fn recognised<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Usage>, D::Error> {
+    Ok(Usage::deserialize(Value::deserialize(deserializer)?).ok())
 }
 
 /// `run.failed`.

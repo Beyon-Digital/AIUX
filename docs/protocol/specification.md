@@ -44,7 +44,7 @@ Every event is one JSON object (`event.json`):
 | `part.updated` | `part.updated.json` | Replace a part's content by id. |
 | `text.delta` | `text.delta.json` | Streaming append (by `partId`) to `text.text`, `markdown.markdown`, `reasoning.text` or `terminal.output`. |
 | `tool.started` | `tool.started.json` | Tool call begins (`toolCallId`, name, input). |
-| `tool.progress` | `tool.progress.json` | `progress` (`current`/`total`/`label`) and/or replacement `input`; at least one is required. |
+| `tool.progress` | `tool.progress.json` | `progress` (`current`/`total`/`label`) and/or replacement `input`; at least one is required. `input` cannot change once an approval references the tool. |
 | `tool.completed` | `tool.completed.json` | Tool finished with result. |
 | `tool.failed` | `tool.failed.json` | Tool finished with `AiuxError`. |
 | `approval.requested` | `approval.requested.json` | Host decision needed — prompt, description, action, optional expiry. |
@@ -106,6 +106,11 @@ the whole part.
   `errorText?`.
 - **Run**: `usage?` — `{inputTokens?, outputTokens?, reasoningTokens?,
   cachedTokens?, totalTokens?, maxTokens?, costUsd?, modelId?}`.
+
+0.1 allowed these names as unknown fields. A value that does not match the
+type above is preserved as written, so renderers must tolerate it. An
+unrecognised `usage` on `run.completed` is ignored. A 0.1 event may carry an
+attachment `progress` outside `0..1`; it is preserved too.
 
 ## Errors
 

@@ -22,6 +22,10 @@ in `protocol/schemas/v1/`.
 - `text.delta` also appends to `reasoning.text` and `terminal.output`.
 - `tool.progress` gains `input`, which replaces `Tool.input`. `progress`
   becomes optional; an event must carry at least one of the two.
+- Once any approval references a tool through `toolId`, whatever its status,
+  an event that would change that tool's `input` is rejected as
+  `invalidEvent`. Repeating the current input is accepted. This keeps the
+  executed input equal to the input shown for approval.
 - `run.completed` gains `usage`, stored on `Run.usage`. Without it, any usage
   already on the run is kept.
 - `Attachment` gains `state`, `progress` and `errorText`.
@@ -38,6 +42,11 @@ Existing conformance fixtures stay on `"0.1"` as the compatibility gate.
 - A 0.1 core rejects 0.2 events. `createEventFactory` now stamps `"0.2"`, so
   upgrade the core together with the producers.
 - `usage` on a run and `state`, `progress`, `errorText` on an attachment are
-  now typed. 0.1 data that carried those names as unknown fields with another
-  shape fails to parse.
+  now typed but parsed leniently. A value of another shape stays untyped,
+  round-trips unchanged and never fails parsing. On `run.completed` such a
+  `usage` is ignored, as 0.1 ignored it. On a 0.1 event, an attachment
+  `progress` outside `0..1` is also kept untyped instead of rejected.
+  Renderers must tolerate these values.
+- Producers must finish streaming a tool's `input` before requesting approval
+  for it.
 - Renderers that do not know a new part kind must degrade it, not fail.

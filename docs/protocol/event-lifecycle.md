@@ -57,7 +57,10 @@ Expo `createAIUXTransport` coalesce into it automatically).
   for a missing/terminal part → `invalidEvent`.
 - **Tool call**: `tool.started` → `tool.progress`* → `tool.completed` |
   `tool.failed`. A `tool.progress` carrying `input` replaces the tool's input
-  (use it while arguments stream in). Post-terminal events for the same `toolCallId` →
+  (use it while arguments stream in). Once any approval references the tool,
+  changing its input → `invalidEvent` and nothing in that event applies;
+  identical input is accepted. Finish streaming input before
+  `approval.requested`. Post-terminal events for the same `toolCallId` →
   `invalidEvent` (replays of the *same* event id are still ignored).
 - **Approval**: `approval.requested` → `approval.resolved` (one terminal
   resolution: `approved`/`rejected`/`expired`/`executed`). A second

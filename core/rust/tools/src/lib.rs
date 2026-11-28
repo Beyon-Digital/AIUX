@@ -32,15 +32,27 @@ pub fn started(tools: &mut dyn ToolStore, tool: Tool) -> Result<(), ProtocolErro
 
 /// `tool.progress`: update progress and/or input on a running tool. Absent
 /// values leave the current ones untouched; an empty update is invalid.
+///
+/// `locked_by` names an approval that references the tool. The input is then
+/// frozen, so what runs is what was put up for approval (§23).
 pub fn progress(
     tools: &mut dyn ToolStore,
     tool_id: &str,
     progress: Option<Progress>,
     input: Option<Value>,
+    locked_by: Option<&str>,
 ) -> Result<(), ProtocolError> {
     let tool = running(tools, tool_id, "tool.progress")?;
     if progress.is_none() && input.is_none() {
         return Err(invalid("tool.progress: needs \"progress\" or \"input\""));
+    }
+    if let Some(approval_id) = locked_by {
+        if input.is_some() && input != tool.input {
+            return Err(invalid(format!(
+                "tool.progress: tool \"{tool_id}\" input cannot change because \
+                 approval \"{approval_id}\" references it"
+            )));
+        }
     }
     if progress.is_some() {
         tool.progress = progress;
@@ -147,16 +159,16 @@ mod tests {
     fn happy_path() {
         let mut store = Map(BTreeMap::new());
         started(&mut store, tool("t1")).unwrap();
-        progress(&mut store, "t1", Some(Progress::default()), None).unwrap();
+        progress(&mut store, "t1", Some(Progress::default()), None, None).unwrap();
         completed(&mut store, "t1", None, None).unwrap();
         assert!(matches!(store.0["t1"].status, ToolStatus::Completed));
-        assert!(progress(&mut store, "t1", Some(Progress::default()), None).is_err());
+        assert!(progress(&mut store, "t1", Some(Progress::default()), None, None).is_err());
     }
 
     #[test]
     fn rejects_unknown_and_duplicates() {
         let mut store = Map(BTreeMap::new());
-        assert!(progress(&mut store, "ghost", Some(Progress::default()), None).is_err());
+        assert!(progress(&mut store, "ghost", Some(Progress::default()), None, None).is_err());
         started(&mut store, tool("t1")).unwrap();
         assert!(started(&mut store, tool("t1")).is_err());
     }

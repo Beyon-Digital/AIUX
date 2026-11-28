@@ -222,6 +222,115 @@ fn tool_progress_with_neither_progress_nor_input_is_rejected() {
     assert!(matches!(err, ProtocolError::InvalidEvent { .. }));
 }
 
+fn request_approval(state: &mut SessionState, id: &str, tool_id: Option<&str>) {
+    let mut approval = json!({"id": id, "prompt": "Run it?", "status": "requested"});
+    if let Some(tool_id) = tool_id {
+        approval["toolId"] = json!(tool_id);
+    }
+    apply(state, "approval.requested", json!({ "approval": approval })).unwrap();
+}
+
+#[test]
+fn tool_input_is_locked_once_an_approval_references_the_tool() {
+    for decision in [
+        None,
+        Some("approved"),
+        Some("rejected"),
+        Some("expired"),
+        Some("executed"),
+    ] {
+        let mut state = with_tool();
+        request_approval(&mut state, "a1", Some("t1"));
+        let resolutions: &[&str] = match decision {
+            None => &[],
+            Some("executed") => &["approved", "executed"],
+            Some(ref one) => std::slice::from_ref(one),
+        };
+        for decision in resolutions {
+            apply(
+                &mut state,
+                "approval.resolved",
+                json!({"approvalId": "a1", "resolution": {"decision": decision}}),
+            )
+            .unwrap();
+        }
+        let before = state.clone();
+        for payload in [
+            json!({"toolId": "t1", "input": {"q": "rm -rf"}}),
+            json!({"toolId": "t1", "progress": {"label": "go"}, "input": {}}),
+        ] {
+            let err = apply(&mut state, "tool.progress", payload).unwrap_err();
+            let ProtocolError::InvalidEvent { detail } = err else {
+                panic!("expected invalidEvent, got {err:?}");
+            };
+            assert!(
+                detail.contains("\"t1\"") && detail.contains("approval \"a1\""),
+                "{detail}"
+            );
+        }
+        assert_eq!(state, before, "a rejected event changes nothing");
+    }
+}
+
+#[test]
+fn locked_tool_still_accepts_identical_input_and_progress() {
+    let mut state = with_tool();
+    request_approval(&mut state, "a1", Some("t1"));
+    apply(
+        &mut state,
+        "tool.progress",
+        json!({"toolId": "t1", "input": {"q": "a"}}),
+    )
+    .unwrap();
+    apply(
+        &mut state,
+        "tool.progress",
+        json!({"toolId": "t1", "progress": {"label": "go"}}),
+    )
+    .unwrap();
+    assert_eq!(tool(&state)["input"], json!({"q": "a"}));
+    assert_eq!(tool(&state)["progress"], json!({"label": "go"}));
+}
+
+#[test]
+fn approval_without_prior_input_locks_the_absent_input() {
+    let mut state = SessionState::default();
+    apply(
+        &mut state,
+        "tool.started",
+        json!({"tool": {"id": "t1", "name": "search", "status": "running"}}),
+    )
+    .unwrap();
+    request_approval(&mut state, "a1", Some("t1"));
+    assert!(apply(
+        &mut state,
+        "tool.progress",
+        json!({"toolId": "t1", "input": {"q": "a"}}),
+    )
+    .is_err());
+}
+
+#[test]
+fn tool_input_streams_until_its_own_approval_is_requested() {
+    let mut state = with_tool();
+    request_approval(&mut state, "other", Some("t2"));
+    request_approval(&mut state, "untargeted", None);
+    apply(
+        &mut state,
+        "tool.progress",
+        json!({"toolId": "t1", "input": {"q": "final"}}),
+    )
+    .unwrap();
+    request_approval(&mut state, "a1", Some("t1"));
+    assert_eq!(tool(&state)["input"], json!({"q": "final"}));
+    assert!(apply(
+        &mut state,
+        "tool.progress",
+        json!({"toolId": "t1", "input": {"q": "a"}}),
+    )
+    .is_err());
+}
+
 fn with_run(run: Value) -> SessionState {
     let mut state = SessionState::default();
     apply(&mut state, "run.started", json!({ "run": run })).unwrap();

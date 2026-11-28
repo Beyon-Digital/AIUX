@@ -119,6 +119,8 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
             run.status = RunStatus::Completed;
             run.result = p.result;
             if p.usage.is_some() {
+                // Replaces an unrecognised 0.1 value too, never duplicates it.
+                run.extra.remove("usage");
                 run.usage = p.usage;
             }
             if state.active_run_id.as_deref() == Some(p.run_id.as_str()) {
@@ -174,7 +176,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
                         part.id()
                     )));
                 }
-                validate_part(part, "message.created")?;
+                validate_part(part, &event.protocol_version, "message.created")?;
             }
             state.messages.insert(p.message);
         }
@@ -213,7 +215,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
                     p.message_id
                 )));
             }
-            validate_part(&p.part, "part.added")?;
+            validate_part(&p.part, &event.protocol_version, "part.added")?;
             message.parts.push(p.part);
         }
         EventType::PartUpdated => {
@@ -243,7 +245,7 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
                     p.part_id
                 )));
             }
-            validate_part(&p.part, "part.updated")?;
+            validate_part(&p.part, &event.protocol_version, "part.updated")?;
             message.parts[idx] = p.part;
         }
         EventType::TextDelta => {
@@ -284,7 +286,18 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
         EventType::ToolProgress => {
             let p: ToolProgress = payload(event)?;
             check_protocol_version(&p.protocol_version)?;
-            aiux_tools::progress(&mut state.tools, &p.tool_id, p.progress, p.input)?;
+            let approval_id = state
+                .approvals
+                .iter()
+                .find(|a| a.tool_id.as_ref() == Some(&p.tool_id))
+                .map(|a| a.id.as_str());
+            aiux_tools::progress(
+                &mut state.tools,
+                &p.tool_id,
+                p.progress,
+                p.input,
+                approval_id,
+            )?;
         }
         EventType::ToolCompleted => {
             let p: ToolCompleted = payload(event)?;
@@ -387,12 +400,15 @@ pub fn reduce(state: &mut SessionState, event: &AiuxEvent<Value>) -> Result<(), 
 }
 
 /// Semantic checks serde cannot express, applied before a part is stored.
-fn validate_part(part: &Part, event: &str) -> Result<(), ProtocolError> {
+fn validate_part(part: &Part, version: &str, event: &str) -> Result<(), ProtocolError> {
     match part {
         Part::Image(ImagePart { attachment, .. })
         | Part::Attachment(AttachmentPart { attachment, .. }) => {
-            if let Some(progress) = attachment.progress {
-                if !(0.0..=1.0).contains(&progress) {
+            // Parsing leaves an out-of-range number in `extra`. 0.1 had no
+            // range for this name, so only later events are rejected.
+            let out_of_range = attachment.extra.get("progress").filter(|v| v.is_number());
+            if let Some(progress) = out_of_range {
+                if version != "0.1" {
                     return Err(invalid(format!(
                         "{event}: part \"{}\" attachment progress {progress} is outside 0..1",
                         part.id()

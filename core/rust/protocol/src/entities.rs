@@ -7,8 +7,9 @@
 use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde::de::{DeserializeOwned, Error as _};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::{Map, Value};
 
 pub use aiux_surfaces::{
     Action, ArtifactPreview, ArtifactWorkspace, SurfaceDescriptor, SurfaceNode,
@@ -19,6 +20,45 @@ pub type Surface = aiux_surfaces::SurfaceTree;
 
 fn default_true() -> bool {
     true
+}
+
+fn parses_as<T: DeserializeOwned>(value: &Value) -> bool {
+    T::deserialize(value).is_ok()
+}
+
+fn is_unit_fraction(value: &Value) -> bool {
+    value.as_f64().is_some_and(|v| (0.0..=1.0).contains(&v))
+}
+
+/// Serde for an entity with fields that 0.1 did not define, so 0.1 data may
+/// hold anything under those names. A value that fails its field's check stays
+/// in `extra` as written. Pair with `#[serde(remote = "Self")]`.
+macro_rules! lenient_fields {
+    ($entity:ident { $($key:literal: $recognised:expr),+ $(,)? }) => {
+        impl Serialize for $entity {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                // The inherent method derived through `remote`.
+                $entity::serialize(self, serializer)
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $entity {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                let mut fields = Map::<String, Value>::deserialize(deserializer)?;
+                let mut unrecognised = BTreeMap::new();
+                $(
+                    let recognised: fn(&Value) -> bool = $recognised;
+                    if fields.get($key).is_some_and(|v| !recognised(v)) {
+                        unrecognised.extend(fields.remove_entry($key));
+                    }
+                )+
+                let mut entity =
+                    $entity::deserialize(Value::Object(fields)).map_err(D::Error::custom)?;
+                entity.extra.append(&mut unrecognised);
+                Ok(entity)
+            }
+        }
+    };
 }
 
 /// A declared session capability (e.g. `tools.execute`, `files.upload`).
@@ -165,7 +205,7 @@ pub enum AttachmentState {
 
 /// A file/media reference carried by parts or messages.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(remote = "Self", rename_all = "camelCase")]
 pub struct Attachment {
     /// Stable identifier.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -195,6 +235,12 @@ pub struct Attachment {
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
+
+lenient_fields!(Attachment {
+    "state": parses_as::<AttachmentState>,
+    "progress": is_unit_fraction,
+    "errorText": parses_as::<String>,
+});
 
 /// A source citation.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
@@ -433,7 +479,7 @@ pub enum RunStatus {
 
 /// A run: one agent execution span within a session.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
-#[serde(rename_all = "camelCase")]
+#[serde(remote = "Self", rename_all = "camelCase")]
 pub struct Run {
     /// Stable identifier.
     pub id: String,
@@ -464,6 +510,10 @@ pub struct Run {
     #[serde(flatten)]
     pub extra: BTreeMap<String, Value>,
 }
+
+lenient_fields!(Run {
+    "usage": parses_as::<Usage>,
+});
 
 /// Severity for `status` parts.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
