@@ -66,6 +66,10 @@ public struct AIEConfirmationData: Codable, Hashable, Sendable, Identifiable {
     public var approved: Bool?
     /// Replaces "Approved" / "Denied" on the resolved trace line, e.g. "Expired".
     public var resolvedLabel: String?
+    /// The tool that runs on approval, named while the approval is pending.
+    public var toolName: String?
+    /// What it runs with, shown above Approve and Deny.
+    public var input: AIEJSONValue?
 
     public init(
         id: String,
@@ -73,7 +77,9 @@ public struct AIEConfirmationData: Codable, Hashable, Sendable, Identifiable {
         description: String? = nil,
         state: AIEConfirmationState = .approvalRequested,
         approved: Bool? = nil,
-        resolvedLabel: String? = nil
+        resolvedLabel: String? = nil,
+        toolName: String? = nil,
+        input: AIEJSONValue? = nil
     ) {
         self.id = id
         self.title = title
@@ -81,6 +87,8 @@ public struct AIEConfirmationData: Codable, Hashable, Sendable, Identifiable {
         self.state = state
         self.approved = approved
         self.resolvedLabel = resolvedLabel
+        self.toolName = toolName
+        self.input = input
     }
 }
 
@@ -92,6 +100,19 @@ public struct AIETerminalData: Codable, Hashable, Sendable {
     public var status: AIETerminalStatus
     public var exitCode: Int?
     public var defaultOpen: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case command, output, status, exitCode, defaultOpen
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        command = try c.decodeIfPresent(String.self, forKey: .command)
+        output = try c.decode(String.self, forKey: .output)
+        status = try c.decode(AIETerminalStatus.self, forKey: .status)
+        exitCode = try c.aieIntIfPresent(forKey: .exitCode)
+        defaultOpen = try c.decodeIfPresent(Bool.self, forKey: .defaultOpen)
+    }
 
     public init(
         command: String? = nil,
@@ -133,6 +154,23 @@ public struct AIESubagentData: Codable, Hashable, Sendable {
     public var output: String?
     public var defaultOpen: Bool?
 
+    private enum CodingKeys: String, CodingKey {
+        case name, status, model, durationMs, task, tools, calls, output, defaultOpen
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        status = try c.decode(AIEStepStatus.self, forKey: .status)
+        model = try c.decodeIfPresent(String.self, forKey: .model)
+        durationMs = try c.aieIntIfPresent(forKey: .durationMs)
+        task = try c.decodeIfPresent(String.self, forKey: .task)
+        tools = try c.decodeIfPresent([String].self, forKey: .tools)
+        calls = try c.decodeIfPresent([AIESubagentCallData].self, forKey: .calls)
+        output = try c.decodeIfPresent(String.self, forKey: .output)
+        defaultOpen = try c.decodeIfPresent(Bool.self, forKey: .defaultOpen)
+    }
+
     public init(
         name: String,
         status: AIEStepStatus = .pending,
@@ -168,6 +206,15 @@ public struct AIEStackFrameData: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case functionName, file, line, column
         case isInternal = "internal"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        functionName = try c.decodeIfPresent(String.self, forKey: .functionName)
+        file = try c.decodeIfPresent(String.self, forKey: .file)
+        line = try c.aieIntIfPresent(forKey: .line)
+        column = try c.aieIntIfPresent(forKey: .column)
+        isInternal = try c.decodeIfPresent(Bool.self, forKey: .isInternal)
     }
 
     public init(
@@ -230,6 +277,19 @@ public struct AIETestCaseData: Codable, Hashable, Sendable {
     public var errorMessage: String?
     public var errorStack: String?
 
+    private enum CodingKeys: String, CodingKey {
+        case name, status, durationMs, errorMessage, errorStack
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        status = try c.decode(AIETestStatus.self, forKey: .status)
+        durationMs = try c.aieIntIfPresent(forKey: .durationMs)
+        errorMessage = try c.decodeIfPresent(String.self, forKey: .errorMessage)
+        errorStack = try c.decodeIfPresent(String.self, forKey: .errorStack)
+    }
+
     public init(
         name: String,
         status: AIETestStatus = .skipped,
@@ -279,7 +339,7 @@ public struct AIETestResultsData: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         suites = try c.aieArray(AIETestSuiteData.self, forKey: .suites)
-        durationMs = try c.decodeIfPresent(Int.self, forKey: .durationMs)
+        durationMs = try c.aieIntIfPresent(forKey: .durationMs)
         defaultOpen = try c.decodeIfPresent(Bool.self, forKey: .defaultOpen)
     }
 

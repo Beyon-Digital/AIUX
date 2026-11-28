@@ -103,7 +103,10 @@ public struct AIConversation: View {
                 if !presentation.suggestions.isEmpty {
                     AIESuggestionView(
                         data: AIESuggestionData(suggestions: presentation.suggestions),
-                        onEvent: { emit(AIUXAction(event: $0, snapshot: store.snapshot)) }
+                        onEvent: {
+                            let event = model.chat.messages.last?.aieTaggingSuggestion($0) ?? $0
+                            emit(AIUXAction(event: event, snapshot: store.snapshot))
+                        }
                     )
                     .padding(.horizontal, AIESpace.s4)
                     .padding(.top, AIESpace.s2)

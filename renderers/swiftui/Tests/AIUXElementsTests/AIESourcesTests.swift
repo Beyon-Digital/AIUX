@@ -46,6 +46,13 @@ import Testing
         #expect(got.sources.map(\.id) == ["s1", "s3"])
     }
 
+    @Test func rowsAreIdentifiedByURLOrID() {
+        let linked = AIESourceData(id: "a", url: "https://a.test")
+        #expect(AIESourcesPresentation.key(for: linked) == "https://a.test")
+        let keys = ["b", "c"].map { AIESourcesPresentation.key(for: AIESourceData(id: $0, url: "")) }
+        #expect(Set(keys).count == 2)
+    }
+
     @Test func pressEmitsCitationOpen() {
         let source = AIESourceData(id: "s3", url: "https://wiki.example-corp.net/platform/redis-ttl")
         #expect(AIESourcesPresentation.event(for: source) == AIEEvent("aiux.citation.open", [

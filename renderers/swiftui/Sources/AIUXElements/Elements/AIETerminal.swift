@@ -3,6 +3,9 @@ import SwiftUI
 /// SPEC size: output scrolls past this height.
 private let aieTerminalMaxHeight: CGFloat = 256
 
+/// Only the end of longer output is drawn. Copy still takes all of it.
+let aieTerminalLineLimit = 2000
+
 // MARK: - Presentation
 
 /// Title, trace status and default open state for a command.
@@ -40,11 +43,80 @@ public struct AIETerminalPresentation: Equatable, Sendable {
     }
 }
 
+// MARK: - Highlighting
+
+/// The last lines of growing output. Finished lines are highlighted once; an
+/// update parses only what follows them.
+final class AIETerminalBuffer {
+    private var source = ""
+    /// Bytes of `source` up to and including its last newline.
+    private var consumed = 0
+    /// The style in effect at `consumed`.
+    private var style = AIEAnsiStyle()
+    private var finished: [[AIEToken]] = []
+    private var visible: [[AIEToken]] = []
+    /// Bytes highlighted so far, over every update.
+    private(set) var parsedBytes = 0
+
+    func lines(_ output: String) -> [[AIEToken]] {
+        if output.utf8.count == source.utf8.count, output == source { return visible }
+        var next = output
+        next.makeContiguousUTF8()
+        let appended = next.utf8.count >= consumed
+            && next.utf8.prefix(consumed).elementsEqual(source.utf8.prefix(consumed))
+        if !appended {
+            (consumed, style, finished) = (0, AIEAnsiStyle(), [])
+        }
+        // A copy of the new bytes only.
+        let bytes = Array(next.utf8.dropFirst(consumed))[...]
+        let end = bytes.lastIndex(of: 10).map { $0 + 1 } ?? 0
+
+        if end > 0 {
+            // Skip lines that would be dropped at once, keeping their colours.
+            var start = 0
+            var count = 0
+            var index = end - 2
+            while index >= 0 {
+                if bytes[index] == 10 {
+                    count += 1
+                    if count == aieTerminalLineLimit {
+                        start = index + 1
+                        break
+                    }
+                }
+                index -= 1
+            }
+            if start > 0 {
+                aieScanAnsiStyle(bytes[..<start], style: &style)
+                finished = []
+            }
+            // The last element is the empty line after the final newline.
+            finished += aieParseAnsi(bytes[start..<end], style: &style).dropLast()
+            if finished.count > aieTerminalLineLimit {
+                finished.removeFirst(finished.count - aieTerminalLineLimit)
+            }
+            parsedBytes += end - start
+        }
+
+        visible = finished
+        if end < bytes.endIndex {
+            // The unfinished line is parsed again once it grows.
+            var tailStyle = style
+            visible += aieParseAnsi(bytes[end...], style: &tailStyle)
+            visible = Array(visible.suffix(aieTerminalLineLimit))
+            parsedBytes += bytes.endIndex - end
+        }
+        consumed += end
+        source = next
+        return visible
+    }
+}
+
 // MARK: - Slots
 
-/// Copies `text`, shows a check for two seconds and announces it.
+/// Copies `text`, built on press, shows a check for two seconds and announces it.
 private struct AIETerminalCopyButton: View {
-    let text: String
+    let text: () -> String
     let disabled: Bool
 
     @State private var copies = 0
@@ -52,7 +124,7 @@ private struct AIETerminalCopyButton: View {
 
     var body: some View {
         Button {
-            AIEClipboard.copy(text)
+            AIEClipboard.copy(text())
             copied = true
             copies += 1
             AccessibilityNotification.Announcement("Copied").post()
@@ -77,11 +149,10 @@ private struct AIETerminalOutput: View {
 
     @AIEColors private var colors
     @State private var contentHeight: CGFloat?
+    @State private var buffer = AIETerminalBuffer()
 
     var body: some View {
-        // A final newline would draw an empty last row.
-        let trimmed = output.last?.isNewline == true ? String(output.dropLast()) : output
-        let lines = aieHighlight(trimmed, language: "ansi")
+        let lines = buffer.lines(output)
         let shape = RoundedRectangle(cornerRadius: AIERadius.lg)
 
         ScrollView(.vertical) {
@@ -164,7 +235,9 @@ public struct AIETerminalView: View {
             accessory: {
                 HStack(spacing: AIESpace.s1) {
                     AIETerminalCopyButton(
-                        text: AIETerminalPresentation.plainText(of: data.output),
+                        text: { [output = data.output] in
+                            AIETerminalPresentation.plainText(of: output)
+                        },
                         disabled: !hasOutput
                     )
                     Button {

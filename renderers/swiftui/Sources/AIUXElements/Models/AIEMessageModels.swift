@@ -12,6 +12,22 @@ public struct AIEAttachmentData: Codable, Hashable, Sendable, Identifiable {
     public var progress: Double?
     public var errorText: String?
 
+    private enum CodingKeys: String, CodingKey {
+        case id, name, mediaType, url, sizeBytes, state, progress, errorText
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        mediaType = try c.decodeIfPresent(String.self, forKey: .mediaType)
+        url = try c.decodeIfPresent(String.self, forKey: .url)
+        sizeBytes = try c.aieIntIfPresent(forKey: .sizeBytes)
+        state = try c.decodeIfPresent(AIEAttachmentState.self, forKey: .state)
+        progress = try c.decodeIfPresent(Double.self, forKey: .progress)
+        errorText = try c.decodeIfPresent(String.self, forKey: .errorText)
+    }
+
     public init(
         id: String,
         name: String,
@@ -111,6 +127,9 @@ public struct AIEChatMessageData: Codable, Hashable, Sendable, Identifiable {
     public var actions: [AIEMessageAction]?
     public var feedback: AIEFeedback?
     public var errorText: String?
+    /// Ids of the text parts drawn as written. Absent: all of them unless the
+    /// assistant wrote the message.
+    public var literalTextParts: [String]?
 
     public init(
         id: String,
@@ -125,7 +144,8 @@ public struct AIEChatMessageData: Codable, Hashable, Sendable, Identifiable {
         avatarName: String? = nil,
         actions: [AIEMessageAction]? = nil,
         feedback: AIEFeedback? = nil,
-        errorText: String? = nil
+        errorText: String? = nil,
+        literalTextParts: [String]? = nil
     ) {
         self.id = id
         self.role = role
@@ -140,6 +160,12 @@ public struct AIEChatMessageData: Codable, Hashable, Sendable, Identifiable {
         self.actions = actions
         self.feedback = feedback
         self.errorText = errorText
+        self.literalTextParts = literalTextParts
+    }
+
+    /// Only the assistant's text is markdown; see `literalTextParts`.
+    public func isLiteral(textPartID: String) -> Bool {
+        literalTextParts?.contains(textPartID) ?? (role != .assistant)
     }
 }
 

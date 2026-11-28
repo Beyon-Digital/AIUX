@@ -11,6 +11,22 @@ public struct AIEContextData: Codable, Hashable, Sendable {
     public var costUsd: Double?
     public var modelId: String?
 
+    private enum CodingKeys: String, CodingKey {
+        case usedTokens, maxTokens, inputTokens, outputTokens, reasoningTokens, cachedTokens, costUsd, modelId
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        usedTokens = try c.aieInt(forKey: .usedTokens)
+        maxTokens = try c.aieInt(forKey: .maxTokens)
+        inputTokens = try c.aieIntIfPresent(forKey: .inputTokens)
+        outputTokens = try c.aieIntIfPresent(forKey: .outputTokens)
+        reasoningTokens = try c.aieIntIfPresent(forKey: .reasoningTokens)
+        cachedTokens = try c.aieIntIfPresent(forKey: .cachedTokens)
+        costUsd = try c.decodeIfPresent(Double.self, forKey: .costUsd)
+        modelId = try c.decodeIfPresent(String.self, forKey: .modelId)
+    }
+
     public init(
         usedTokens: Int,
         maxTokens: Int,

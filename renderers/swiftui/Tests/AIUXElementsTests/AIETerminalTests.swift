@@ -70,6 +70,39 @@ import Testing
         #expect(AIETerminalPresentation.plainText(of: output) == "M  src/app.ts\n?? notes.txt\n")
     }
 
+    // MARK: - Highlighting
+
+    @Test func appendedOutputMatchesAFullParse() {
+        let output = "\u{1b}[31mred\nstill red\u{1b}[0m done\r\nbar 1\rbar 2\n\n\u{1b}[1mbold 缓存"
+        let buffer = AIETerminalBuffer()
+        var grown = ""
+        for scalar in output.unicodeScalars {
+            grown.unicodeScalars.append(scalar)
+            #expect(buffer.lines(grown) == AIETerminalBuffer().lines(grown))
+        }
+        var full = aieHighlight(output, language: "ansi")
+        if output.hasSuffix("\n") { full.removeLast() }
+        #expect(buffer.lines(output) == full)
+        #expect(buffer.lines("new") == [[AIEToken("new")]])
+        #expect(buffer.lines("") == [])
+    }
+
+    @Test func keepsTheLastLinesAndTheirColour() {
+        let output = "\u{1b}[32m" + (1...5000).map { "\($0)\n" }.joined()
+        let buffer = AIETerminalBuffer()
+        let lines = buffer.lines(output)
+        #expect(lines.count == aieTerminalLineLimit)
+        #expect(lines.first == [AIEToken("3001", ansi: .green)])
+        #expect(lines.last == [AIEToken("5000", ansi: .green)])
+
+        let before = buffer.parsedBytes
+        #expect(before < output.utf8.count / 2)
+        let more = buffer.lines(output + "next\n")
+        #expect(more.count == aieTerminalLineLimit)
+        #expect(more.last == [AIEToken("next", ansi: .green)])
+        #expect(buffer.parsedBytes - before == 5)
+    }
+
     // MARK: - Rendering
 
     @MainActor

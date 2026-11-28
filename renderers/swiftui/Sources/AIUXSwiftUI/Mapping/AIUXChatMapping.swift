@@ -152,6 +152,9 @@ struct AIUXChatMapper {
     /// `false` once the chat has stopped; nil when nothing says.
     private let streaming: Bool?
     private(set) var natives: [String: AIUXPart] = [:]
+    /// Tools and approvals already drawn: each gets one row per snapshot.
+    private var drawnTools: Set<String> = []
+    private var drawnApprovals: Set<String> = []
 
     private struct References {
         var tools: Set<String> = []
@@ -209,8 +212,8 @@ struct AIUXChatMapper {
         var attachments: [AIEAttachmentData] = []
         // Citation ids dropped as duplicates -> the id that stayed.
         var aliases: [String: String] = [:]
-        var seenTools: Set<String> = []
-        var seenApprovals: Set<String> = []
+        // Text parts drawn as written rather than as markdown.
+        var literal: [String] = []
         // Index of the sources part that consecutive citations join.
         var sourcesIndex: Int?
 
@@ -234,8 +237,11 @@ struct AIUXChatMapper {
 
             switch part {
             case .text(let id, let text):
+                literal.append(id)
                 parts.append(.text(id: id, text: text))
             case .markdown(let id, let markdown):
+                // Only the assistant writes markdown.
+                if message.role != .assistant { literal.append(id) }
                 parts.append(.text(id: id, text: markdown))
             case .code(let id, let code, let language):
                 parts.append(.text(id: id, text: Self.fencedCode(code, language: language)))
@@ -245,7 +251,7 @@ struct AIUXChatMapper {
                 attachments.append(self.attachment(attachment, partID: id, image: false))
             case .tool(_, let toolID):
                 if let tool = tools[toolID] {
-                    if seenTools.insert(toolID).inserted {
+                    if drawnTools.insert(toolID).inserted {
                         parts.append(contentsOf: toolParts(tool, scope: message.id))
                     }
                 } else {
@@ -253,7 +259,7 @@ struct AIUXChatMapper {
                 }
             case .approval(_, let approvalID):
                 if let approval = approvals[approvalID] {
-                    if !foldedApprovals.contains(approvalID), seenApprovals.insert(approvalID).inserted {
+                    if !foldedApprovals.contains(approvalID), drawnApprovals.insert(approvalID).inserted {
                         parts.append(confirmation(approval))
                     }
                 } else {
@@ -266,7 +272,7 @@ struct AIUXChatMapper {
 
         if !aliases.isEmpty {
             parts = parts.map { part in
-                guard case .text(let id, let text) = part else { return part }
+                guard case .text(let id, let text) = part, !literal.contains(id) else { return part }
                 return .text(id: id, text: Self.rewriteCitations(text, aliases: aliases))
             }
         }
@@ -283,7 +289,7 @@ struct AIUXChatMapper {
         case .tool: (role, header) = (.assistant, "Tool")
         }
 
-        return AIEChatMessageData(
+        var data = AIEChatMessageData(
             id: message.id,
             role: role,
             parts: parts,
@@ -293,16 +299,21 @@ struct AIUXChatMapper {
             footer: message.status == .cancelled ? "Stopped" : nil,
             errorText: failedSilently ? "Response failed" : nil
         )
+        // Always set outside assistant messages, where code parts are the exception.
+        data.literalTextParts = literal.isEmpty && role == .assistant ? nil : literal
+        return data
     }
 
     /// Tools, approvals, artifacts and surfaces that no message refers to.
     mutating func activity(_ snapshot: AIUXSnapshot) -> [AIEChatPartData] {
         var parts: [AIEChatPartData] = []
-        for tool in snapshot.tools where !referenced.tools.contains(tool.id) {
+        for tool in snapshot.tools
+        where !referenced.tools.contains(tool.id) && drawnTools.insert(tool.id).inserted {
             parts.append(contentsOf: toolParts(tool, scope: "activity"))
         }
         for approval in snapshot.approvals
-        where !referenced.approvals.contains(approval.id) && !foldedApprovals.contains(approval.id) {
+        where !referenced.approvals.contains(approval.id) && !foldedApprovals.contains(approval.id)
+            && drawnApprovals.insert(approval.id).inserted {
             parts.append(confirmation(approval))
         }
         for artifact in snapshot.artifacts where !referenced.artifacts.contains(artifact.id) {
@@ -467,8 +478,22 @@ struct AIUXChatMapper {
         return lines.isEmpty ? nil : lines.joined(separator: " · ")
     }
 
+    /// The payload of the action an approval runs, if it has one.
+    private static func actionInput(_ approval: AIUXApproval?) -> AIUXJSONValue? {
+        guard let payload = approval?.action?.payload, !payload.isEmpty else { return nil }
+        return .object(payload)
+    }
+
+    /// What the reader is asked to approve: the tool's input, else the action's payload.
+    private static func approvalInput(_ tool: AIUXTool?, _ approval: AIUXApproval?) -> AIUXJSONValue? {
+        if let input = tool?.input, input != .null { return input }
+        return actionInput(approval)
+    }
+
     func confirmation(_ approval: AIUXApproval) -> AIEChatPartData {
-        let toolRunning = approval.toolId.flatMap { tools[$0] }?.status == .running
+        let tool = approval.toolId.flatMap { tools[$0] }
+        let requested = approval.status == .requested
+        let toolRunning = tool?.status == .running
         let state: AIEConfirmationState = switch approval.status {
         case .requested: .approvalRequested
         case .rejected, .expired: .outputDenied
@@ -483,7 +508,9 @@ struct AIUXChatMapper {
             approved: approval.status == .requested
                 ? nil
                 : approval.status == .approved || approval.status == .executed,
-            resolvedLabel: approval.status == .expired ? "Expired" : nil
+            resolvedLabel: approval.status == .expired ? "Expired" : nil,
+            toolName: requested ? tool?.name : nil,
+            input: requested ? Self.approvalInput(tool, approval).map(AIEJSONValue.init(aiux:)) : nil
         ))
     }
 
@@ -491,11 +518,12 @@ struct AIUXChatMapper {
     mutating func toolParts(_ tool: AIUXTool, scope: String) -> [AIEChatPartData] {
         let approval = toolApprovals[tool.id]
         let state = Self.toolState(tool, approval)
+        let input = state == .approvalRequested ? Self.approvalInput(tool, approval) : tool.input
         let data = AIEChatPartData.tool(AIEToolData(
             id: tool.id,
             name: tool.name,
             state: state,
-            input: tool.input.map(AIEJSONValue.init(aiux:)),
+            input: input.map(AIEJSONValue.init(aiux:)),
             output: tool.result.map(AIEJSONValue.init(aiux:)),
             errorText: tool.error?.message,
             streaming: streaming,

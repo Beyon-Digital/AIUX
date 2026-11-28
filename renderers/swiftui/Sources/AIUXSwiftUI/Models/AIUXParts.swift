@@ -81,7 +81,7 @@ public struct AIUXSteps: Codable, Equatable, Sendable {
         status = try c.decodeIfPresent(AIUXStepStatus.self, forKey: .status)
         items = try c.decodeIfPresent([AIUXStepItem].self, forKey: .items) ?? []
         model = try c.decodeIfPresent(String.self, forKey: .model)
-        durationMs = try c.decodeIfPresent(Int.self, forKey: .durationMs)
+        durationMs = try c.aieIntIfPresent(forKey: .durationMs)
         task = try c.decodeIfPresent(String.self, forKey: .task)
         tools = try c.decodeIfPresent([String].self, forKey: .tools)
         output = try c.decodeIfPresent(String.self, forKey: .output)
@@ -130,7 +130,7 @@ public struct AIUXTerminal: Codable, Equatable, Sendable {
         command = try c.decodeIfPresent(String.self, forKey: .command)
         output = try c.decodeIfPresent(String.self, forKey: .output) ?? ""
         status = try c.decodeIfPresent(AIUXTerminalStatus.self, forKey: .status) ?? .done
-        exitCode = try c.decodeIfPresent(Int.self, forKey: .exitCode)
+        exitCode = try c.aieIntIfPresent(forKey: .exitCode)
     }
 }
 
@@ -148,7 +148,7 @@ public struct AIUXTestResults: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         suites = try c.decodeIfPresent([AIUXTestSuite].self, forKey: .suites) ?? []
-        durationMs = try c.decodeIfPresent(Int.self, forKey: .durationMs)
+        durationMs = try c.aieIntIfPresent(forKey: .durationMs)
     }
 }
 
@@ -165,4 +165,21 @@ public struct AIUXUsage: Codable, Equatable, Sendable {
     public var modelId: String?
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case inputTokens, outputTokens, reasoningTokens, cachedTokens, totalTokens, maxTokens
+        case costUsd, modelId
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        inputTokens = try c.aieIntIfPresent(forKey: .inputTokens)
+        outputTokens = try c.aieIntIfPresent(forKey: .outputTokens)
+        reasoningTokens = try c.aieIntIfPresent(forKey: .reasoningTokens)
+        cachedTokens = try c.aieIntIfPresent(forKey: .cachedTokens)
+        totalTokens = try c.aieIntIfPresent(forKey: .totalTokens)
+        maxTokens = try c.aieIntIfPresent(forKey: .maxTokens)
+        costUsd = try c.decodeIfPresent(Double.self, forKey: .costUsd)
+        modelId = try c.decodeIfPresent(String.self, forKey: .modelId)
+    }
 }

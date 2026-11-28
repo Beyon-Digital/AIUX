@@ -58,6 +58,37 @@ final class AIEMarkdownTests: XCTestCase {
         XCTAssertEqual(AIEMarkdownParser.split("A\n\nB").count, 2)
     }
 
+    func testOnlyRealReferenceDefinitionsStopSplitting() {
+        for source in [
+            "Use a[i]: it works\n\nB",
+            "```swift\nlet a = [Int]: x\n[r]: not-a-link\n```\n\nB",
+            "~~~\n[r]: x\n~~~\n\nB",
+            "    [r]: indented code\n\nB",
+            "[a] and [b]: done\n\nB",
+        ] {
+            XCTAssertEqual(AIEMarkdownParser.split(source).count, 2, source)
+        }
+        for definition in ["[r]: https://a.com", "   [r]: https://a.com", "> [r]: /a", "- [r]: /a"] {
+            XCTAssertEqual(AIEMarkdownParser.split("[x][r]\n\nText\n\n\(definition)").count, 1, definition)
+        }
+        XCTAssertEqual(AIEMarkdownParser.split("> ```\n> a\n[r]: https://a.com\n\nB").count, 1)
+    }
+
+    func testImagesBecomeLinksToTheirAltText() {
+        func runs(_ source: String) -> [(String, String?)] {
+            guard case .paragraph(let text)? = parse(source).first else { return [] }
+            XCTAssertTrue(text.runs.allSatisfy { $0.imageURL == nil }, source)
+            return text.runs.map { (String(text[$0.range].characters), $0.link?.absoluteString) }
+        }
+        let url = "https://x.test/a.png"
+        XCTAssertEqual(runs("![chart](\(url))").map(\.0), ["chart"])
+        XCTAssertEqual(runs("![chart](\(url))").map(\.1), [url])
+        XCTAssertEqual(runs("![](\(url))").map(\.0), ["Image"])
+        XCTAssertEqual(runs("![](\(url))").map(\.1), [url])
+        XCTAssertEqual(runs("[![b](\(url))](https://x.test/page)").map(\.1), ["https://x.test/page"])
+        XCTAssertEqual(runs("![local](a.png)").map(\.1), [nil])
+    }
+
     func testListsAndTasks() {
         let blocks = parse("3. three\n4. four\n\ntext\n\n- [ ] todo\n- [x] done\n  - nested\n- [ ]\n- plain [x]")
         guard case .list(true, let ordered) = blocks.first, case .list(false, let items) = blocks.last else {

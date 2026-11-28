@@ -8,8 +8,10 @@ public struct AIEConfirmationPresentation: Equatable, Sendable {
     public var isPending: Bool
     /// The approval title while pending; "Approved" or "Denied" once answered.
     public var title: String
-    /// Shown under the title while pending.
+    /// Shown under the title while pending, after the tool's name.
     public var description: String?
+    /// Shown above the buttons while pending.
+    public var input: AIEJSONValue?
     /// Only meaningful once answered. Picks the check or cross icon.
     public var approved: Bool
     /// Only meaningful once answered. Running while approved output has not arrived.
@@ -40,7 +42,11 @@ public struct AIEConfirmationPresentation: Equatable, Sendable {
             self.approved = approved
             status = .done
         }
-        description = data.state == .approvalRequested ? data.description : nil
+        if data.state == .approvalRequested {
+            description = AIEToolPresentation.approvalDescription(
+                toolName: data.toolName, description: data.description)
+            input = data.input
+        }
     }
 
     /// "<label>: <title>", where the label is `resolvedLabel` or the given default.
@@ -86,6 +92,7 @@ private struct AIEConfirmationStateView: View {
                 AIEToolApproval(
                     title: presentation.title,
                     description: presentation.description,
+                    input: presentation.input,
                     isResolved: approvals.isResolved(data.id)
                 ) { decision in
                     if let event = approvals.resolve(data.id, decision) { onEvent(event) }

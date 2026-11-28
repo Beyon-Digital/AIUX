@@ -1,6 +1,6 @@
 import Foundation
 
-private struct AIEAnsiStyle: Equatable {
+struct AIEAnsiStyle: Equatable {
     var color: AIEAnsiColor?
     var bold = false
 }
@@ -8,16 +8,21 @@ private struct AIEAnsiStyle: Equatable {
 /// Parses SGR colours and bold, drops every other escape sequence and control
 /// character, and lets a lone carriage return overwrite the current line.
 func aieParseAnsi(_ text: String) -> [[AIEToken]] {
-    let bytes = Array(text.utf8)
-    let count = bytes.count
+    var style = AIEAnsiStyle()
+    return aieParseAnsi(Array(text.utf8)[...], style: &style)
+}
+
+/// Parses from `style` and leaves the style reached in it. No sequence spans a
+/// newline, so parsing can resume after any one with only the style.
+func aieParseAnsi(_ bytes: ArraySlice<UInt8>, style: inout AIEAnsiStyle) -> [[AIEToken]] {
     var lines: [[AIEToken]] = []
     var line: [AIEToken] = []
-    var style = AIEAnsiStyle()
     var pending: [UInt8] = []
     var carriageReturn = false
-    var i = 0
+    var i = bytes.startIndex
+    let count = bytes.endIndex
 
-    func flush() {
+    func flush(_ style: AIEAnsiStyle) {
         guard !pending.isEmpty else { return }
         let text = String(decoding: pending, as: UTF8.self)
         pending.removeAll(keepingCapacity: true)
@@ -32,13 +37,13 @@ func aieParseAnsi(_ text: String) -> [[AIEToken]] {
         let byte = bytes[i]
         switch byte {
         case 10:
-            flush()
+            flush(style)
             lines.append(line)
             line = []
             carriageReturn = false
             i += 1
         case 13:
-            flush()
+            flush(style)
             carriageReturn = true
             i += 1
         case 27:
@@ -48,7 +53,7 @@ func aieParseAnsi(_ text: String) -> [[AIEToken]] {
                 while j < count, bytes[j] >= 0x20, bytes[j] <= 0x3F { j += 1 }
                 if j < count, bytes[j] >= 0x40, bytes[j] <= 0x7E {
                     if bytes[j] == UInt8(ascii: "m") {
-                        flush()
+                        flush(style)
                         aieApplySGR(bytes[(i + 2)..<j], to: &style)
                     }
                     j += 1
@@ -82,7 +87,7 @@ func aieParseAnsi(_ text: String) -> [[AIEToken]] {
             i += 1
         }
     }
-    flush()
+    flush(style)
     lines.append(line)
     return lines
 }
@@ -94,6 +99,21 @@ private func aieAnsiColor(_ index: Int) -> AIEAnsiColor? {
     case 8: return .gray
     case 9..<16: return colors[index - 8]
     default: return nil
+    }
+}
+
+/// Applies the SGR sequences in `bytes` without building any lines.
+func aieScanAnsiStyle(_ bytes: ArraySlice<UInt8>, style: inout AIEAnsiStyle) {
+    var i = bytes.startIndex
+    while let escape = bytes[i...].firstIndex(of: 27) {
+        i = escape + 1
+        guard i < bytes.endIndex, bytes[i] == UInt8(ascii: "[") else { continue }
+        var j = i + 1
+        while j < bytes.endIndex, bytes[j] >= 0x20, bytes[j] <= 0x3F { j += 1 }
+        if j < bytes.endIndex, bytes[j] == UInt8(ascii: "m") {
+            aieApplySGR(bytes[(i + 1)..<j], to: &style)
+        }
+        i = j
     }
 }
 

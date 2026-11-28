@@ -392,7 +392,7 @@ extension AIUXPart: Codable {
                 id: fallbackID,
                 text: try c.decodeIfPresent(String.self, forKey: .text) ?? "",
                 state: try c.decodeIfPresent(AIUXReasoningState.self, forKey: .state),
-                durationMs: try c.decodeIfPresent(Int.self, forKey: .durationMs)
+                durationMs: try c.aieIntIfPresent(forKey: .durationMs)
             )
         case "steps":
             let variant = try c.decodeIfPresent(String.self, forKey: .variant) ?? ""

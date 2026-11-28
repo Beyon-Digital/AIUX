@@ -45,6 +45,33 @@ final class AIEDataTests: XCTestCase {
         }
     }
 
+    func testFractionalNumbersRoundInEveryIntField() throws {
+        func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+            try JSONDecoder().decode(type, from: Data(json.utf8))
+        }
+        let context = try decode(AIEContextData.self, """
+        {"usedTokens":1.4,"maxTokens":9.5,"inputTokens":2.5,"outputTokens":3.6,
+         "reasoningTokens":4.4,"cachedTokens":1e300}
+        """)
+        XCTAssertEqual(context, AIEContextData(
+            usedTokens: 1, maxTokens: 10, inputTokens: 3, outputTokens: 4,
+            reasoningTokens: 4, cachedTokens: .max))
+        XCTAssertEqual(try decode(AIEAttachmentData.self,
+            #"{"id":"a","name":"a","sizeBytes":10.5}"#).sizeBytes, 11)
+        XCTAssertEqual(try decode(AIETerminalData.self,
+            #"{"output":"","status":"done","exitCode":1.2}"#).exitCode, 1)
+        XCTAssertEqual(try decode(AIESubagentData.self,
+            #"{"name":"n","status":"complete","durationMs":5.5}"#).durationMs, 6)
+        let frame = try decode(AIEStackFrameData.self, #"{"line":2.5,"column":null,"internal":true}"#)
+        XCTAssertEqual(frame, AIEStackFrameData(line: 3, isInternal: true))
+        XCTAssertEqual(try decode(AIETestCaseData.self,
+            #"{"name":"t","status":"passed","durationMs":0.5}"#).durationMs, 1)
+        XCTAssertEqual(try decode(AIETestResultsData.self, #"{"durationMs":7.7}"#).durationMs, 8)
+        XCTAssertEqual(try decode(AIEReasoningData.self,
+            #"{"text":"t","durationMs":-1.5}"#).durationMs, -2)
+        XCTAssertThrowsError(try decode(AIEReasoningData.self, #"{"text":"t","durationMs":"1"}"#))
+    }
+
     private static func decode(element: String, json: Data) throws {
         let decoder = JSONDecoder()
         switch element {

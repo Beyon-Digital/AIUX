@@ -215,6 +215,21 @@ extension AIEChatPartData {
         }
     }
 
+    /// The part's id, as events raised by it report it. Nil for unknown types.
+    public var aieChatPartID: String? {
+        switch self {
+        case .tool(let data): data.id
+        case .checkpoint(let data): data.id
+        case .confirmation(let data): data.id
+        case .text(let id, _), .reasoning(let id, _), .chainOfThought(let id, _),
+             .context(let id, _), .fileTree(let id, _), .inlineCitation(let id, _),
+             .plan(let id, _), .queue(let id, _), .sources(let id, _), .stackTrace(let id, _),
+             .subagent(let id, _), .suggestion(let id, _), .task(let id, _),
+             .terminal(let id, _), .testResults(let id, _): id
+        case .unsupported: nil
+        }
+    }
+
     var aieChatKey: String {
         switch self {
         case .text(let id, _): "text:\(id)"
@@ -237,6 +252,31 @@ extension AIEChatPartData {
         case .testResults(let id, _): "test-results:\(id)"
         case .unsupported(let type): "unsupported:\(type)"
         }
+    }
+}
+
+// MARK: - Event targets
+
+extension AIEEvent {
+    /// The event with the message and part that raised it, so hosts can identify the target.
+    public func aieFrom(messageID: String, partID: String) -> AIEEvent {
+        var event = self
+        event.payload["messageId"] = .string(messageID)
+        event.payload["partId"] = .string(partID)
+        return event
+    }
+}
+
+extension AIEChatMessageData {
+    /// A suggestion's event, drawn above the input, tagged with the part of this
+    /// message that offered it.
+    public func aieTaggingSuggestion(_ event: AIEEvent) -> AIEEvent {
+        let part = (parts ?? []).first { part in
+            guard case .suggestion(_, let data) = part else { return false }
+            return data.suggestions.contains { .string($0.id) == event.payload["suggestionId"] }
+        }
+        guard let partID = part?.aieChatPartID else { return event }
+        return event.aieFrom(messageID: id, partID: partID)
     }
 }
 
@@ -331,6 +371,7 @@ public struct AIEChatPart: View {
     private let part: AIEChatPartData
     private let role: AIEMessageRole
     private let streaming: Bool
+    private let literal: Bool?
     private let sources: [AIESourceData]
     private let onEvent: AIEEventHandler
 
@@ -338,12 +379,14 @@ public struct AIEChatPart: View {
         part: AIEChatPartData,
         role: AIEMessageRole = .assistant,
         streaming: Bool = false,
+        literal: Bool? = nil,
         sources: [AIESourceData] = [],
         onEvent: @escaping AIEEventHandler = { _ in }
     ) {
         self.part = part
         self.role = role
         self.streaming = streaming
+        self.literal = literal
         self.sources = sources
         self.onEvent = onEvent
     }
@@ -352,7 +395,8 @@ public struct AIEChatPart: View {
         switch part {
         case .text(_, let text):
             AIEChatTextBubble(
-                text: text, role: role, streaming: streaming, sources: sources, onEvent: onEvent)
+                text: text, role: role, streaming: streaming,
+                literal: literal ?? (role != .assistant), sources: sources, onEvent: onEvent)
         case .reasoning(_, let data): AIEReasoningView(data: data, onEvent: onEvent)
         case .tool(let data): AIEToolView(data: data, onEvent: onEvent)
         case .chainOfThought(_, let data): AIEChainOfThoughtView(data: data)
@@ -378,6 +422,7 @@ private struct AIEChatTextBubble: View {
     let text: String
     let role: AIEMessageRole
     let streaming: Bool
+    let literal: Bool
     let sources: [AIESourceData]
     let onEvent: AIEEventHandler
 
@@ -398,7 +443,8 @@ private struct AIEChatTextBubble: View {
     }
 
     private var response: some View {
-        AIEMessageResponse(text, streaming: streaming, sources: sources, onEvent: onEvent)
+        AIEMessageResponse(
+            text, streaming: streaming, literal: literal, sources: sources, onEvent: onEvent)
     }
 }
 
@@ -481,7 +527,7 @@ private struct AIEChatMessageStateView: View {
                 if group.isTrace {
                     AIETrace {
                         ForEach(group.parts) { item in
-                            AIEChatPart(part: item.part, onEvent: onEvent)
+                            AIEChatPart(part: item.part, onEvent: handler(for: item.part))
                         }
                     }
                 } else {
@@ -490,8 +536,9 @@ private struct AIEChatMessageStateView: View {
                             part: item.part,
                             role: data.role,
                             streaming: item.id == presentation.streamingPartID,
+                            literal: item.part.aieChatPartID.map(message.isLiteral(textPartID:)),
                             sources: presentation.sources,
-                            onEvent: onEvent
+                            onEvent: handler(for: item.part)
                         )
                         .frame(maxWidth: .infinity, alignment: edge)
                         if case .text = item.part {
@@ -510,6 +557,14 @@ private struct AIEChatMessageStateView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: edge)
+    }
+
+    /// Events from a part also carry this message's id and the part's.
+    private func handler(for part: AIEChatPartData) -> AIEEventHandler {
+        guard let partID = part.aieChatPartID else { return onEvent }
+        let onEvent = onEvent
+        let messageID = message.id
+        return { onEvent($0.aieFrom(messageID: messageID, partID: partID)) }
     }
 
     @ViewBuilder private func footer(
@@ -633,7 +688,8 @@ public struct AIEChatView: View {
             }
         } footer: {
             AIESuggestionView(
-                data: AIESuggestionData(suggestions: presentation.suggestions), onEvent: onEvent)
+                data: AIESuggestionData(suggestions: presentation.suggestions),
+                onEvent: { onEvent(data.messages.last?.aieTaggingSuggestion($0) ?? $0) })
             AIEPromptInputView(data: presentation.input, onEvent: onEvent, onAttach: onAttach)
         }
     }

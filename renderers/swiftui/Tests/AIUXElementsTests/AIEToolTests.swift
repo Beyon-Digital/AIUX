@@ -81,6 +81,33 @@ import Testing
         #expect(!AIEToolPresentation(data: data).hasResult)
     }
 
+    @Test func pendingApprovalNamesTheTool() {
+        var data = AIEToolData(id: "a", name: "rm", state: .approvalRequested)
+        #expect(AIEToolPresentation(data: data).approvalDescription == "Tool: rm")
+        data.approval = AIEToolApprovalData(id: "ap", description: "Removes files")
+        #expect(AIEToolPresentation(data: data).approvalDescription == "Tool: rm\nRemoves files")
+        data.state = .outputAvailable
+        #expect(AIEToolPresentation(data: data).approvalDescription == nil)
+    }
+
+    #if os(macOS)
+    @MainActor
+    @Test func pendingApprovalShowsTheInput() {
+        func height(_ view: some View) -> CGFloat {
+            NSHostingView(rootView: view.frame(width: 360)).fittingSize.height
+        }
+        let bare = AIEToolData(id: "a", name: "rm", state: .approvalRequested)
+        var data = bare
+        data.input = .object(["path": .string("dist"), "force": .bool(true)])
+        #expect(height(AIEToolView(data: data)) > height(AIEToolView(data: bare)) + 40)
+
+        let plain = AIEConfirmationData(id: "c", title: "Run rm?")
+        var detailed = plain
+        detailed.input = data.input
+        #expect(height(AIEConfirmationView(data: detailed)) > height(AIEConfirmationView(data: plain)) + 40)
+    }
+    #endif
+
     // MARK: - Approval
 
     @Test(arguments: [AIEToolDecision.approved, .rejected])

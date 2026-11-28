@@ -43,6 +43,16 @@ import Testing
         #expect(got.description == "npm test -- --watch=false in the web package.")
     }
 
+    @Test func pendingNamesTheToolAndKeepsItsInput() {
+        var data = AIEConfirmationData(
+            id: "a", title: "t", description: "Why", toolName: "rm", input: .string("dist"))
+        let pending = AIEConfirmationPresentation(data: data)
+        #expect(pending.description == "Tool: rm\nWhy")
+        #expect(pending.input == .string("dist"))
+        data.state = .outputAvailable
+        #expect(AIEConfirmationPresentation(data: data).input == nil)
+    }
+
     @Test func resolvedDropsTheDescription() throws {
         let got = AIEConfirmationPresentation(data: try fixture("approved"))
         #expect(got.description == nil)

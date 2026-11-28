@@ -18,6 +18,13 @@ struct AIUXElementEvents: DynamicProperty {
         let snapshot = model.snapshot
         return { emit(AIUXAction(event: $0, snapshot: snapshot)) }
     }
+
+    /// Events from a message's part also carry the message and part ids.
+    func handler(for part: AIEChatPartData, in messageID: String?) -> AIEEventHandler {
+        let handler = handler
+        guard let messageID, let partID = part.aieChatPartID else { return handler }
+        return { handler($0.aieFrom(messageID: messageID, partID: partID)) }
+    }
 }
 
 /// A message body: attachments, parts in order, the thinking line and errors.
@@ -25,6 +32,8 @@ struct AIUXMessageContent: View {
     let message: AIEChatMessageData
     let thinking: Bool
     let model: AIUXChatModel
+    /// Nil when the message only wraps a part shown on its own.
+    var messageID: String?
 
     private let events = AIUXElementEvents()
 
@@ -70,15 +79,16 @@ struct AIUXMessageContent: View {
                 .defaultScrollAnchor(isUser ? .trailing : .leading, for: .alignment)
             }
             ForEach(parts.filter { AIUXConversationPresentation.isVisible($0, in: model) }, id: \.aiuxKey) { part in
-                if case .text(_, let text) = part {
+                if case .text(let id, let text) = part {
                     textBubble(
                         text,
                         streaming: message.streaming == true && part.aiuxKey == tail,
+                        literal: message.isLiteral(textPartID: id),
                         sources: sources,
-                        onEvent: onEvent
+                        onEvent: events.handler(for: part, in: messageID)
                     )
                 } else {
-                    AIUXElementPartView(part: part, model: model, messageID: message.id)
+                    AIUXElementPartView(part: part, model: model, messageID: messageID)
                 }
             }
             if thinking {
@@ -96,10 +106,12 @@ struct AIUXMessageContent: View {
     private func textBubble(
         _ text: String,
         streaming: Bool,
+        literal: Bool,
         sources: [AIESourceData],
         onEvent: @escaping AIEEventHandler
     ) -> some View {
-        let response = AIEMessageResponse(text, streaming: streaming, sources: sources, onEvent: onEvent)
+        let response = AIEMessageResponse(
+            text, streaming: streaming, literal: literal, sources: sources, onEvent: onEvent)
         return AIEBubble(variant: isUser ? .muted : .ghost, align: isUser ? .end : .start) {
             if isUser {
                 // Hugs short text; the markdown alone always takes the full width.
@@ -135,7 +147,7 @@ struct AIUXElementPartView: View {
     }
 
     @ViewBuilder private var content: some View {
-        let onEvent = events.handler
+        let onEvent = events.handler(for: part, in: messageID)
         switch part {
         case .text(_, let text):
             AIEMessageResponse(text, onEvent: onEvent)
@@ -195,7 +207,8 @@ struct AIUXConversationRowView: View {
     @ViewBuilder private var content: some View {
         switch row.content {
         case .message(let message, let thinking):
-            AIUXMessageContent(message: message, thinking: thinking, model: model)
+            AIUXMessageContent(
+                message: message, thinking: thinking, model: model, messageID: message.id)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(label(for: message))
         case .thinking:

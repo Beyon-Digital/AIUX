@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -39,7 +42,7 @@ extension AIUXResolvedColors {
 /// it inherits the surrounding `font`/`foregroundStyle`.
 func aiuxMarkdownText(_ source: String) -> Text {
     if let attributed = try? AttributedString(markdown: source) {
-        return Text(attributed)
+        return Text(aieImagesAsLinks(attributed))
     }
     return Text(verbatim: source)
 }

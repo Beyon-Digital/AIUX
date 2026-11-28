@@ -42,6 +42,30 @@ func aieIsSafeMarkdownLink(_ url: URL) -> Bool {
     }
 }
 
+/// Images are never loaded: each becomes its alt text (or "Image"), linked to
+/// the image when it is a web address and not already inside a link.
+public func aieImagesAsLinks(_ source: AttributedString) -> AttributedString {
+    var result = source
+    // Back to front, so replacing text keeps earlier ranges valid.
+    for run in source.runs.reversed() {
+        guard let image = run.imageURL else { continue }
+        var piece = AttributedString(source[run.range])
+        piece.imageURL = nil
+        // Foundation stands in for empty alt text with the object replacement character.
+        if piece.characters.allSatisfy({ $0 == "\u{FFFC}" }) {
+            piece = AttributedString("Image", attributes: piece.runs.first?.attributes ?? .init())
+        }
+        let linked = piece.runs.first?.link.map(aieIsSafeMarkdownLink) ?? false
+        if !linked, ["http", "https"].contains(image.scheme?.lowercased() ?? ""),
+           aieIsSafeMarkdownLink(image) {
+            piece.link = image
+            piece.underlineStyle = Text.LineStyle.single
+        }
+        result.replaceSubrange(run.range, with: piece)
+    }
+    return result
+}
+
 /// The id in an `aiux-cite:<id>` link.
 func aieCitationID(_ url: URL) -> String? {
     guard url.scheme?.lowercased() == "aiux-cite" else { return nil }
@@ -75,14 +99,14 @@ enum AIEMarkdownParser {
     /// fences, before an unindented line that does not continue a list.
     static func split(_ source: String) -> [String] {
         let text = source.replacingOccurrences(of: "\r\n", with: "\n")
-        // Reference definitions apply to the whole document.
-        if text.contains("]:") { return [text] }
-
         var chunks: [String] = []
         var current: [Substring] = []
         var fence: AIEMarkdownPreprocessor.Fence?
         var blank = false
         for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            // Reference definitions apply to the whole document.
+            let fenced = fence.map { !$0.quoted || line.first { !$0.isWhitespace } == ">" } ?? false
+            if !fenced, isReferenceDefinition(line) { return [text] }
             if fence != nil {
                 fence = AIEMarkdownPreprocessor.advance(fence, over: line)
             } else if line.allSatisfy(\.isWhitespace) {
@@ -100,6 +124,39 @@ enum AIEMarkdownParser {
         }
         chunks.append(current.joined(separator: "\n"))
         return chunks
+    }
+
+    /// A line such as `[id]: https://…`, possibly quoted or in a list. Indented
+    /// code and `]:` in the middle of a line are not definitions.
+    private static func isReferenceDefinition(_ line: Substring) -> Bool {
+        var body = line
+        while true {
+            let indent = body.prefix { $0 == " " }.count
+            guard indent <= 3 else { return false }
+            body = body.dropFirst(indent)
+            if body.first == ">" {
+                body = body.dropFirst()
+                if body.first == " " { body = body.dropFirst() }
+                continue
+            }
+            let marker = AIEMarkdownPreprocessor.listMarkerLength(body)
+            guard marker > 0 else { break }
+            body = body.dropFirst(marker)
+        }
+        guard body.first == "[" else { return false }
+        var escaped = false
+        var index = body.index(after: body.startIndex)
+        let start = index
+        while index < body.endIndex {
+            let character = body[index]
+            if !escaped, character == "[" { return false }
+            if !escaped, character == "]" {
+                return index > start && body[body.index(after: index)...].first == ":"
+            }
+            escaped = !escaped && character == "\\"
+            index = body.index(after: index)
+        }
+        return false
     }
 
     // MARK: - PresentationIntent tree
@@ -126,10 +183,10 @@ enum AIEMarkdownParser {
         }
 
         let root = Node(nil)
-        for run in parsed.runs {
-            var piece = AttributedString(parsed[run.range])
+        let linked = aieImagesAsLinks(parsed)
+        for run in linked.runs {
+            var piece = AttributedString(linked[run.range])
             piece.presentationIntent = nil
-            piece.imageURL = nil
             if let link = run.link {
                 if aieIsSafeMarkdownLink(link) {
                     piece.underlineStyle = Text.LineStyle.single

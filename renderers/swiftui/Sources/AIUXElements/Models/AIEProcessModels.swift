@@ -75,6 +75,18 @@ public struct AIEReasoningData: Codable, Hashable, Sendable {
     public var durationMs: Int?
     public var defaultOpen: Bool?
 
+    private enum CodingKeys: String, CodingKey {
+        case text, streaming, durationMs, defaultOpen
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = try c.decode(String.self, forKey: .text)
+        streaming = try c.decodeIfPresent(Bool.self, forKey: .streaming)
+        durationMs = try c.aieIntIfPresent(forKey: .durationMs)
+        defaultOpen = try c.decodeIfPresent(Bool.self, forKey: .defaultOpen)
+    }
+
     public init(
         text: String,
         streaming: Bool? = nil,

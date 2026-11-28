@@ -148,10 +148,12 @@ public struct AIEMessageAvatar: View {
 
 /// Markdown with a caret while streaming. `aiux-cite:<id>` links become inline
 /// citations for the matching source. Emits `aiux.link.open` and
-/// `aiux.citation.open`; nothing is opened here.
+/// `aiux.citation.open`; nothing is opened here. `literal` text is shown as
+/// written, which is how text from tool, system and user roles is drawn.
 public struct AIEMessageResponse: View {
     private let text: String
     private let streaming: Bool
+    private let literal: Bool
     private let sources: [AIESourceData]
     private let onEvent: AIEEventHandler
 
@@ -161,18 +163,27 @@ public struct AIEMessageResponse: View {
     public init(
         _ text: String,
         streaming: Bool = false,
+        literal: Bool = false,
         sources: [AIESourceData] = [],
         onEvent: @escaping AIEEventHandler = { _ in }
     ) {
         self.text = text
         self.streaming = streaming
+        self.literal = literal
         self.sources = sources
         self.onEvent = onEvent
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: AIESpace.s1) {
-            if !text.isEmpty {
+            if text.isEmpty {
+                EmptyView()
+            } else if literal {
+                Text(verbatim: text)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
                 AIEMarkdown(
                     text,
                     streaming: streaming,
@@ -406,7 +417,8 @@ private struct AIEMessageStateView: View {
 
     private var response: some View {
         AIEMessageResponse(
-            data.text, streaming: data.streaming ?? false, sources: sources, onEvent: onEvent)
+            data.text, streaming: data.streaming ?? false, literal: data.role != .assistant,
+            sources: sources, onEvent: onEvent)
     }
 
     @ViewBuilder private func footer(_ presentation: AIEMessagePresentation) -> some View {

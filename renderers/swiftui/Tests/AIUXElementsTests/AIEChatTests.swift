@@ -196,6 +196,41 @@ import Testing
         #expect(AIEChatMessagePresentation(message: failed).retryEvent == AIEEvent("aiux.error.retry", id))
     }
 
+    // MARK: - Event targets
+
+    @Test func partEventsCarryTheMessageAndPartIDs() {
+        let event = AIEEvent("aiux.link.open", ["url": .string("https://a.test")])
+        #expect(event.aieFrom(messageID: "m", partID: "p") == AIEEvent("aiux.link.open", [
+            "url": .string("https://a.test"), "messageId": .string("m"), "partId": .string("p"),
+        ]))
+        #expect(tool.aieChatPartID == "t")
+        #expect(text.aieChatPartID == "x")
+        #expect(AIEChatPartData.checkpoint(AIECheckpointData(id: "c", label: "l")).aieChatPartID == "c")
+        #expect(AIEChatPartData.unsupported(type: "chart").aieChatPartID == nil)
+    }
+
+    @Test func suggestionEventsNameThePartThatOfferedThem() {
+        func part(_ id: String, _ item: String) -> AIEChatPartData {
+            .suggestion(id: id, data: AIESuggestionData(
+                suggestions: [AIESuggestionItemData(id: item, label: item)]))
+        }
+        let message = AIEChatMessageData(
+            id: "m", role: .assistant, parts: [part("g1", "a"), part("g2", "b")])
+        let event = AIEEvent("aiux.suggestion.select", ["suggestionId": .string("b")])
+        #expect(message.aieTaggingSuggestion(event)
+            == event.aieFrom(messageID: "m", partID: "g2"))
+    }
+
+    @Test func onlyAssistantTextIsMarkdownUnlessTheMessageSaysOtherwise() {
+        for role in AIEMessageRole.allCases {
+            let message = AIEChatMessageData(id: "m", role: role, text: "**x**")
+            #expect(message.isLiteral(textPartID: "m-text") == (role != .assistant))
+        }
+        let marked = AIEChatMessageData(id: "m", role: .assistant, literalTextParts: ["a"])
+        #expect(marked.isLiteral(textPartID: "a"))
+        #expect(!marked.isLiteral(textPartID: "b"))
+    }
+
     // MARK: - Rendering
 
     /// Every element fixture, sent as a chat part.

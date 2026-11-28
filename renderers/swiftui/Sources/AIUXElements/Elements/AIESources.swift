@@ -21,8 +21,12 @@ public struct AIESourcesPresentation: Equatable, Sendable {
 
     public static func unique(_ sources: [AIESourceData]) -> [AIESourceData] {
         var seen = Set<String>()
-        // Sources without a URL are kept apart by id.
-        return sources.filter { seen.insert($0.url.isEmpty ? "id:\($0.id)" : $0.url).inserted }
+        return sources.filter { seen.insert(key(for: $0)).inserted }
+    }
+
+    /// A row's identity: its URL, or its id when it has none.
+    static func key(for source: AIESourceData) -> String {
+        source.url.isEmpty ? "id:\(source.id)" : source.url
     }
 
     /// The title, or the host when there is no title.
@@ -38,6 +42,10 @@ public struct AIESourcesPresentation: Equatable, Sendable {
             "url": .string(source.url),
         ])
     }
+}
+
+private extension AIESourceData {
+    var aieRowKey: String { AIESourcesPresentation.key(for: self) }
 }
 
 // MARK: - Slots
@@ -90,7 +98,7 @@ public struct AIESourcesView: View {
                 title: presentation.title
             ) {
                 VStack(alignment: .leading, spacing: AIESpace.s1) {
-                    ForEach(presentation.sources, id: \.url) { source in
+                    ForEach(presentation.sources, id: \.aieRowKey) { source in
                         AIESourceRow(source: source) {
                             onEvent(AIESourcesPresentation.event(for: source))
                         }

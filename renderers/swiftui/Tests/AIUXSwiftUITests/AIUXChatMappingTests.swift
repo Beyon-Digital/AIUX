@@ -343,9 +343,87 @@ final class AIUXChatMappingTests: XCTestCase {
             let result = try parts(ref, extra: tool(toolStatus) + "," + approval(status))
             let label = status == "expired" ? "Expired" : nil
             XCTAssertEqual(result, [.confirmation(AIEConfirmationData(
-                id: "a1", title: "Run search?", state: state, approved: approved, resolvedLabel: label
+                id: "a1", title: "Run search?", state: state, approved: approved, resolvedLabel: label,
+                toolName: status == "requested" ? "search" : nil
             ))], status)
         }
+    }
+
+    func testPendingApprovalNamesTheToolAndShowsItsInput() throws {
+        let ref = #"{"id":"p1","type":"approval","approvalId":"a1"}"#
+        let input = AIEJSONValue.object(["q": .string("x")])
+        let standalone = try parts(ref, extra: tool("running", #","input":{"q":"x"}"#)
+            + "," + approval("requested"))
+        guard case .confirmation(let data)? = standalone.first else { return XCTFail("\(standalone)") }
+        XCTAssertEqual(data.toolName, "search")
+        XCTAssertEqual(data.input, input)
+
+        let action = #","action":{"id":"fs.delete","payload":{"q":"x"}}"#
+        let folded = try toolData(toolRef, extra: tool("running") + "," + approval("requested", action))
+        XCTAssertEqual(folded.state, .approvalRequested)
+        XCTAssertEqual(folded.input, input, "without tool input, the action's payload is shown")
+
+        let alone = try parts(ref, extra:
+            #""approvals":[{"id":"a1","prompt":"Delete?","status":"requested"\#(action)}]"#)
+        guard case .confirmation(let bare)? = alone.first else { return XCTFail("\(alone)") }
+        XCTAssertNil(bare.toolName)
+        XCTAssertEqual(bare.input, input)
+        XCTAssertEqual(bare.description, "Runs fs.delete on approval")
+    }
+
+    func testToolsAndApprovalsGetOneRowPerSnapshot() throws {
+        let refs = #"[{"id":"p1","type":"tool","toolId":"t1"},{"id":"p2","type":"approval","approvalId":"a9"}]"#
+        let model = AIUXChatMapping.chatModel(from: try decode("""
+        {"messages":[{"id":"m1","role":"assistant","parts":\(refs)},
+                     {"id":"m2","role":"assistant","parts":\(refs)}],
+         "tools":[{"id":"t1","name":"search","status":"completed"},
+                  {"id":"t2","name":"read","status":"completed"},
+                  {"id":"t2","name":"read","status":"completed"}],
+         "approvals":[{"id":"a9","prompt":"ok?","status":"requested"},
+                      {"id":"a8","prompt":"go?","status":"requested"},
+                      {"id":"a8","prompt":"go?","status":"requested"}]}
+        """))
+        XCTAssertEqual(model.chat.messages.map { $0.parts?.count }, [2, 0])
+        XCTAssertEqual(model.activity.map(\.aiuxKey), ["tool:t2", "confirmation:a8"])
+    }
+
+    func testOnlyAssistantMarkdownAndCodeAreFormatted() throws {
+        let body = """
+        [{"id":"t","type":"text","text":"**a**"},
+         {"id":"md","type":"markdown","markdown":"**b** [1](aiux-cite:c2)"},
+         {"id":"c","type":"code","code":"x"}]
+        """
+        let model = AIUXChatMapping.chatModel(from: try decode("""
+        {"messages":[{"id":"a","role":"assistant","parts":\(body)},
+                     {"id":"u","role":"user","parts":\(body)},
+                     {"id":"s","role":"system","parts":\(body)},
+                     {"id":"o","role":"tool","parts":\(body)}]}
+        """))
+        for message in model.chat.messages {
+            XCTAssertTrue(message.isLiteral(textPartID: "t"), message.id)
+            XCTAssertEqual(message.isLiteral(textPartID: "md"), message.id != "a", message.id)
+            XCTAssertFalse(message.isLiteral(textPartID: "c"), message.id)
+        }
+    }
+
+    func testFractionalNumbersDoNotDropParts() throws {
+        let result = try parts("""
+        {"id":"r","type":"reasoning","text":"why","durationMs":1200.6},
+        {"id":"x","type":"terminal","output":"","exitCode":1.0000001},
+        {"id":"s","type":"stackTrace","message":"m","frames":[{"line":3.5,"column":2.2}]},
+        {"id":"v","type":"testResults","durationMs":9.9,
+         "suites":[{"name":"s","tests":[{"name":"t","status":"passed","durationMs":0.4}]}]},
+        {"id":"a","type":"steps","variant":"subagent","durationMs":10.5,"items":[]}
+        """, extra: """
+        "runs":[{"id":"r","status":"completed","usage":{"inputTokens":1.5,"maxTokens":100.2}}]
+        """)
+        XCTAssertEqual(result.count, 6)
+        guard case .reasoning(_, let reasoning) = result[0], case .terminal(_, let terminal) = result[1],
+              case .context(_, let context) = result[5]
+        else { return XCTFail("\(result)") }
+        XCTAssertEqual(reasoning.durationMs, 1201)
+        XCTAssertEqual(terminal.exitCode, 1)
+        XCTAssertEqual([context.inputTokens, context.maxTokens], [2, 100])
     }
 
     func testFoldedApprovalIsNotDrawnTwiceAndPendingWins() throws {

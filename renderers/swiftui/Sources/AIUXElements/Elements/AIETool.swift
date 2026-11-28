@@ -12,6 +12,8 @@ public struct AIEToolPresentation: Equatable, Sendable {
     public var status: AIETraceStatus
     /// Output or error text exists, so the line opens to show detail.
     public var hasResult: Bool
+    /// While waiting for approval: the tool's name, then the approval's description.
+    public var approvalDescription: String?
 
     public init(data: AIEToolData) {
         let name = data.name
@@ -38,6 +40,18 @@ public struct AIEToolPresentation: Equatable, Sendable {
             status = failed ? .error : .running
         }
         hasResult = (data.output ?? .null) != .null || !(data.errorText ?? "").isEmpty
+        if data.state == .approvalRequested {
+            approvalDescription = Self.approvalDescription(
+                toolName: name, description: data.approval?.description)
+        }
+    }
+
+    /// "Tool: <name>" and the description, on their own lines; nil when both are missing.
+    static func approvalDescription(toolName: String?, description: String?) -> String? {
+        let lines = [toolName.map { "Tool: \($0)" }, description]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 }
 
@@ -168,21 +182,25 @@ public struct AIEToolOutput: View {
     }
 }
 
-/// Asks the reader to approve or deny a call. The caller owns `isResolved`.
+/// Asks the reader to approve or deny a call, showing `input` above the buttons.
+/// The caller owns `isResolved`.
 public struct AIEToolApproval: View {
     private let title: String
     private let description: String?
+    private let input: AIEJSONValue?
     private let isResolved: Bool
     private let onDecision: (AIEToolDecision) -> Void
 
     public init(
         title: String,
         description: String? = nil,
+        input: AIEJSONValue? = nil,
         isResolved: Bool = false,
         onDecision: @escaping (AIEToolDecision) -> Void
     ) {
         self.title = title
         self.description = description
+        self.input = input
         self.isResolved = isResolved
         self.onDecision = onDecision
     }
@@ -197,6 +215,7 @@ public struct AIEToolApproval: View {
             }
             .disabled(isResolved)
         }
+        .detail((input ?? .null) == .null ? nil : AnyView(AIEToolInput(input: input)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }
@@ -236,7 +255,8 @@ private struct AIEToolStateView: View {
                 let approvalID = data.approval?.id ?? data.id
                 AIEToolApproval(
                     title: presentation.title,
-                    description: data.approval?.description,
+                    description: presentation.approvalDescription,
+                    input: data.input,
                     isResolved: approvals.isResolved(approvalID)
                 ) { decision in
                     if let event = approvals.resolve(approvalID, decision) { onEvent(event) }

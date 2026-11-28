@@ -1,5 +1,21 @@
 import Foundation
 
+public extension KeyedDecodingContainer {
+    /// An integer that may arrive as a fraction: rounded, and clamped to `Int`,
+    /// so one odd number never blanks an element.
+    func aieInt(forKey key: Key) throws -> Int {
+        if let value = try? decode(Int.self, forKey: key) { return value }
+        let value = try decode(Double.self, forKey: key).rounded()
+        return Int(exactly: value) ?? (value < 0 ? .min : .max)
+    }
+
+    /// `aieInt`, or nil for a missing or null value.
+    func aieIntIfPresent(forKey key: Key) throws -> Int? {
+        guard contains(key), try !decodeNil(forKey: key) else { return nil }
+        return try aieInt(forKey: key)
+    }
+}
+
 /// Decodes a missing or null array as empty.
 extension KeyedDecodingContainer {
     func aieArray<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> [T] {

@@ -94,7 +94,7 @@ public struct AIPartView: View {
         let message = AIUXMessage(id: messageID ?? part.id, role: .assistant, parts: [part])
         let chat = AIUXChatModel.single(message, in: model.snapshot, allowsImageURL: remoteURLPolicy)
         return ForEach(chat.chat.messages) { data in
-            AIUXMessageContent(message: data, thinking: false, model: chat)
+            AIUXMessageContent(message: data, thinking: false, model: chat, messageID: messageID)
         }
     }
 }

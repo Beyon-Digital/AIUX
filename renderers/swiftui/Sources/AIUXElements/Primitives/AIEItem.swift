@@ -12,6 +12,7 @@ public struct AIEItem<Actions: View>: View {
     private let description: String?
     private let icon: AIEIconName?
     private let actions: Actions
+    private var detail: AnyView?
 
     @AIEColors private var colors
 
@@ -29,16 +30,27 @@ public struct AIEItem<Actions: View>: View {
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: AIERadius.lg)
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: AIESpace.s3) {
-                summary
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                actions
-            }
-            VStack(alignment: .leading, spacing: AIESpace.s3) {
-                summary
-                actions
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            if let detail {
+                // The actions come after the detail, so it is read before deciding.
+                VStack(alignment: .leading, spacing: AIESpace.s3) {
+                    summary
+                    detail
+                    actions
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: AIESpace.s3) {
+                        summary
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        actions
+                    }
+                    VStack(alignment: .leading, spacing: AIESpace.s3) {
+                        summary
+                        actions
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             }
         }
         .padding(AIESpace.s3)
@@ -46,6 +58,13 @@ public struct AIEItem<Actions: View>: View {
         .overlay {
             shape.strokeBorder(colors.border, lineWidth: 1)
         }
+    }
+
+    /// Full-width content between the summary and the actions.
+    func detail(_ view: AnyView?) -> Self {
+        var item = self
+        item.detail = view
+        return item
     }
 
     private var summary: some View {
