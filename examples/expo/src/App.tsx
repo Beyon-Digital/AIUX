@@ -15,6 +15,7 @@ import {
 } from "@beyond-digital/aiux-expo";
 
 import { DemoController } from "./DemoController";
+import { Gallery } from "./Gallery";
 import { exampleTheme } from "./theme";
 
 const SESSION_ID = "s1";
@@ -31,6 +32,7 @@ export default function App() {
   const liveKey = process.env.EXPO_PUBLIC_OPEN_ROUTER;
   const liveModel = process.env.EXPO_PUBLIC_OPENROUTER_MODEL ?? "openrouter/free";
   const [live, setLive] = useState(false);
+  const [gallery, setGallery] = useState(false);
   // Mirror the selection in a ref — a toggle before `create` resolves has
   // no controller yet; creation applies the latest selection after.
   const liveRef = useRef(live);
@@ -79,6 +81,16 @@ export default function App() {
     >
       <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
       <View style={[styles.header, dark && styles.headerDark]}>
+        <View style={styles.toggle}>
+          <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
+            Elements
+          </Text>
+          <Switch
+            value={gallery}
+            onValueChange={setGallery}
+            accessibilityLabel="show element gallery"
+          />
+        </View>
         {liveKey ? (
           <View style={styles.toggle}>
             <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
@@ -112,7 +124,9 @@ export default function App() {
       ) : null}
 
       <View style={styles.surface}>
-        {ready ? (
+        {gallery ? (
+          <Gallery dark={dark} />
+        ) : ready ? (
           <AIConversation
             sessionId={SESSION_ID}
             theme={theme}
@@ -148,6 +162,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
+    gap: 16,
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,

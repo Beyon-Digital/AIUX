@@ -118,19 +118,37 @@ importers:
       '@beyond-digital/aiux-core':
         specifier: workspace:*
         version: link:../../bindings/wasm/js
+      '@beyond-digital/aiux-protocol-types':
+        specifier: workspace:*
+        version: link:../../adapters/shared
       expo:
         specifier: '>=57.0.0 <58'
         version: 57.0.26(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@5.9.2)
-      react:
-        specifier: '>=19.0.0'
-        version: 19.2.3
       react-native:
         specifier: '>=0.86.0 <0.87'
         version: 0.86.3(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3)
     devDependencies:
+      '@beyond-digital/aiux-web':
+        specifier: workspace:*
+        version: link:../../renderers/web
+      '@types/node':
+        specifier: 22.20.4
+        version: 22.20.4
       '@types/react':
         specifier: ^19.2.2
         version: 19.2.18
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.2.18)
+      jsdom:
+        specifier: ^26.1.0
+        version: 26.1.0
+      react:
+        specifier: 19.2.3
+        version: 19.2.3
+      react-dom:
+        specifier: 19.2.3
+        version: 19.2.3(react@19.2.3)
       typescript:
         specifier: ^5.9.2
         version: 5.9.2

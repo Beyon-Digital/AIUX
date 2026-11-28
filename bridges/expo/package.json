@@ -9,7 +9,9 @@
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/elements/index.web.js"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node ../../tools/finalize-js.mjs .",
     "test": "vitest run",
@@ -17,15 +19,32 @@
     "prepare:ios": "bash scripts/prepare-ios.sh"
   },
   "dependencies": {
-    "@beyond-digital/aiux-core": "workspace:*"
+    "@beyond-digital/aiux-core": "workspace:*",
+    "@beyond-digital/aiux-protocol-types": "workspace:*"
   },
   "peerDependencies": {
+    "@beyond-digital/aiux-web": "workspace:*",
     "expo": ">=57.0.0 <58",
     "react": ">=19.0.0",
+    "react-dom": ">=19.0.0",
     "react-native": ">=0.86.0 <0.87"
   },
+  "peerDependenciesMeta": {
+    "@beyond-digital/aiux-web": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@beyond-digital/aiux-web": "workspace:*",
+    "@types/node": "22.20.4",
     "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.1.0",
+    "jsdom": "^26.1.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
     "typescript": "^5.9.2",
     "vitest": "^4.1.11"
   },
@@ -44,6 +63,11 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./elements": {
+      "types": "./dist/elements/index.d.ts",
+      "browser": "./dist/elements/index.web.js",
+      "default": "./dist/elements/index.js"
     }
   },
   "files": [

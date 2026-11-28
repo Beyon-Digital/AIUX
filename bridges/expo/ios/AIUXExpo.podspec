@@ -24,7 +24,9 @@ Pod::Spec.new do |s|
   s.vendored_frameworks = 'vendor/AIUXCore.xcframework'
 
   # source_files must live under this pod root — prepare-ios.sh stages the
-  # renderer + generated UniFFI binding into vendor/staged/.
+  # element library, renderer and generated UniFFI binding into vendor/staged/.
+  # They share one Swift module, so file names must be unique and cross-module
+  # imports are guarded with `#if canImport`.
   s.source_files = [
     'Sources/**/*.swift',
     'vendor/staged/**/*.swift',

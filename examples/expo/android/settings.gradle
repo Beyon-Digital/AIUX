@@ -36,12 +36,14 @@ rootProject.name = 'AIUX Expo Example'
 expoAutolinking.useExpoVersionCatalog()
 
 // Composite-build link back to the AIUX repo: the bridge's `aiux:compose` /
-// `aiux:bindings` coordinates resolve to the in-repo renderer + binding
-// projects, which keep their own plugin versions and repositories.
+// `aiux:bindings` / `aiux:elements` coordinates resolve to the in-repo renderer,
+// binding and element projects, which keep their own plugin versions and
+// repositories.
 includeBuild("../../..") {
   dependencySubstitution {
     substitute(module("aiux:compose")).using(project(":renderers:compose"))
     substitute(module("aiux:bindings")).using(project(":bindings:kotlin"))
+    substitute(module("aiux:elements")).using(project(":renderers:compose-elements"))
   }
 }
 
