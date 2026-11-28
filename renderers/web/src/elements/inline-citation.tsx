@@ -7,14 +7,17 @@ import type { ComponentProps } from "react";
 import { Button } from "../components/ui/button.js";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover.js";
 import { cn } from "../lib/utils.js";
-import { emit, hostName, type ElementViewProps } from "./shared.js";
+import { emit, hostName, sourceName, type ElementViewProps } from "./shared.js";
 
-/** "host" or "host +N" for the trigger; absent when there is nothing to cite. */
+/**
+ * "host" or "host +N" for the trigger, with the title standing in for a source
+ * without a URL; absent when there is nothing to cite.
+ */
 export function getInlineCitationPresentation(data: InlineCitationData): { label?: string } {
   const [first, ...rest] = data.sources;
   if (!first) return {};
-  const host = hostName(first.url);
-  return { label: rest.length > 0 ? `${host} +${rest.length}` : host };
+  const name = sourceName(first);
+  return { label: rest.length > 0 ? `${name} +${rest.length}` : name };
 }
 
 /** Only http and https links become `href`s. Anything else stays inert. */
@@ -97,7 +100,7 @@ export function InlineCitationSource({
   ...props
 }: InlineCitationSourceProps) {
   const host = hostName(source.url);
-  const title = source.title ? source.title : host;
+  const title = source.title || sourceName(source);
 
   return (
     <div

@@ -260,6 +260,11 @@ private fun RunText(
     }
     val inline = HashMap<String, InlineTextContent>()
     val citation = context.citation
+    // A citation button is taller than a line of body text, so buttons on neighbouring lines
+    // need the roomier line height to stay apart.
+    val roomy = citation != null && runs.any { it.link?.citation != null } &&
+        style.lineHeight.value < AIEType.lg.lineHeight.value
+    val lineStyle = if (roomy) style.copy(lineHeight = AIEType.lg.lineHeight) else style
     if (citation != null) {
         // The text reserves space for each citation, then adopts its measured size.
         val sizes = remember { mutableStateMapOf<Int, IntSize>() }
@@ -283,7 +288,7 @@ private fun RunText(
             }
         }
     }
-    Text(text, modifier, color = color, style = style, inlineContent = inline)
+    Text(text, modifier, color = color, style = lineStyle, inlineContent = inline)
 }
 
 private fun citationKey(link: MdLink) = "aie-citation-${link.id}"

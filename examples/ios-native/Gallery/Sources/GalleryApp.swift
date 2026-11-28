@@ -1,17 +1,6 @@
 import AIUXElements
 import SwiftUI
 
-/// Every element with its fixture cases. Launch arguments:
-/// `-element <id> -theme dark|light -case "<case name>"`
-@main
-struct AIUXGalleryApp: App {
-    var body: some Scene {
-        WindowGroup {
-            GalleryRootView(launch: GalleryLaunch())
-        }
-    }
-}
-
 /// `UserDefaults` reads `-key value` launch arguments.
 struct GalleryLaunch {
     var element: GalleryElement?
@@ -25,16 +14,20 @@ struct GalleryLaunch {
     }
 }
 
-private struct GalleryRootView: View {
+/// The element list. The demo app (`../../Demo`) hosts it as a tab.
+struct GalleryRootView: View {
     private let launch: GalleryLaunch
+    /// False when the host app sets the appearance.
+    private let ownsAppearance: Bool
 
     @State private var path: [GalleryElement]
     /// Nil follows the system.
     @State private var dark: Bool?
     @Environment(\.colorScheme) private var systemScheme
 
-    init(launch: GalleryLaunch) {
+    init(launch: GalleryLaunch, ownsAppearance: Bool = true) {
         self.launch = launch
+        self.ownsAppearance = ownsAppearance
         _path = State(initialValue: launch.element.map { [$0] } ?? [])
         _dark = State(initialValue: launch.dark)
     }
@@ -53,13 +46,15 @@ private struct GalleryRootView: View {
                     .toolbar { themeButton }
                 }
         }
-        .preferredColorScheme(dark.map { $0 ? .dark : .light })
+        .preferredColorScheme(ownsAppearance ? dark.map { $0 ? .dark : .light } : nil)
     }
 
-    private var themeButton: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button(isDark ? "Light" : "Dark") { dark = !isDark }
-                .accessibilityLabel(isDark ? "Switch to light theme" : "Switch to dark theme")
+    @ToolbarContentBuilder private var themeButton: some ToolbarContent {
+        if ownsAppearance {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(isDark ? "Light" : "Dark") { dark = !isDark }
+                    .accessibilityLabel(isDark ? "Switch to light theme" : "Switch to dark theme")
+            }
         }
     }
 }

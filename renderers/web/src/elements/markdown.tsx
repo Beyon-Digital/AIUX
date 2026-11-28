@@ -25,7 +25,7 @@ import {
 } from "../components/ui/code-block.js";
 import { useHighlightedCode } from "../hooks/use-highlighted-code.js";
 import { cn } from "../lib/utils.js";
-import { emit, hostName, type ElementEvent } from "./shared.js";
+import { emit, sourceName, type ElementEvent } from "./shared.js";
 
 const CITE = "aiux-cite:";
 const SCHEMES = new Set(["http", "https", "mailto", "tel", "aiux-cite", "streamdown"]);
@@ -72,12 +72,14 @@ function Citation({ id, children }: { id: string; children: ReactNode }) {
   const { sources, renderCitation, onEvent } = useContext(ResponseContext);
   const source = sources?.find((s) => s.id === id);
   if (!source) return <span>{children}</span>;
+  // A link with no text still has to say what it cites.
+  const text = children || sourceName(source);
 
   const onOpen = () =>
     emit(onEvent, "aiux.citation.open", { sourceId: source.id, url: source.url });
-  if (renderCitation) return <>{renderCitation({ source, children, onOpen })}</>;
+  if (renderCitation) return <>{renderCitation({ source, children: text, onOpen })}</>;
 
-  const title = source.title ?? hostName(source.url);
+  const title = source.title || sourceName(source);
   return (
     <Badge asChild variant="secondary" className="mx-0.5 align-middle">
       <a
@@ -87,7 +89,7 @@ function Citation({ id, children }: { id: string; children: ReactNode }) {
         aria-label={`Source: ${title}, opens in a new tab`}
         onClick={onOpen}
       >
-        {children || hostName(source.url)}
+        {text}
       </a>
     </Badge>
   );
@@ -107,7 +109,8 @@ function ResponseLink({ href, children }: ComponentProps<"a">) {
   const label = <InLinkContext.Provider value>{children}</InLinkContext.Provider>;
 
   if (href?.startsWith(CITE)) {
-    return <Citation id={decodeId(href.slice(CITE.length))}>{label}</Citation>;
+    const empty = !children || (Array.isArray(children) && children.length === 0);
+    return <Citation id={decodeId(href.slice(CITE.length))}>{empty ? null : label}</Citation>;
   }
   // Blocked URLs and links still being streamed read as plain text.
   if (!href || href.startsWith("streamdown:")) return <span>{children}</span>;

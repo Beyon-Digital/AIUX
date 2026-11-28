@@ -38,7 +38,8 @@ Import from `@beyond-digital/aiux-web/elements`. Source: [`renderers/web/src/ele
 
 ### `getInlineCitationPresentation`
 
-"host" or "host +N" for the trigger; absent when there is nothing to cite.
+"host" or "host +N" for the trigger, with the title standing in for a source
+without a URL; absent when there is nothing to cite.
 
 ```ts
 export function getInlineCitationPresentation(data: InlineCitationData): { label?: string }
@@ -235,7 +236,7 @@ data class AIEInlineCitationPresentation(
 
 ### `aieInlineCitationPresentation`
 
-"host", or "host +N" when there are more sources.
+"host", or "host +N" when there are more sources; the title stands in for a missing URL.
 
 ```kotlin
 fun aieInlineCitationPresentation(data: AIEInlineCitationData): AIEInlineCitationPresentation

@@ -67,15 +67,23 @@ data class AIEInlineCitationPresentation(
     val accessibilityLabel: String? = null,
 )
 
-/** "host", or "host +N" when there are more sources. */
+/** The host, or the title of a source without a URL, so the button always says what it cites. */
+internal fun aieCitationName(source: AIESourceData): String =
+    if (source.url.isNotEmpty()) {
+        aieSourceHost(source.url)
+    } else {
+        source.title?.takeIf { it.isNotEmpty() } ?: "Source"
+    }
+
+/** "host", or "host +N" when there are more sources; the title stands in for a missing URL. */
 fun aieInlineCitationPresentation(data: AIEInlineCitationData): AIEInlineCitationPresentation {
     val first = data.sources.firstOrNull() ?: return AIEInlineCitationPresentation()
-    val host = aieSourceHost(first.url)
+    val name = aieCitationName(first)
     val more = data.sources.size - 1
     return if (more == 0) {
-        AIEInlineCitationPresentation(host, "Source: $host")
+        AIEInlineCitationPresentation(name, "Source: $name")
     } else {
-        AIEInlineCitationPresentation("$host +$more", "Sources: $host and $more more")
+        AIEInlineCitationPresentation("$name +$more", "Sources: $name and $more more")
     }
 }
 
@@ -151,13 +159,15 @@ fun AIEInlineCitationSource(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(AIESpace.s2)) {
             Text(
-                aieSourceTitle(source),
+                aieSourceTitle(source).ifEmpty { aieCitationName(source) },
                 modifier = Modifier.weight(1f),
                 style = AIEType.sm.copy(fontWeight = FontWeight.Medium),
             )
             AIEIcon(AIEIconName.ArrowUpRight)
         }
-        Text(aieSourceHost(source.url), style = AIEType.xs, color = colors.mutedForeground)
+        if (source.url.isNotEmpty()) {
+            Text(aieSourceHost(source.url), style = AIEType.xs, color = colors.mutedForeground)
+        }
         val quote = source.quote
         if (!quote.isNullOrEmpty()) {
             val line = colors.border

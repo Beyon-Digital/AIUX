@@ -216,6 +216,7 @@ struct AIUXChatMapper {
         var literal: [String] = []
         // Index of the sources part that consecutive citations join.
         var sourcesIndex: Int?
+        let stopped = message.status == .cancelled || message.status == .failed
 
         for part in message.parts {
             if case .citation(let partID, let citation) = part {
@@ -252,7 +253,7 @@ struct AIUXChatMapper {
             case .tool(_, let toolID):
                 if let tool = tools[toolID] {
                     if drawnTools.insert(toolID).inserted {
-                        parts.append(contentsOf: toolParts(tool, scope: message.id))
+                        parts.append(contentsOf: toolParts(tool, scope: message.id, stopped: stopped))
                     }
                 } else {
                     parts.append(native(part, scope: message.id))
@@ -269,6 +270,8 @@ struct AIUXChatMapper {
                 parts.append(element(part) ?? native(part, scope: message.id))
             }
         }
+
+        if stopped { parts = parts.map(Self.settled) }
 
         if !aliases.isEmpty {
             parts = parts.map { part in
@@ -450,6 +453,71 @@ struct AIUXChatMapper {
         }
     }
 
+    // MARK: Stopped replies
+
+    /// A part of a cancelled or failed message, with nothing left spinning:
+    /// nothing streams, running steps and tasks are pending, a running
+    /// terminal has failed and running tests are skipped.
+    private static func settled(_ part: AIEChatPartData) -> AIEChatPartData {
+        func halted(_ status: AIEStepStatus) -> AIEStepStatus {
+            status == .running ? .pending : status
+        }
+        switch part {
+        case .reasoning(let id, var data):
+            data.streaming = false
+            return .reasoning(id: id, data: data)
+        case .tool(var data):
+            data.streaming = false
+            // "Approved and running" has no stopped form of its own.
+            if data.state == .approvalResponded {
+                data.state = data.input == nil ? .inputStreaming : .inputAvailable
+            }
+            return .tool(data)
+        case .confirmation(var data):
+            if data.state == .approvalResponded { data.state = .outputAvailable }
+            return .confirmation(data)
+        case .chainOfThought(let id, var data):
+            data.running = false
+            for i in data.steps.indices { data.steps[i].status = halted(data.steps[i].status) }
+            return .chainOfThought(id: id, data: data)
+        case .plan(let id, var data):
+            data.streaming = false
+            for i in data.steps.indices { data.steps[i].status = halted(data.steps[i].status) }
+            return .plan(id: id, data: data)
+        case .task(let id, var data):
+            data.status = halted(data.status)
+            for i in data.items.indices { data.items[i].status = halted(data.items[i].status) }
+            return .task(id: id, data: data)
+        case .queue(let id, var data):
+            data.streaming = false
+            for i in data.items.indices where data.items[i].status == .inProgress {
+                data.items[i].status = .pending
+            }
+            return .queue(id: id, data: data)
+        case .subagent(let id, var data):
+            data.status = halted(data.status)
+            data.calls = data.calls?.map {
+                var call = $0
+                call.status = halted(call.status)
+                return call
+            }
+            return .subagent(id: id, data: data)
+        case .terminal(let id, var data):
+            if data.status == .running { data.status = .error }
+            return .terminal(id: id, data: data)
+        case .testResults(let id, var data):
+            for suite in data.suites.indices {
+                for i in data.suites[suite].tests.indices
+                where data.suites[suite].tests[i].status == .running {
+                    data.suites[suite].tests[i].status = .skipped
+                }
+            }
+            return .testResults(id: id, data: data)
+        default:
+            return part
+        }
+    }
+
     // MARK: Tools and approvals
 
     private static func toolState(_ tool: AIUXTool, _ approval: AIUXApproval?) -> AIEToolState {
@@ -515,7 +583,9 @@ struct AIUXChatMapper {
     }
 
     /// The tool element, followed by its progress while it runs.
-    mutating func toolParts(_ tool: AIUXTool, scope: String) -> [AIEChatPartData] {
+    mutating func toolParts(
+        _ tool: AIUXTool, scope: String, stopped: Bool = false
+    ) -> [AIEChatPartData] {
         let approval = toolApprovals[tool.id]
         let state = Self.toolState(tool, approval)
         let input = state == .approvalRequested ? Self.approvalInput(tool, approval) : tool.input
@@ -531,7 +601,7 @@ struct AIUXChatMapper {
                 AIEToolApprovalData(id: $0.id, title: $0.prompt, description: Self.approvalDescription($0))
             }
         ))
-        guard let progress = tool.progress, tool.status == .running,
+        guard !stopped, let progress = tool.progress, tool.status == .running,
               state != .approvalRequested, state != .outputDenied
         else { return [data] }
         // The tool element has no meter, so progress follows it.

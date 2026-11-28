@@ -14,12 +14,20 @@ public struct AIEInlineCitationPresentation: Equatable, Sendable {
 
     public init(sources: [AIESourceData]) {
         guard let first = sources.first else { return }
-        let host = Self.host(of: first.url)
-        label = sources.count > 1 ? "\(host) +\(sources.count - 1)" : host
+        let name = Self.name(of: first)
+        label = sources.count > 1 ? "\(name) +\(sources.count - 1)" : name
     }
 
     public init(data: AIEInlineCitationData) {
         self.init(sources: data.sources)
+    }
+
+    /// The host, or the title of a source without a URL, so the button always
+    /// says what it cites.
+    static func name(of source: AIESourceData) -> String {
+        guard source.url.isEmpty else { return host(of: source.url) }
+        let title = title(of: source)
+        return title.isEmpty ? "Source" : title
     }
 
     /// Host name of a URL; the input itself when it has none.
@@ -103,7 +111,9 @@ public struct AIEInlineCitationSource: View {
         VStack(alignment: .leading, spacing: AIESpace.s1) {
             Button(action: onOpen) {
                 HStack(alignment: .top, spacing: AIESpace.s2) {
-                    Text(AIEInlineCitationPresentation.title(of: source))
+                    Text(source.title?.isEmpty == false
+                        ? AIEInlineCitationPresentation.title(of: source)
+                        : AIEInlineCitationPresentation.name(of: source))
                         .aieText(.sm, weight: .medium)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
@@ -115,9 +125,11 @@ public struct AIEInlineCitationSource: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Opens the source")
-            Text(AIEInlineCitationPresentation.host(of: source.url))
-                .aieText(.xs)
-                .foregroundStyle(colors.mutedForeground)
+            if !source.url.isEmpty {
+                Text(AIEInlineCitationPresentation.host(of: source.url))
+                    .aieText(.xs)
+                    .foregroundStyle(colors.mutedForeground)
+            }
             if let quote = source.quote, !quote.isEmpty {
                 Text(quote)
                     .aieText(.sm)

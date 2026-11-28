@@ -192,6 +192,8 @@ public struct AIEMessageResponse: View {
                     },
                     citation: citation
                 )
+                // A source can arrive after the text that cites it.
+                .environment(\.aieMarkdownCitationIDs, Set(sources.map(\.id)))
             }
             if streaming {
                 Rectangle()

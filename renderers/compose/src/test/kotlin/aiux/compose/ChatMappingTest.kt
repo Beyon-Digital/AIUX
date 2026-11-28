@@ -7,6 +7,8 @@ import aiux.compose.mapping.AIUXChatData
 import aiux.compose.mapping.aiuxChatData
 import aiux.compose.mapping.aiuxChatLayout
 import aiux.compose.mapping.partGroups
+import aiux.compose.AIUXMotion
+import aiux.compose.toAIEMotion
 import aiux.compose.model.AIUXAction
 import aiux.compose.model.AIUXCapability
 import aiux.compose.model.AIUXModelParser
@@ -24,6 +26,7 @@ import aiux.elements.model.AIETaskItemIcon
 import aiux.elements.model.AIETerminalStatus
 import aiux.elements.model.AIETestStatus
 import aiux.elements.model.AIEToolState
+import aiux.elements.theme.AIEMotionSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,6 +53,9 @@ class ChatMappingTest {
         aiuxChatData(snapshot(message(parts, extra, status = status)))
 
     private fun AIUXChatData.parts(): List<AIEChatPartData> = chat.messages.single().parts.orEmpty()
+
+    private inline fun <reified T : AIEChatPartData> List<AIEChatPartData>.one(): T =
+        filterIsInstance<T>().single()
 
     private inline fun <reified T : AIEChatPartData> only(parts: String, extra: String = ""): T =
         assertIs<T>(map(parts, extra).parts().single())
@@ -528,6 +534,54 @@ class ChatMappingTest {
             assertEquals(theme.colors.accentForeground, palette.primaryForeground)
             assertEquals(theme.colors.destructive, palette.destructive)
         }
+    }
+
+    @Test
+    fun stoppedRepliesKeepNothingSpinning() {
+        val running = """"items":[{"id":"a","title":"A","status":"running"}]"""
+        val list = """{"id":"r","type":"reasoning","state":"streaming","text":"Hmm"},
+            {"id":"cot","type":"steps","variant":"chainOfThought","status":"running",$running},
+            {"id":"plan","type":"steps","variant":"plan",$running},
+            {"id":"task","type":"steps","variant":"task","status":"running",$running},
+            {"id":"queue","type":"steps","variant":"queue",$running},
+            {"id":"sub","type":"steps","variant":"subagent","status":"running",$running},
+            {"id":"term","type":"terminal","command":"ls","output":"","status":"running"},
+            {"id":"tests","type":"testResults","suites":[{"name":"s","tests":[{"name":"t","status":"running"}]}]},
+            {"id":"p","type":"tool","toolId":"t1"}"""
+        // Another reply is already running.
+        val extra = ""","activeRunId":"r2","tools":[{"id":"t1","name":"run","status":"running",
+            "input":{"q":1},"progress":{"current":1,"total":2}}],
+            "approvals":[{"id":"a1","prompt":"Go?","toolId":"t1","status":"approved"}]"""
+        listOf("cancelled", "failed").forEach { status ->
+            val data = map(list, extra, status = status)
+            val parts = data.parts()
+            assertEquals(false, parts.one<AIEChatPartData.Reasoning>().streaming)
+            assertEquals(false, parts.one<AIEChatPartData.ChainOfThought>().running)
+            assertEquals(AIEStepStatus.PENDING, parts.one<AIEChatPartData.ChainOfThought>().steps.single().status)
+            assertEquals(false, parts.one<AIEChatPartData.Plan>().streaming)
+            assertEquals(AIEStepStatus.PENDING, parts.one<AIEChatPartData.Plan>().steps.single().status)
+            assertEquals(AIEStepStatus.PENDING, parts.one<AIEChatPartData.Task>().status)
+            assertEquals(AIEStepStatus.PENDING, parts.one<AIEChatPartData.Task>().items.single().status)
+            assertEquals(false, parts.one<AIEChatPartData.Queue>().streaming)
+            assertEquals(AIEQueueItemStatus.PENDING, parts.one<AIEChatPartData.Queue>().items.single().status)
+            assertEquals(AIEStepStatus.PENDING, parts.one<AIEChatPartData.Subagent>().status)
+            assertEquals(AIEStepStatus.PENDING, parts.one<AIEChatPartData.Subagent>().calls?.single()?.status)
+            assertEquals(AIETerminalStatus.ERROR, parts.one<AIEChatPartData.Terminal>().status)
+            assertEquals(AIETestStatus.SKIPPED, parts.one<AIEChatPartData.TestResults>().suites.single().tests.single().status)
+            assertEquals(AIEToolState.INPUT_AVAILABLE, parts.one<AIEChatPartData.Tool>().state)
+            assertEquals(false, parts.one<AIEChatPartData.Tool>().streaming)
+            // No meter follows the stopped call.
+            assertTrue(data.passthrough.isEmpty())
+        }
+    }
+
+    @Test
+    fun themeMotionDrivesTheElementMotion() {
+        assertEquals(AIEMotionSettings.Default, AIUXTheme.light().toAIEMotion())
+        assertEquals(
+            AIEMotionSettings.None,
+            AIUXTheme.dark().copy(motion = AIUXMotion.Reduced).toAIEMotion(),
+        )
     }
 
     @Test

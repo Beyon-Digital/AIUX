@@ -26,6 +26,11 @@ export function formatDuration(ms: number): string {
   return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
 }
 
+/** A readable name for a cited source: its host, or its title when it has no URL. */
+export function sourceName(source: { url: string; title?: string | undefined }): string {
+  return source.url ? hostName(source.url) : source.title || "Source";
+}
+
 /** Host name of a URL; the input itself when it has none. */
 export function hostName(url: string): string {
   try {

@@ -247,7 +247,9 @@ https://github.com/Beyon-Digital/AIUX/pull/35
   scroll-to-end button
 - [ ] iOS: a stray character can show behind the composer placeholder after very
   fast input then Send
-- [ ] Example `android-native`: floating button covers Send
+- [x] Native live demo apps for iOS and Android sharing one scripted scenario
+- [x] Stopped replies stop spinning; Android chat citations show labels
+- [ ] Android: stopping mid-link leaves the raw markdown visible
 - [ ] Legacy web `AIApproval` view still omits tool input; attachment, avatar
   and surface images still load automatically
 - [ ] Long transcripts: the SwiftUI scroller is not lazy; page long histories

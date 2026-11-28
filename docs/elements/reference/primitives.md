@@ -341,6 +341,16 @@ Source: [`renderers/web/src/elements/shared.ts`](../../../renderers/web/src/elem
 export function formatDuration(ms: number): string
 ```
 
+#### `sourceName`
+
+A readable name for a cited source: its host, or its title when it has no URL.
+
+Source: [`renderers/web/src/elements/shared.ts`](../../../renderers/web/src/elements/shared.ts).
+
+```ts
+export function sourceName(source: { url: string; title?: string | undefined }): string
+```
+
 #### `hostName`
 
 Host name of a URL; the input itself when it has none.

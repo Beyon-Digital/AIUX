@@ -143,6 +143,21 @@ final class AIEMarkdownTests: XCTestCase {
         XCTAssertEqual(units, ["See", "this", "<s 1>.", "Done"])
     }
 
+    func testCitationWithoutASourceKeepsItsText() {
+        guard case .paragraph(let text) = parse("[a](aiux-cite:s1) [late](aiux-cite:s2)").first else {
+            return XCTFail()
+        }
+        let units = aieMarkdownUnits(aieMarkdownPlainCitations(text, known: ["s1"])).map { unit in
+            unit.map { piece in
+                switch piece {
+                case .text(let word): plain(word)
+                case .citation(let id): "<\(id)>"
+                }
+            }.joined()
+        }
+        XCTAssertEqual(units, ["<s1>", "late"])
+    }
+
     // MARK: - Streaming
 
     func testSharedStreamingFixtures() throws {

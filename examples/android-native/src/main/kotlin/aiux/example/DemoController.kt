@@ -3,149 +3,179 @@ package aiux.example
 import aiux.compose.AIUXSessionStore
 import aiux.compose.model.AIUXAction
 import aiux.compose.model.AIUXActions
+import aiux.example.demo.DemoScript
+import aiux.example.demo.EventStamper
+import aiux.example.demo.ScriptPlayer
+import aiux.example.demo.ScriptRunner
+import aiux.example.demo.TurnPlan
+import aiux.example.demo.APPROVAL_REQUESTED
+import aiux.example.demo.utcNow
+import android.util.Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Host-side driver for the mocked agent interaction (Phase 3 gate).
- * Receives AIUXAction from the UI, executes them, feeds protocol events
- * back into the session store — actions only flow upward (plan §23).
+ * Drives the scripted demo through the real Rust core. The runner produces events, this
+ * controller stamps and dispatches them, and host actions (send, stop, approve, restart)
+ * flow back in through [onAction]. Actions only flow upward; the core never calls out.
  */
-class DemoController {
-    val store = AIUXSessionStore.create("""{"sessionId":"s1"}""")
+class DemoController(private val script: DemoScript) {
+    val store: AIUXSessionStore = AIUXSessionStore.create("""{"sessionId":"$SessionId"}""")
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    // Keyed by approvalId so concurrent prompts resolve their own request —
-    // a second prompt never strands the first one's approval card.
-    private val pendingApprovals = mutableMapOf<String, CompletableDeferred<Boolean>>()
-    private var activeRun: RunHandle? = null
-    private var runJob: Job? = null
-    private var messageN = 0
-    private val agent = MockAgent() // single sequence space for the whole session
+    private val stamper = EventStamper(SessionId, clock = ::utcNow)
+    // Stamping and dispatch happen under one lock, so a stopped run can never leave a
+    // sequence number unsent (the core would stall on the gap).
+    private val emitMutex = Mutex()
+    private val pendingApprovals = mutableMapOf<String, CompletableDeferred<String>>()
+    private val runner = ScriptRunner(emit = ::emit, awaitDecision = ::awaitDecision)
 
-    private data class RunHandle(
-        val runId: String,
-        val messageId: String,
-        val approvalId: String,
-    )
+    private var job: Job? = null
+    private var activeRunId: String? = null
+    private var lastTurnIndex = -1
+    private var lastText: String? = null
+    private var readoutJob: Job? = null
 
-    private val _fixture = MutableStateFlow<String?>(null)
-    /** Non-null while a fixture is being browsed. */
-    val fixture: StateFlow<String?> = _fixture
+    private val _readout = MutableStateFlow<String?>(null)
+    /** Last host action the demo does not play itself, shown briefly. */
+    val readout: StateFlow<String?> = _readout.asStateFlow()
 
-    init {
-        scope.launch { store.dispatch(agent.sessionCreated("AIUX Compose demo")) }
-    }
-
-    private suspend fun send(eventJson: String) {
-        store.dispatch(eventJson).onFailure {
-            android.util.Log.e("AIUXDemo", "dispatch failed", it)
+    /** Starts a fresh session with the intro. [autoplay] also starts the first turn after it. */
+    fun restart(autoplay: Boolean = false) {
+        val previous = job
+        activeRunId = null
+        pendingApprovals.values.forEach { it.cancel() }
+        pendingApprovals.clear()
+        job = scope.launch {
+            previous?.cancelAndJoin()
+            withContext(NonCancellable) {
+                emitMutex.withLock {
+                    store.reset()
+                    stamper.reset()
+                }
+            }
+            runner.playIntro(script, SessionId, utcNow())
+            if (autoplay) playTurn(0, script.turns.first().prompt, includeUserMessage = true)
         }
     }
 
     fun onAction(action: AIUXAction) {
         when (action.id) {
-            AIUXActions.COMPOSER_SEND -> {
-                val text = action.payload["text"]?.jsonPrimitive?.content ?: return
-                sendPrompt(text)
-            }
-            AIUXActions.COMPOSER_CANCEL -> {
-                // Clear synchronously: a second tap before the run job's
-                // finally runs would enqueue a duplicate run.cancelled,
-                // which the reducer rejects — leaving a sequence gap that
-                // strands every later demo event.
-                val run = activeRun ?: return
-                activeRun = null
-                pendingApprovals.remove(run.approvalId)?.cancel()
-                runJob?.cancel()
-                scope.launch {
-                    send(agent.messageCancelled(run.messageId))
-                    send(agent.runCancelled(run.runId))
-                }
-            }
+            AIUXActions.COMPOSER_SEND -> action.payload.text("text")?.let(::sendPrompt)
+            AIUXActions.SUGGESTION_SELECT -> action.payload.text("prompt")?.let(::sendPrompt)
+            AIUXActions.COMPOSER_CANCEL -> stopRun()
             AIUXActions.APPROVAL_RESOLVE -> {
-                val approvalId = action.payload["approvalId"]?.jsonPrimitive?.content ?: return
-                val decision = action.payload["decision"]?.jsonPrimitive?.content ?: return
-                pendingApprovals.remove(approvalId)?.complete(decision == "approved")
+                val id = action.payload.text("approvalId") ?: return
+                val decision = action.payload.text("decision") ?: return
+                pendingApprovals[id]?.complete(decision)
             }
-            AIUXActions.SUGGESTION_SELECT -> {
-                val prompt = action.payload["prompt"]?.jsonPrimitive?.content ?: return
-                sendPrompt(prompt)
-            }
-            else -> Unit // navigation actions (context.open, citation.open, …) no-op in the demo
+            AIUXActions.ERROR_RETRY -> retryTurn()
+            AIUXActions.CHECKPOINT_RESTORE -> restart()
+            AIUXActions.COMPOSER_CHANGE -> Unit // fires per keystroke; not worth a readout
+            else -> showReadout(action)
         }
     }
 
-    /** user prompt → stream → tool start → tool finish → approval → approve → render result */
+    /** Sends a reader's text: starts the matching turn unless a run is already active. */
     fun sendPrompt(text: String) {
-        val messageId = "m${++messageN}"
-        val runId = "r$messageN"
-        val toolId = "t$messageN"
-        val approvalId = "a$messageN"
-        val surfaceId = "sf$messageN"
-        val run = RunHandle(runId, messageId, approvalId)
-        activeRun = run
-        runJob = scope.launch {
-            try {
-                agent.userMessage("u$messageN", text).forEach { send(it) }
-                send(agent.runStarted(runId))
-                send(agent.assistantMessage(messageId))
+        if (job?.isActive == true) return
+        val index = ScriptPlayer.selectTurn(script.turns, text, lastTurnIndex)
+        job = scope.launch { playTurn(index, text, includeUserMessage = true) }
+    }
 
-                val scripted = "Searching the AIUX spec for invoice matches, drafting the result card…"
-                send(agent.textPart(messageId, "p1"))
-                for (word in scripted.split(" ")) {
-                    delay(60)
-                    send(agent.textDelta(messageId, "p1", "$word "))
+    private fun retryTurn() {
+        val text = lastText ?: return
+        if (job?.isActive == true) return
+        job = scope.launch { playTurn(lastTurnIndex, text, includeUserMessage = false) }
+    }
+
+    private suspend fun playTurn(index: Int, text: String, includeUserMessage: Boolean) {
+        lastTurnIndex = index
+        lastText = text
+        val plan: TurnPlan = ScriptPlayer.planTurn(script.turns[index], index + 1, text, utcNow())
+        activeRunId = plan.runId
+        try {
+            runner.runTurn(plan, includeUserMessage)
+        } finally {
+            if (activeRunId == plan.runId) activeRunId = null
+        }
+    }
+
+    private fun stopRun() {
+        val runId = activeRunId ?: return
+        val running = job ?: return
+        activeRunId = null
+        pendingApprovals.values.forEach { it.cancel() }
+        pendingApprovals.clear()
+        scope.launch {
+            running.cancelAndJoin()
+            runner.cancelEvents(runId).forEach { event -> emit(event.type, event.payload) }
+        }
+    }
+
+    /** Stamps, then dispatches under [emitMutex]. Non-cancellable so a stop never drops an event. */
+    private suspend fun emit(type: String, payload: JsonObject) {
+        withContext(NonCancellable) {
+            emitMutex.withLock {
+                if (type == APPROVAL_REQUESTED) {
+                    approvalIdOf(payload)?.let { pendingApprovals.getOrPut(it) { CompletableDeferred() } }
                 }
-                send(agent.markdownPart(messageId, "p2", "**Found:** invoice `inv-9` for **$420.00** — publish requires approval."))
-
-                send(agent.toolStarted(toolId, "search", buildJsonObject { put("q", "invoice inv-9") }))
-                send(agent.toolPart(messageId, "p3", toolId))
-                delay(400)
-                send(agent.toolProgress(toolId, 1.0, 3.0, "querying"))
-                delay(400)
-                send(agent.toolProgress(toolId, 3.0, 3.0, "ranking"))
-                delay(300)
-                send(agent.toolCompleted(toolId, buildJsonObject {
-                    put("hits", 2); put("top", "inv-9")
-                }))
-
-                send(agent.approvalRequested(approvalId, "Publish invoice INV-9?", "Charges $420.00 to Acme."))
-                send(agent.approvalPart(messageId, "p4", approvalId))
-
-                val approved = CompletableDeferred<Boolean>()
-                    .also { pendingApprovals[approvalId] = it }
-                    .await()
-                send(agent.approvalResolved(approvalId, if (approved) "approved" else "rejected", "user"))
-                if (approved) {
-                    delay(250)
-                    send(agent.approvalResolved(approvalId, "executed", "host"))
-                    send(agent.resultSurface(surfaceId))
-                    send(agent.surfacePart(messageId, "p5", surfaceId))
-                    send(agent.textPart(messageId, "p6", "Done — INV-9 sent."))
-                } else {
-                    send(agent.textPart(messageId, "p5", "Cancelled — invoice was not published."))
+                store.dispatch(stamper.envelope(type, payload)).onFailure {
+                    Log.e(TAG, "dispatch $type failed", it)
                 }
-                send(agent.messageComplete(messageId))
-                send(agent.runCompleted(runId))
-            } finally {
-                pendingApprovals.remove(approvalId)
-                if (activeRun === run) activeRun = null
             }
         }
     }
 
-    fun openFixture(name: String) { _fixture.value = name }
-    fun closeFixture() { _fixture.value = null }
+    private suspend fun awaitDecision(approvalId: String): String {
+        val decision = pendingApprovals.getOrPut(approvalId) { CompletableDeferred() }
+        return try {
+            decision.await()
+        } finally {
+            pendingApprovals.remove(approvalId)
+        }
+    }
 
-    fun close() { store.close() }
+    private fun showReadout(action: AIUXAction) {
+        val payload = if (action.payload.isEmpty()) "" else " ${action.payload}"
+        _readout.value = "Host received ${action.id.removePrefix("aiux.")}$payload".take(MaxReadoutChars)
+        readoutJob?.cancel()
+        readoutJob = scope.launch {
+            delay(ReadoutMillis)
+            _readout.value = null
+        }
+    }
+
+    fun close() {
+        scope.cancel()
+        store.close()
+    }
+
+    private fun approvalIdOf(payload: JsonObject): String? =
+        (payload["approval"] as? JsonObject)?.text("id")
+
+    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.content
+
+    private companion object {
+        const val TAG = "AIUXDemo"
+        const val SessionId = "s1"
+        const val ReadoutMillis = 4_000L
+        const val MaxReadoutChars = 140
+    }
 }

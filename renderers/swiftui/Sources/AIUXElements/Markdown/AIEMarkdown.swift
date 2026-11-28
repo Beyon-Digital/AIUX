@@ -7,6 +7,11 @@ public extension EnvironmentValues {
     @Entry var aieMarkdownMuted: Bool = false
 }
 
+extension EnvironmentValues {
+    /// The citation ids that have something to show; nil means every id.
+    @Entry var aieMarkdownCitationIDs: Set<String>? = nil
+}
+
 public extension View {
     func aieMarkdownStyle(_ textStyle: AIETextStyle = .sm, muted: Bool = false) -> some View {
         environment(\.aieMarkdownTextStyle, textStyle).environment(\.aieMarkdownMuted, muted)
@@ -220,10 +225,12 @@ private struct AIEMarkdownInline: View {
 
     @AIEColors private var colors
     @ScaledMetric private var scale: CGFloat = 1
+    @Environment(\.aieMarkdownCitationIDs) private var citationIDs
 
     var body: some View {
-        if let citation, text.runs.contains(where: { $0.link.flatMap(aieCitationID) != nil }) {
-            let units = aieMarkdownUnits(styled())
+        let content = styled()
+        if let citation, content.runs.contains(where: { $0.link.flatMap(aieCitationID) != nil }) {
+            let units = aieMarkdownUnits(content)
             AIEMarkdownFlow(spacing: style.size * 0.28 * scale, lineSpacing: AIESpace.s1) {
                 ForEach(units.indices, id: \.self) { index in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -237,7 +244,7 @@ private struct AIEMarkdownInline: View {
                 }
             }
         } else {
-            label(styled())
+            label(content)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -251,9 +258,10 @@ private struct AIEMarkdownInline: View {
     }
 
     private func styled() -> AttributedString {
-        var result = text
+        let source = citation == nil ? text : aieMarkdownPlainCitations(text, known: citationIDs)
+        var result = source
         let size = style.size * scale
-        for run in text.runs {
+        for run in source.runs {
             let intent = run.inlinePresentationIntent ?? []
             if run.link != nil { result[run.range].foregroundColor = colors.foreground }
             if intent.contains(.code) {
@@ -270,6 +278,18 @@ private struct AIEMarkdownInline: View {
         }
         return result
     }
+}
+
+/// Citations with nothing to show keep their link text, as plain text.
+func aieMarkdownPlainCitations(_ text: AttributedString, known: Set<String>?) -> AttributedString {
+    guard let known else { return text }
+    var result = text
+    for run in text.runs {
+        if let id = run.link.flatMap(aieCitationID), !known.contains(id) {
+            result[run.range].link = nil
+        }
+    }
+    return result
 }
 
 enum AIEMarkdownPiece {

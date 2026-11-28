@@ -7,12 +7,17 @@
 // branches run:
 //   pass A: press each suggestion (exact prompt) and approve the approval.
 //   pass B: send free text (next turn in order, wrapping) and reject it.
+// Then every approval turn runs once more and is stopped while the approval is
+// pending: it expires, the streaming message is cancelled, then the run.
 // Delays are summed as simulated time, not slept, so the check is fast.
 //
 // Fails on: a structurally invalid script, any rejected event, a sequence
 // error (buffered or duplicate), a duplicate id, a turn over 15 s of simulated
-// time, a run that does not end with run.completed, a dangling citation link,
-// or a required element kind that never appears in the core's snapshots.
+// time, a finished run that does not end with run.completed, a stopped run that
+// leaves anything pending, a dangling citation link, an approval with an
+// `expiresAt` (the prompt would show the raw timestamp), an assistant attachment
+// added after its message's text (it would jump above the reply), or a required
+// element kind that never appears in the core's snapshots.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -77,6 +82,7 @@ const REQUIRED_KINDS = [
   'approval:requested',
   'approval:approved',
   'approval:rejected',
+  'approval:expired',
   'run:usage',
 ];
 
@@ -145,9 +151,23 @@ function validateScenario(raw, scenario) {
 }
 
 function validateSteps(steps, where, allowed) {
+  const withText = new Set();
   steps.forEach((step, i) => {
     const at = `${where}[${i}]`;
     if (!Number.isInteger(step.delayMs) || step.delayMs < 0) fail(`${at}: delayMs must be an integer >= 0`);
+    const part = step.payload?.part;
+    if (step.stream) withText.add(step.stream.messageId);
+    if (part?.type === 'text' || part?.type === 'markdown') withText.add(step.payload.messageId);
+    if (
+      step.type === 'part.added' &&
+      (part?.type === 'attachment' || part?.type === 'image') &&
+      withText.has(step.payload.messageId)
+    ) {
+      fail(`${at}: add the attachment before the message's text`);
+    }
+    if (step.type === 'approval.requested' && step.payload?.approval?.expiresAt !== undefined) {
+      fail(`${at}: approval must not set expiresAt`);
+    }
     if (step.stream) {
       const s = step.stream;
       if (!s.messageId || !s.partId) fail(`${at}: stream needs messageId and partId`);
@@ -345,6 +365,33 @@ async function main() {
     }
   }
 
+  // Stop at every pending approval, as the players do on cancel.
+  const stopped = [];
+  for (const turn of scenario.turns) {
+    if (!turn.onApprove) continue;
+    n += 1;
+    emit('message.created', { message: { id: `u-${n}`, role: 'user', status: 'complete' } });
+    emit('part.added', { messageId: `u-${n}`, part: { id: `u-${n}-text`, type: 'text', text: turn.prompt } });
+    emit('run.started', { run: { id: `run-${n}`, status: 'running' } });
+    const pending = play(turn.steps, n, turn.prompt);
+    if (!pending) {
+      fail(`turn ${turn.id}: no pending approval to stop at`);
+      continue;
+    }
+    const approvalId = fill(pending, n, turn.prompt);
+    emit('approval.resolved', {
+      approvalId,
+      resolution: { decision: 'expired', resolvedAt: new Date(clock).toISOString(), resolvedBy: 'demo-reader' },
+    });
+    for (const message of session.snapshot().messages ?? []) {
+      if (message.status === 'streaming') {
+        emit('message.updated', { messageId: message.id, status: 'cancelled' });
+      }
+    }
+    emit('run.cancelled', { runId: `run-${n}`, reason: 'user pressed stop' });
+    stopped.push({ runId: `run-${n}`, approvalId, messageId: `a-${n}` });
+  }
+
   // Final state checks against the core.
   const snapshot = session.snapshot();
   const expectedRuns = passes.length * scenario.turns.length;
@@ -360,6 +407,15 @@ async function main() {
       fail(`approval ${approval.id} is ${live.status}, expected ${approval.decision}`);
     }
   }
+  for (const { runId, approvalId, messageId } of stopped) {
+    const run = (snapshot.runs ?? []).find((r) => r.id === runId);
+    const approval = (snapshot.approvals ?? []).find((a) => a.id === approvalId);
+    const message = (snapshot.messages ?? []).find((m) => m.id === messageId);
+    if (run?.status !== 'cancelled') fail(`stopped ${runId} is ${run?.status}, expected cancelled`);
+    if (approval?.status !== 'expired') fail(`stopped approval ${approvalId} is ${approval?.status}, expected expired`);
+    if (message?.status !== 'cancelled') fail(`stopped message ${messageId} is ${message?.status}, expected cancelled`);
+  }
+  if (snapshot.activeRunId) fail(`run ${snapshot.activeRunId} is still active`);
   for (const message of snapshot.messages ?? []) {
     if (message.role !== 'assistant') continue;
     const cites = new Set((message.parts ?? []).filter((p) => p.type === 'citation').map((p) => p.citation?.id));
@@ -376,7 +432,7 @@ async function main() {
 
   session.dispose();
 
-  console.log(`Played ${passes.length} passes over ${scenario.turns.length} turns: ${expectedRuns} runs, ${dispatched} events dispatched.`);
+  console.log(`Played ${passes.length} passes over ${scenario.turns.length} turns: ${expectedRuns} runs, plus ${stopped.length} stopped at an approval; ${dispatched} events dispatched.`);
   for (const t of turnDurations) {
     console.log(`  run-${t.n} ${t.id.padEnd(16)} ${String(t.ms).padStart(6)} ms simulated  ${t.mode}`);
   }

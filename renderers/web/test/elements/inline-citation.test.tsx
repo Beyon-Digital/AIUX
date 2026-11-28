@@ -6,6 +6,7 @@ import {
   getInlineCitationPresentation,
   InlineCitationView,
 } from "../../src/elements/inline-citation.js";
+import { MessageResponse } from "../../src/elements/message.js";
 import { loadFixture } from "./fixtures.js";
 
 const cases = loadFixture<InlineCitationData>("inline-citation");
@@ -31,6 +32,24 @@ describe("getInlineCitationPresentation", () => {
   it.each(cases)("labels $name", ({ name, data }) => {
     const label = expected[name];
     expect(getInlineCitationPresentation(data)).toEqual(label ? { label } : {});
+  });
+});
+
+describe("a source without a URL", () => {
+  const source = { id: "s", url: "", title: "Pagination notes" };
+
+  it("is named by its title", () => {
+    expect(getInlineCitationPresentation({ sources: [source, source] })).toEqual({
+      label: "Pagination notes +1",
+    });
+    expect(getInlineCitationPresentation({ sources: [{ id: "x", url: "" }] })).toEqual({
+      label: "Source",
+    });
+  });
+
+  it("labels a markdown citation that has no link text", () => {
+    render(<MessageResponse sources={[source]}>{"See [](aiux-cite:s)."}</MessageResponse>);
+    expect(screen.getByRole("button", { name: /Pagination notes/ })).toBeInTheDocument();
   });
 });
 

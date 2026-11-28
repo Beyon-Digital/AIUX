@@ -700,3 +700,66 @@ describe("messages and chat state", () => {
     expect(input).toEqual(copy);
   });
 });
+
+describe("stopped replies", () => {
+  const list: AiuxPart[] = [
+    { id: "r", type: "reasoning", state: "streaming", text: "Hmm" },
+    {
+      id: "cot",
+      type: "steps",
+      variant: "chainOfThought",
+      status: "running",
+      items: [{ id: "a", title: "A", status: "running" }],
+    },
+    { id: "plan", type: "steps", variant: "plan", items: [{ id: "a", title: "A", status: "running" }] },
+    { id: "task", type: "steps", variant: "task", status: "running", items: [{ id: "a", title: "A", status: "running" }] },
+    { id: "queue", type: "steps", variant: "queue", items: [{ id: "a", title: "A", status: "running" }] },
+    { id: "sub", type: "steps", variant: "subagent", status: "running", items: [{ id: "a", title: "A", status: "running" }] },
+    { id: "term", type: "terminal", command: "ls", output: "", status: "running" },
+    { id: "tests", type: "testResults", suites: [{ name: "s", tests: [{ name: "t", status: "running" }] }] },
+    toolRef,
+  ];
+  const map = (status: "cancelled" | "failed", extra: Partial<AiuxSnapshot> = {}) =>
+    first(
+      toChatData({
+        messages: [{ id: "m1", role: "assistant", status, parts: list }],
+        // Another reply is already running.
+        activeRunId: "r2",
+        tools: [tool({ input: { q: 1 }, progress: { current: 1, total: 2 } })],
+        ...extra,
+      }),
+    ).parts;
+
+  it.each(["cancelled", "failed"] as const)("keeps nothing spinning when %s", (status) => {
+    const byId = new Map(map(status).map((p) => [p.id, p]));
+    expect(byId.get("r")).toMatchObject({ streaming: false });
+    expect(byId.get("cot")).toMatchObject({ running: false, steps: [{ status: "pending" }] });
+    expect(byId.get("plan")).toMatchObject({ streaming: false, steps: [{ status: "pending" }] });
+    expect(byId.get("task")).toMatchObject({ status: "pending", items: [{ status: "pending" }] });
+    expect(byId.get("queue")).toMatchObject({ streaming: false, items: [{ status: "pending" }] });
+    expect(byId.get("sub")).toMatchObject({ status: "pending", calls: [{ status: "pending" }] });
+    expect(byId.get("term")).toMatchObject({ status: "error" });
+    expect(byId.get("tests")).toMatchObject({ suites: [{ tests: [{ status: "skipped" }] }] });
+    expect(byId.get("t1")).toMatchObject({ state: "input-available", streaming: false });
+    // No meter follows the stopped call.
+    expect(byId.has("t1-progress")).toBe(false);
+  });
+
+  it("stops an approved call and its confirmation", () => {
+    const approved = approval({ status: "approved" });
+    expect(map("cancelled", { approvals: [approved] }).find((p) => p.id === "t1")).toMatchObject({
+      state: "input-available",
+      streaming: false,
+    });
+    const alone = first(
+      toChatData({
+        messages: [
+          { id: "m1", role: "assistant", status: "cancelled", parts: [{ id: "p", type: "approval", approvalId: "a1" }] },
+        ],
+        tools: [tool()],
+        approvals: [{ ...approved, toolId: "t1" }],
+      }),
+    ).parts;
+    expect(alone.map((p) => (p as { state?: string }).state)).not.toContain("approval-responded");
+  });
+});

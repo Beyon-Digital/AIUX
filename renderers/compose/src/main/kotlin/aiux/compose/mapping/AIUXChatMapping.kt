@@ -185,6 +185,8 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
         val literal = if (message.role == AIRole.Assistant) null else true
         val run = mutableListOf<AIESourceData>()
         var runId = ""
+        val stopped = message.status == AIMessageStatus.Cancelled ||
+            message.status == AIMessageStatus.Failed
 
         fun flushSources() {
             if (run.isEmpty()) return
@@ -222,7 +224,7 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
                     if (tool == null) {
                         parts += placeholder(part, message.id)
                     } else if (seen.add("tool:${tool.id}")) {
-                        parts += toolParts(tool, message.id)
+                        parts += toolParts(tool, message.id, stopped)
                     }
                 }
                 is AIUXPart.ApprovalRef -> {
@@ -255,7 +257,7 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
                 AIRole.System -> AIEMessageRole.SYSTEM
                 AIRole.Assistant, AIRole.Tool -> AIEMessageRole.ASSISTANT
             },
-            parts = parts,
+            parts = if (stopped) parts.map(::settled) else parts,
             streaming = if (message.streaming) true else null,
             attachments = attachments.ifEmpty { null },
             header = when (message.role) {
@@ -280,11 +282,15 @@ private class ChatMapper(private val snapshot: AIUXSnapshot) {
         return aiuxApprovalPart(approval, tool, streaming)
     }
 
-    private fun toolParts(tool: AIUXTool, messageId: String): List<AIEChatPartData> {
+    private fun toolParts(
+        tool: AIUXTool,
+        messageId: String,
+        stopped: Boolean = false,
+    ): List<AIEChatPartData> {
         val data = toolData(tool, toolApprovals[tool.id], streaming)
         val state = data.state
         val progress = tool.progress
-        if (progress == null || tool.status != AIToolStatus.Running) return listOf(data)
+        if (stopped || progress == null || tool.status != AIToolStatus.Running) return listOf(data)
         if (state == AIEToolState.APPROVAL_REQUESTED || state == AIEToolState.OUTPUT_DENIED) {
             return listOf(data)
         }
@@ -476,6 +482,72 @@ private fun stepsPart(part: AIUXPart.Steps, streaming: Boolean?): AIEChatPartDat
             output = part.output,
         )
     }
+}
+
+// Stopped replies.
+
+private fun AIEStepStatus.halted(): AIEStepStatus =
+    if (this == AIEStepStatus.RUNNING) AIEStepStatus.PENDING else this
+
+/**
+ * A part of a cancelled or failed message, with nothing left spinning: nothing streams, running
+ * steps and tasks are pending, a running terminal has failed and running tests are skipped.
+ */
+private fun settled(part: AIEChatPartData): AIEChatPartData = when (part) {
+    is AIEChatPartData.Reasoning -> part.copy(streaming = false)
+    is AIEChatPartData.Tool -> part.copy(
+        streaming = false,
+        // "Approved and running" has no stopped form of its own.
+        state = when {
+            part.state != AIEToolState.APPROVAL_RESPONDED -> part.state
+            part.input == null -> AIEToolState.INPUT_STREAMING
+            else -> AIEToolState.INPUT_AVAILABLE
+        },
+    )
+    is AIEChatPartData.Confirmation ->
+        if (part.state == AIEConfirmationState.APPROVAL_RESPONDED) {
+            part.copy(state = AIEConfirmationState.OUTPUT_AVAILABLE)
+        } else {
+            part
+        }
+    is AIEChatPartData.ChainOfThought -> part.copy(
+        running = false,
+        steps = part.steps.map { it.copy(status = it.status.halted()) },
+    )
+    is AIEChatPartData.Plan -> part.copy(
+        streaming = false,
+        steps = part.steps.map { it.copy(status = it.status.halted()) },
+    )
+    is AIEChatPartData.Task -> part.copy(
+        status = part.status.halted(),
+        items = part.items.map { it.copy(status = it.status.halted()) },
+    )
+    is AIEChatPartData.Queue -> part.copy(
+        streaming = false,
+        items = part.items.map {
+            if (it.status == AIEQueueItemStatus.IN_PROGRESS) {
+                it.copy(status = AIEQueueItemStatus.PENDING)
+            } else {
+                it
+            }
+        },
+    )
+    is AIEChatPartData.Subagent -> part.copy(
+        status = part.status.halted(),
+        calls = part.calls?.map { it.copy(status = it.status.halted()) },
+    )
+    is AIEChatPartData.Terminal ->
+        if (part.status == AIETerminalStatus.RUNNING) part.copy(status = AIETerminalStatus.ERROR) else part
+    is AIEChatPartData.TestResults -> part.copy(
+        suites = part.suites.map { suite ->
+            suite.copy(
+                tests = suite.tests.map {
+                    if (it.status == AIETestStatus.RUNNING) it.copy(status = AIETestStatus.SKIPPED) else it
+                },
+            )
+        },
+    )
+    else -> part
 }
 
 // Tools and approvals.

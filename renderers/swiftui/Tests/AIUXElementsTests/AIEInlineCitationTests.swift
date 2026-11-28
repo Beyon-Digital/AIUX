@@ -30,6 +30,12 @@ import Testing
         #expect(AIEInlineCitationPresentation.title(of: source) == "blog.example-eng.io")
     }
 
+    @Test func sourceWithoutURLIsLabelledByItsTitle() {
+        let source = AIESourceData(id: "s", url: "", title: "Pagination notes")
+        #expect(AIEInlineCitationPresentation(sources: [source]).label == "Pagination notes")
+        #expect(AIEInlineCitationPresentation(sources: [AIESourceData(id: "x", url: "")]).label == "Source")
+    }
+
     @Test(arguments: ["not a url", "", "mailto:a@example.com"])
     func urlWithoutHostStandsForItself(url: String) {
         #expect(AIEInlineCitationPresentation.host(of: url) == url)

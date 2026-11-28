@@ -39,7 +39,7 @@
         { "delayMs": 200, "type": "tool.started", "payload": { "tool": { "id": "t-{n}-replay", "name": "export.replay", "status": "running" } } },
         { "delayMs": 50, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "pt-{n}-replay", "type": "tool", "toolId": "t-{n}-replay" } } },
         { "delayMs": 200, "type": "tool.progress", "payload": { "toolId": "t-{n}-replay", "input": { "date": "2026-11-28", "target": "staging" } } },
-        { "delayMs": 100, "type": "approval.requested", "payload": { "approval": { "id": "ap-{n}", "prompt": "Replay the 2026-11-28 export into staging?", "description": "Runs the fixed exporter against staging only. Customers are not notified.", "status": "requested", "toolId": "t-{n}-replay", "action": { "id": "export.replay", "payload": { "date": "2026-11-28", "target": "staging" } }, "expiresAt": "2026-11-29T18:00:00Z" } } }
+        { "delayMs": 100, "type": "approval.requested", "payload": { "approval": { "id": "ap-{n}", "prompt": "Replay the 2026-11-28 export into staging?", "description": "Runs the fixed exporter against staging only. Customers are not notified.", "status": "requested", "toolId": "t-{n}-replay", "action": { "id": "export.replay", "payload": { "date": "2026-11-28", "target": "staging" } } } } }
       ],
       "onApprove": [
         { "delayMs": 300, "type": "tool.progress", "payload": { "toolId": "t-{n}-replay", "progress": { "current": 1, "total": 2, "label": "Exporting rows" } } },
@@ -125,6 +125,8 @@
       "prompt": "Why did the staging export crash on a null currency?",
       "steps": [
         { "delayMs": 0, "type": "message.created", "payload": { "message": { "id": "a-{n}", "role": "assistant", "status": "streaming" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "att-{n}", "type": "attachment", "attachment": { "id": "att-{n}-patch", "name": "null-currency.patch", "mimeType": "text/x-diff", "sizeBytes": 1408, "state": "processing", "progress": 0.5 } } } },
+        { "delayMs": 800, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "att-{n}", "part": { "id": "att-{n}", "type": "attachment", "attachment": { "id": "att-{n}-patch", "name": "null-currency.patch", "mimeType": "text/x-diff", "sizeBytes": 1408, "state": "done", "progress": 1 } } } },
         { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "st-{n}", "type": "status", "level": "info", "text": "Working on: {prompt}" } } },
         { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "r-{n}", "type": "reasoning", "state": "streaming", "text": "" } } },
         { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "r-{n}", "text": "A panic in the currency path would stop the batch. Legacy import rows have a NULL currency, so I will check the logs and the stack trace before blaming the fix.", "chunkChars": 8, "everyMs": 100 } },
@@ -149,8 +151,6 @@
           { "id": "queue-{n}-2", "title": "Add a test for NULL currency", "status": "pending" },
           { "id": "queue-{n}-3", "title": "Alert on worker panics", "status": "pending" }
         ] } } },
-        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "att-{n}", "type": "attachment", "attachment": { "id": "att-{n}-patch", "name": "null-currency.patch", "mimeType": "text/x-diff", "sizeBytes": 1408, "state": "processing", "progress": 0.5 } } } },
-        { "delayMs": 800, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "att-{n}", "part": { "id": "att-{n}", "type": "attachment", "attachment": { "id": "att-{n}-patch", "name": "null-currency.patch", "mimeType": "text/x-diff", "sizeBytes": 1408, "state": "done", "progress": 1 } } } },
         { "delayMs": 900, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "sub-{n}", "part": { "id": "sub-{n}", "type": "steps", "variant": "subagent", "title": "Researcher", "task": "Find prior reports of the null currency panic", "model": "example-small", "tools": ["search", "fetch"], "status": "complete", "durationMs": 4200, "output": "EXP-212 already reports this panic on 0.4.0.", "items": [
           { "id": "sub-{n}-1", "title": "Search the issue tracker", "status": "complete", "results": ["EXP-212", "EXP-219"] },
           { "id": "sub-{n}-2", "title": "Read the currency table notes", "status": "complete" }

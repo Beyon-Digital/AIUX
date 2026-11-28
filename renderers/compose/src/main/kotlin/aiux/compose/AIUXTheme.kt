@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import aiux.elements.theme.AIEMotionSettings
 import aiux.elements.theme.AIEPalette
 import aiux.elements.theme.AIETheme
 
@@ -261,12 +262,18 @@ fun AIUXTheme.toAIEPalette(): AIEPalette {
     )
 }
 
+/** The element motion for this theme's [AIUXMotion]. */
+internal fun AIUXTheme.toAIEMotion(): AIEMotionSettings = when (motion) {
+    AIUXMotion.Full -> AIEMotionSettings.Default
+    AIUXMotion.Reduced -> AIEMotionSettings.None
+}
+
 /** Themes the elements from the current [AIUXTheme]. */
 @Composable
 internal fun AIUXElementTheme(content: @Composable () -> Unit) {
     val palette = AIUX.theme.toAIEPalette()
     // The AIUX theme already chose its scheme, so both slots get the same palette.
-    AIETheme(light = palette, dark = palette, content = content)
+    AIETheme(light = palette, dark = palette, motion = AIUX.theme.toAIEMotion(), content = content)
 }
 
 private fun Color.luminance(): Float {

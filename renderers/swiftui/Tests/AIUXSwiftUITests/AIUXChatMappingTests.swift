@@ -39,6 +39,65 @@ final class AIUXChatMappingTests: XCTestCase {
         #""approvals":[{"id":"a1","toolId":"t1","prompt":"Run search?","status":"\#(status)"\#(rest)}]"#
     }
 
+    // MARK: Stopped replies
+
+    func testStoppedRepliesKeepNothingSpinning() throws {
+        let running = #""items":[{"id":"a","title":"A","status":"running"}]"#
+        let list = """
+        {"id":"r","type":"reasoning","state":"streaming","text":"Hmm"},
+        {"id":"cot","type":"steps","variant":"chainOfThought","status":"running",\(running)},
+        {"id":"plan","type":"steps","variant":"plan",\(running)},
+        {"id":"task","type":"steps","variant":"task","status":"running",\(running)},
+        {"id":"queue","type":"steps","variant":"queue",\(running)},
+        {"id":"sub","type":"steps","variant":"subagent","status":"running",\(running)},
+        {"id":"term","type":"terminal","command":"ls","output":"","status":"running"},
+        {"id":"tests","type":"testResults","suites":[{"name":"s","tests":[{"name":"t","status":"running"}]}]},
+        {"id":"p","type":"tool","toolId":"t1"}
+        """
+        let entities = tool("running", #","input":{"q":1},"progress":{"current":1,"total":2}"#)
+            + "," + approval("approved")
+        for status in ["cancelled", "failed"] {
+            // Another reply is already running.
+            let model = AIUXChatMapping.chatModel(from: try decode("""
+            {"messages":[{"id":"m1","role":"assistant","status":"\(status)","parts":[\(list)]}],
+             "activeRunId":"r2",\(entities)}
+            """))
+            let parts = try XCTUnwrap(model.chat.messages.first?.parts)
+            for part in parts {
+                switch part {
+                case .reasoning(_, let data):
+                    XCTAssertEqual(data.streaming, false)
+                case .chainOfThought(_, let data):
+                    XCTAssertEqual(data.running, false)
+                    XCTAssertEqual(data.steps.map(\.status), [.pending])
+                case .plan(_, let data):
+                    XCTAssertEqual(data.streaming, false)
+                    XCTAssertEqual(data.steps.map(\.status), [.pending])
+                case .task(_, let data):
+                    XCTAssertEqual(data.status, .pending)
+                    XCTAssertEqual(data.items.map(\.status), [.pending])
+                case .queue(_, let data):
+                    XCTAssertEqual(data.streaming, false)
+                    XCTAssertEqual(data.items.map(\.status), [.pending])
+                case .subagent(_, let data):
+                    XCTAssertEqual(data.status, .pending)
+                    XCTAssertEqual(data.calls?.map(\.status), [.pending])
+                case .terminal(_, let data):
+                    XCTAssertEqual(data.status, .error)
+                case .testResults(_, let data):
+                    XCTAssertEqual(data.suites.flatMap(\.tests).map(\.status), [.skipped])
+                case .tool(let data):
+                    XCTAssertEqual(data.state, .inputAvailable)
+                    XCTAssertEqual(data.streaming, false)
+                default:
+                    XCTFail("unexpected \(part)")
+                }
+            }
+            // Nine parts: no meter follows the stopped call.
+            XCTAssertEqual(parts.count, 9)
+        }
+    }
+
     // MARK: Text-like
 
     func testTextAndMarkdownBecomeText() throws {

@@ -461,6 +461,8 @@ function toolParts(
   tool: Tool,
   context: MappingContext,
   approval = context.toolApprovals.get(tool.id),
+  /** In a cancelled or failed message: no progress meter follows. */
+  stopped = false,
 ): AiuxChatPartData[] {
   const state = toolState(tool, approval);
   const data = defined<Part<"tool">>({
@@ -482,7 +484,7 @@ function toolParts(
       : undefined,
     defaultOpen: undefined,
   });
-  if (!tool.progress || tool.status !== "running") return [data];
+  if (stopped || !tool.progress || tool.status !== "running") return [data];
   if (state === "approval-requested" || state === "output-denied") return [data];
   // The tool element has no meter, so progress follows it.
   const id = `${tool.id}-progress`;
@@ -558,6 +560,86 @@ function fencedCode(code: string, language: string | undefined): string {
 
 const CITE_LINK = /(\]\(\s*<?aiux-cite:)([^)\s>]+)/g;
 
+/* ── Stopped replies ──────────────────────────────────────────────────── */
+
+const halted = <S,>(status: S) => (status === "running" ? "pending" : status);
+
+/**
+ * A part of a cancelled or failed message, with nothing left spinning: nothing
+ * streams, running steps and tasks are pending, a running terminal has failed
+ * and running tests are skipped.
+ */
+function settled(part: AiuxChatPartData): AiuxChatPartData {
+  switch (part.type) {
+    case "reasoning":
+      return { ...part, streaming: false };
+    case "tool":
+      return {
+        ...part,
+        streaming: false,
+        // "Approved and running" has no stopped form of its own.
+        state:
+          part.state !== "approval-responded"
+            ? part.state
+            : part.input === undefined
+              ? "input-streaming"
+              : "input-available",
+      };
+    case "confirmation":
+      return part.state === "approval-responded"
+        ? { ...part, state: "output-available" }
+        : part;
+    case "chain-of-thought":
+      return {
+        ...part,
+        running: false,
+        steps: part.steps.map((s) => ({ ...s, status: halted(s.status) })),
+      };
+    case "plan":
+      return {
+        ...part,
+        streaming: false,
+        steps: part.steps.map((s) => ({ ...s, status: halted(s.status) })),
+      };
+    case "task":
+      return {
+        ...part,
+        status: halted(part.status),
+        items: part.items.map((i) =>
+          i.status === "running" ? { ...i, status: "pending" } : i,
+        ),
+      };
+    case "queue":
+      return {
+        ...part,
+        streaming: false,
+        items: part.items.map((i) =>
+          i.status === "in_progress" ? { ...i, status: "pending" } : i,
+        ),
+      };
+    case "subagent":
+      return {
+        ...part,
+        status: halted(part.status),
+        calls: (part.calls ?? []).map((c) => ({ ...c, status: halted(c.status) })),
+      };
+    case "terminal":
+      return part.status === "running" ? { ...part, status: "error" } : part;
+    case "test-results":
+      return {
+        ...part,
+        suites: part.suites.map((suite) => ({
+          ...suite,
+          tests: suite.tests.map((t) =>
+            t.status === "running" ? { ...t, status: "skipped" } : t,
+          ),
+        })),
+      };
+    default:
+      return part;
+  }
+}
+
 /* ── Messages ─────────────────────────────────────────────────────────── */
 
 const ROLE_HEADER: Partial<Record<Message["role"], string>> = {
@@ -571,6 +653,7 @@ export function toChatMessage(
   context: MappingContext,
 ): AiuxChatMessageData {
   const source = message.parts ?? [];
+  const stopped = message.status === "cancelled" || message.status === "failed";
   const parts: AiuxChatPartData[] = [];
   const attachments: AttachmentData[] = [];
   /** Citation ids dropped as duplicates → the id that stayed. */
@@ -644,7 +727,7 @@ export function toChatMessage(
         const tool = context.tools.get(part.toolId);
         if (!tool) passthrough(part);
         else if (once(`tool:${tool.id}`, part.id)) {
-          parts.push(...toolParts(tool, context));
+          parts.push(...toolParts(tool, context, undefined, stopped));
         }
         break;
       }
@@ -689,7 +772,7 @@ export function toChatMessage(
     id: message.id,
     role: message.role === "tool" ? "assistant" : message.role,
     status: message.status,
-    parts,
+    parts: stopped ? parts.map(settled) : parts,
     text: undefined,
     streaming: message.status === "streaming" ? true : undefined,
     attachments: attachments.length > 0 ? attachments : undefined,

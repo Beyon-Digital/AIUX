@@ -40,6 +40,16 @@ class AIEInlineCitationTest {
     }
 
     @Test
+    fun aSourceWithoutAUrlIsNamedByItsTitle() {
+        fun label(vararg sources: AIESourceData) =
+            aieInlineCitationPresentation(AIEInlineCitationData(sources = sources.toList())).label
+        val titled = AIESourceData("s", "", title = "Pagination notes")
+        assertEquals("Pagination notes", label(titled))
+        assertEquals("Pagination notes +1", label(titled, titled))
+        assertEquals("Source", label(AIESourceData("s", "")))
+    }
+
+    @Test
     fun aUrlWithoutAHostIsShownWhole() {
         val data = AIEInlineCitationData(sources = listOf(AIESourceData("s", "mailto:a@example.com")))
         assertEquals("mailto:a@example.com", aieInlineCitationPresentation(data).label)
