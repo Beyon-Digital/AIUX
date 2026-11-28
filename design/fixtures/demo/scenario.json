@@ -1,0 +1,192 @@
+{
+  "title": "AIUX live demo",
+  "intro": [
+    { "delayMs": 0, "type": "message.created", "payload": { "message": { "id": "welcome", "role": "assistant", "status": "streaming" } } },
+    { "delayMs": 200, "type": "part.added", "payload": { "messageId": "welcome", "part": { "id": "welcome-text", "type": "markdown", "markdown": "Hi, I am the AIUX demo assistant. Pick a prompt below or type your own. The first reply asks you to approve a replay, so you can see both outcomes." } } },
+    { "delayMs": 200, "type": "part.added", "payload": { "messageId": "welcome", "part": { "id": "welcome-suggestions", "type": "suggestions", "items": [
+      { "id": "welcome-1", "label": "Debug the export", "prompt": "Why is the nightly export dropping rows?" },
+      { "id": "welcome-2", "label": "Add a regression test", "prompt": "Add a regression test for the tie case." },
+      { "id": "welcome-3", "label": "Trace the null currency", "prompt": "Why did the staging export crash on a null currency?" },
+      { "id": "welcome-4", "label": "Draft release notes", "prompt": "Summarize the fix for the release notes." }
+    ] } } },
+    { "delayMs": 100, "type": "message.updated", "payload": { "messageId": "welcome", "status": "complete" } }
+  ],
+  "turns": [
+    {
+      "id": "export-bug",
+      "label": "Debug the export",
+      "prompt": "Why is the nightly export dropping rows?",
+      "steps": [
+        { "delayMs": 0, "type": "message.created", "payload": { "message": { "id": "a-{n}", "role": "assistant", "status": "streaming" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "st-{n}", "type": "status", "level": "info", "text": "Working on: {prompt}" } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "r-{n}", "type": "reasoning", "state": "streaming", "text": "" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "r-{n}", "text": "The export pages on updated_at alone. Rows that share a timestamp at a page edge can fall between two pages, so I will check the cursor, the page boundary and the job counts.", "chunkChars": 8, "everyMs": 100 } },
+        { "delayMs": 0, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "r-{n}", "part": { "id": "r-{n}", "type": "reasoning", "state": "done", "durationMs": 2300, "text": "The export pages on updated_at alone. Rows that share a timestamp at a page edge can fall between two pages, so I will check the cursor, the page boundary and the job counts." } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "cot-{n}", "type": "steps", "variant": "chainOfThought", "status": "running", "items": [
+          { "id": "cot-{n}-1", "title": "Read the export job", "status": "complete", "results": ["export/nightly.rs"] },
+          { "id": "cot-{n}-2", "title": "Compare page boundaries", "status": "complete", "detail": "Cursor uses updated_at only" },
+          { "id": "cot-{n}-3", "title": "Check job row counts", "status": "running" }
+        ] } } },
+        { "delayMs": 900, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "cot-{n}", "part": { "id": "cot-{n}", "type": "steps", "variant": "chainOfThought", "status": "complete", "items": [
+          { "id": "cot-{n}-1", "title": "Read the export job", "status": "complete", "results": ["export/nightly.rs"] },
+          { "id": "cot-{n}-2", "title": "Compare page boundaries", "status": "complete", "detail": "Cursor uses updated_at only" },
+          { "id": "cot-{n}-3", "title": "Check job row counts", "status": "complete", "results": ["9,812", "9,790", "9,811"] }
+        ] } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "md-{n}", "type": "markdown", "markdown": "" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "md-{n}", "text": "The rows are not deleted. The export pages with `ORDER BY updated_at` and a `LIMIT`, so when several orders share one timestamp at a page edge, the next page starts after all of them and skips the rest. Keyset on a unique tie-breaker fixes it:\n\n```sql\nSELECT id, updated_at, total_cents\nFROM orders\nWHERE (updated_at, id) > ($1, $2)\nORDER BY updated_at, id\nLIMIT 500;\n```\n\nThe [pagination notes](aiux-cite:cite-{n}-1) call out this tie case, and the [job history](aiux-cite:cite-{n}-2) shows short counts on the last three nights.", "chunkChars": 8, "everyMs": 25 } },
+        { "delayMs": 100, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "p-cite-{n}-1", "type": "citation", "citation": { "id": "cite-{n}-1", "title": "Pagination notes", "source": "docs/export.md", "snippet": "Keyset pages on a non-unique column skip ties at page edges." } } } },
+        { "delayMs": 50, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "p-cite-{n}-2", "type": "citation", "citation": { "id": "cite-{n}-2", "title": "Nightly job history", "source": "ci/export-history", "snippet": "Row counts 9,812, 9,790 and 9,811 against 10,240 orders." } } } },
+        { "delayMs": 200, "type": "tool.started", "payload": { "tool": { "id": "t-{n}-replay", "name": "export.replay", "status": "running" } } },
+        { "delayMs": 50, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "pt-{n}-replay", "type": "tool", "toolId": "t-{n}-replay" } } },
+        { "delayMs": 200, "type": "tool.progress", "payload": { "toolId": "t-{n}-replay", "input": { "date": "2026-11-28", "target": "staging" } } },
+        { "delayMs": 100, "type": "approval.requested", "payload": { "approval": { "id": "ap-{n}", "prompt": "Replay the 2026-11-28 export into staging?", "description": "Runs the fixed exporter against staging only. Customers are not notified.", "status": "requested", "toolId": "t-{n}-replay", "action": { "id": "export.replay", "payload": { "date": "2026-11-28", "target": "staging" } }, "expiresAt": "2026-11-29T18:00:00Z" } } }
+      ],
+      "onApprove": [
+        { "delayMs": 300, "type": "tool.progress", "payload": { "toolId": "t-{n}-replay", "progress": { "current": 1, "total": 2, "label": "Exporting rows" } } },
+        { "delayMs": 1000, "type": "tool.completed", "payload": { "toolId": "t-{n}-replay", "result": { "rows": 10240, "target": "staging", "missing": 0 } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "res-{n}", "type": "text", "text": "Staging now has all 10,240 orders for 2026-11-28, with no gaps at page edges." } } },
+        { "delayMs": 100, "type": "message.updated", "payload": { "messageId": "a-{n}", "status": "complete" } },
+        { "delayMs": 100, "type": "run.completed", "payload": { "runId": "run-{n}", "usage": { "inputTokens": 4120, "outputTokens": 612, "cachedTokens": 3072, "reasoningTokens": 410, "totalTokens": 4732, "maxTokens": 200000, "modelId": "example-large", "costUsd": 0.0214 } } }
+      ],
+      "onReject": [
+        { "delayMs": 200, "type": "tool.failed", "payload": { "toolId": "t-{n}-replay", "error": { "code": "approval_rejected", "message": "Replay not run. The reviewer rejected it.", "retryable": false } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "res-{n}", "type": "text", "text": "Staging is untouched. The fix is ready to replay whenever you approve it." } } },
+        { "delayMs": 100, "type": "message.updated", "payload": { "messageId": "a-{n}", "status": "complete" } },
+        { "delayMs": 100, "type": "run.completed", "payload": { "runId": "run-{n}", "usage": { "inputTokens": 4120, "outputTokens": 488, "cachedTokens": 3072, "reasoningTokens": 410, "totalTokens": 4608, "maxTokens": 200000, "modelId": "example-large", "costUsd": 0.0198 } } }
+      ]
+    },
+    {
+      "id": "regression-test",
+      "label": "Add a regression test",
+      "prompt": "Add a regression test for the tie case.",
+      "steps": [
+        { "delayMs": 0, "type": "message.created", "payload": { "message": { "id": "a-{n}", "role": "assistant", "status": "streaming" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "st-{n}", "type": "status", "level": "info", "text": "Working on: {prompt}" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "plan-{n}", "type": "steps", "variant": "plan", "title": "Ship the cursor fix", "description": "Three stages", "status": "running", "items": [
+          { "id": "plan-{n}-1", "title": "Write the failing test", "status": "complete", "detail": "Ties at the page edge" },
+          { "id": "plan-{n}-2", "title": "Switch to a composite cursor", "status": "running" },
+          { "id": "plan-{n}-3", "title": "Run the suite", "status": "pending" }
+        ] } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "task-{n}", "type": "steps", "variant": "task", "title": "Write the regression test", "status": "running", "items": [
+          { "id": "task-{n}-1", "title": "Find call sites", "icon": "search", "status": "complete", "files": ["src/export/cursor.rs", "tests/export_cursor.rs"] },
+          { "id": "task-{n}-2", "title": "Add the tie-case test", "icon": "file", "status": "running" }
+        ] } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "tree-{n}", "type": "fileTree", "entries": [
+          { "kind": "folder", "path": "src" },
+          { "kind": "folder", "path": "src/export" },
+          { "kind": "file", "path": "src/export/cursor.rs" },
+          { "kind": "folder", "path": "tests" },
+          { "kind": "file", "path": "tests/export_cursor.rs" }
+        ], "selectedPath": "tests/export_cursor.rs" } } },
+        { "delayMs": 800, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "task-{n}", "part": { "id": "task-{n}", "type": "steps", "variant": "task", "title": "Write the regression test", "status": "complete", "items": [
+          { "id": "task-{n}-1", "title": "Find call sites", "icon": "search", "status": "complete", "files": ["src/export/cursor.rs", "tests/export_cursor.rs"] },
+          { "id": "task-{n}-2", "title": "Add the tie-case test", "icon": "file", "status": "complete", "files": ["tests/export_cursor.rs"] }
+        ] } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "term-{n}", "type": "terminal", "command": "cargo test export", "output": "", "status": "running" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "term-{n}", "text": "   Compiling aiux-export v0.4.2\n    Finished test profile\n     Running tests/export_cursor.rs\n\nrunning 5 tests\ntest export::cursor::ties_across_pages ... ok\ntest export::cursor::resumes_after_last_id ... ok\ntest export::cursor::empty_page_ends ... ok\ntest export::csv::quotes_commas_in_notes ... FAILED\ntest export::csv::legacy_import_path ... ignored\n\ntest result: FAILED. 3 passed; 1 failed; 1 ignored\n", "chunkChars": 24, "everyMs": 60 } },
+        { "delayMs": 0, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "term-{n}", "part": { "id": "term-{n}", "type": "terminal", "command": "cargo test export", "exitCode": 101, "output": "   Compiling aiux-export v0.4.2\n    Finished test profile\n     Running tests/export_cursor.rs\n\nrunning 5 tests\ntest export::cursor::ties_across_pages ... ok\ntest export::cursor::resumes_after_last_id ... ok\ntest export::cursor::empty_page_ends ... ok\ntest export::csv::quotes_commas_in_notes ... FAILED\ntest export::csv::legacy_import_path ... ignored\n\ntest result: FAILED. 3 passed; 1 failed; 1 ignored\n", "status": "error" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "tests-{n}", "type": "testResults", "durationMs": 310, "suites": [
+          { "name": "export::cursor", "tests": [
+            { "name": "ties across pages", "status": "running" },
+            { "name": "resumes after last id", "status": "passed", "durationMs": 4 },
+            { "name": "empty page ends", "status": "passed", "durationMs": 2 }
+          ] },
+          { "name": "export::csv", "tests": [
+            { "name": "quotes commas in notes", "status": "failed", "durationMs": 9, "errorMessage": "Quoting changed for notes with commas", "errorStack": "src/export/csv.rs:88" },
+            { "name": "legacy import path", "status": "skipped" }
+          ] }
+        ] } } },
+        { "delayMs": 600, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "tests-{n}", "part": { "id": "tests-{n}", "type": "testResults", "durationMs": 310, "suites": [
+          { "name": "export::cursor", "tests": [
+            { "name": "ties across pages", "status": "passed", "durationMs": 6 },
+            { "name": "resumes after last id", "status": "passed", "durationMs": 4 },
+            { "name": "empty page ends", "status": "passed", "durationMs": 2 }
+          ] },
+          { "name": "export::csv", "tests": [
+            { "name": "quotes commas in notes", "status": "failed", "durationMs": 9, "errorMessage": "Quoting changed for notes with commas", "errorStack": "src/export/csv.rs:88" },
+            { "name": "legacy import path", "status": "skipped" }
+          ] }
+        ] } } },
+        { "delayMs": 300, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "plan-{n}", "part": { "id": "plan-{n}", "type": "steps", "variant": "plan", "title": "Ship the cursor fix", "description": "Three stages", "status": "complete", "items": [
+          { "id": "plan-{n}-1", "title": "Write the failing test", "status": "complete", "detail": "Ties at the page edge" },
+          { "id": "plan-{n}-2", "title": "Switch to a composite cursor", "status": "complete" },
+          { "id": "plan-{n}-3", "title": "Run the suite", "status": "complete" }
+        ] } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "md-{n}", "type": "markdown", "markdown": "" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "md-{n}", "text": "Added `ties_across_pages`. It fails on the old cursor and passes with the composite one. The `quotes_commas_in_notes` failure predates this change and is already tracked as [EXP-198](aiux-cite:cite-{n}-1).", "chunkChars": 6, "everyMs": 25 } },
+        { "delayMs": 100, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "p-cite-{n}-1", "type": "citation", "citation": { "id": "cite-{n}-1", "title": "EXP-198: CSV quoting regression", "source": "issue-tracker", "snippet": "Notes with commas lose their quotes in the nightly CSV." } } } },
+        { "delayMs": 100, "type": "message.updated", "payload": { "messageId": "a-{n}", "status": "complete" } },
+        { "delayMs": 100, "type": "run.completed", "payload": { "runId": "run-{n}", "usage": { "inputTokens": 5210, "outputTokens": 704, "cachedTokens": 4096, "reasoningTokens": 380, "totalTokens": 5914, "maxTokens": 200000, "modelId": "example-large", "costUsd": 0.0262 } } }
+      ]
+    },
+    {
+      "id": "null-currency",
+      "label": "Trace the null currency",
+      "prompt": "Why did the staging export crash on a null currency?",
+      "steps": [
+        { "delayMs": 0, "type": "message.created", "payload": { "message": { "id": "a-{n}", "role": "assistant", "status": "streaming" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "st-{n}", "type": "status", "level": "info", "text": "Working on: {prompt}" } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "r-{n}", "type": "reasoning", "state": "streaming", "text": "" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "r-{n}", "text": "A panic in the currency path would stop the batch. Legacy import rows have a NULL currency, so I will check the logs and the stack trace before blaming the fix.", "chunkChars": 8, "everyMs": 100 } },
+        { "delayMs": 0, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "r-{n}", "part": { "id": "r-{n}", "type": "reasoning", "state": "done", "durationMs": 1900, "text": "A panic in the currency path would stop the batch. Legacy import rows have a NULL currency, so I will check the logs and the stack trace before blaming the fix." } } },
+        { "delayMs": 200, "type": "tool.started", "payload": { "tool": { "id": "t-{n}-logs", "name": "logs.fetch", "status": "running" } } },
+        { "delayMs": 100, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "pt-{n}-logs", "type": "tool", "toolId": "t-{n}-logs" } } },
+        { "delayMs": 200, "type": "tool.progress", "payload": { "toolId": "t-{n}-logs", "input": { "service": "export-worker", "window": "1h" } } },
+        { "delayMs": 400, "type": "tool.progress", "payload": { "toolId": "t-{n}-logs", "progress": { "current": 1, "total": 2, "label": "Authenticating" } } },
+        { "delayMs": 300, "type": "tool.failed", "payload": { "toolId": "t-{n}-logs", "error": { "code": "token_expired", "message": "Log token expired. Sign in again to read the worker logs.", "retryable": true } } },
+        { "delayMs": 400, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "stack-{n}", "type": "stackTrace", "errorType": "panic", "message": "called `Option::unwrap()` on a `None` value", "frames": [
+          { "functionName": "export::money::format_currency", "file": "src/export/money.rs", "line": 41, "column": 18 },
+          { "functionName": "export::row::write", "file": "src/export/row.rs", "line": 27, "column": 9 },
+          { "functionName": "export::run", "file": "src/export/mod.rs", "line": 96, "column": 13 },
+          { "functionName": "std::panicking::begin_panic", "file": "library/std/src/panicking.rs", "internal": true }
+        ] } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "sub-{n}", "type": "steps", "variant": "subagent", "title": "Researcher", "task": "Find prior reports of the null currency panic", "model": "example-small", "tools": ["search", "fetch"], "status": "running", "items": [
+          { "id": "sub-{n}-1", "title": "Search the issue tracker", "status": "complete", "results": ["EXP-212", "EXP-219"] },
+          { "id": "sub-{n}-2", "title": "Read the currency table notes", "status": "running" }
+        ] } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "queue-{n}", "type": "steps", "variant": "queue", "items": [
+          { "id": "queue-{n}-1", "title": "Default a NULL currency to USD", "status": "running", "detail": "Legacy rows only" },
+          { "id": "queue-{n}-2", "title": "Add a test for NULL currency", "status": "pending" },
+          { "id": "queue-{n}-3", "title": "Alert on worker panics", "status": "pending" }
+        ] } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "att-{n}", "type": "attachment", "attachment": { "id": "att-{n}-patch", "name": "null-currency.patch", "mimeType": "text/x-diff", "sizeBytes": 1408, "state": "processing", "progress": 0.5 } } } },
+        { "delayMs": 800, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "att-{n}", "part": { "id": "att-{n}", "type": "attachment", "attachment": { "id": "att-{n}-patch", "name": "null-currency.patch", "mimeType": "text/x-diff", "sizeBytes": 1408, "state": "done", "progress": 1 } } } },
+        { "delayMs": 900, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "sub-{n}", "part": { "id": "sub-{n}", "type": "steps", "variant": "subagent", "title": "Researcher", "task": "Find prior reports of the null currency panic", "model": "example-small", "tools": ["search", "fetch"], "status": "complete", "durationMs": 4200, "output": "EXP-212 already reports this panic on 0.4.0.", "items": [
+          { "id": "sub-{n}-1", "title": "Search the issue tracker", "status": "complete", "results": ["EXP-212", "EXP-219"] },
+          { "id": "sub-{n}-2", "title": "Read the currency table notes", "status": "complete" }
+        ] } } },
+        { "delayMs": 300, "type": "part.updated", "payload": { "messageId": "a-{n}", "partId": "queue-{n}", "part": { "id": "queue-{n}", "type": "steps", "variant": "queue", "items": [
+          { "id": "queue-{n}-1", "title": "Default a NULL currency to USD", "status": "complete", "detail": "Legacy rows only" },
+          { "id": "queue-{n}-2", "title": "Add a test for NULL currency", "status": "running" },
+          { "id": "queue-{n}-3", "title": "Alert on worker panics", "status": "pending" }
+        ] } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "md-{n}", "type": "markdown", "markdown": "" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "md-{n}", "text": "The panic comes from `format_currency`, which unwraps the currency for each row. Legacy rows from the 0.3 import have none, so the same EXP-212 panic appears on the staging worker. The attached patch defaults the currency to USD and adds a test, as [the issue thread](aiux-cite:cite-{n}-1) suggested.", "chunkChars": 6, "everyMs": 25 } },
+        { "delayMs": 100, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "p-cite-{n}-1", "type": "citation", "citation": { "id": "cite-{n}-1", "title": "EXP-212: panic in format_currency", "source": "issue-tracker", "snippet": "Legacy rows without currency hit an unwrap in format_currency." } } } },
+        { "delayMs": 100, "type": "message.updated", "payload": { "messageId": "a-{n}", "status": "complete" } },
+        { "delayMs": 100, "type": "run.completed", "payload": { "runId": "run-{n}", "usage": { "inputTokens": 6480, "outputTokens": 830, "cachedTokens": 5120, "reasoningTokens": 520, "totalTokens": 7310, "maxTokens": 200000, "modelId": "example-large", "costUsd": 0.0331 } } }
+      ]
+    },
+    {
+      "id": "release-notes",
+      "label": "Draft release notes",
+      "prompt": "Summarize the fix for the release notes.",
+      "steps": [
+        { "delayMs": 0, "type": "message.created", "payload": { "message": { "id": "a-{n}", "role": "assistant", "status": "streaming" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "st-{n}", "type": "status", "level": "info", "text": "Working on: {prompt}" } } },
+        { "delayMs": 300, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "cp-{n}", "type": "checkpoint", "label": "Before cursor change" } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "md-{n}", "type": "markdown", "markdown": "" } } },
+        { "delayMs": 0, "stream": { "messageId": "a-{n}", "partId": "md-{n}", "text": "## Release notes\n\n- Fixed: the nightly export no longer skips rows that share an `updated_at` at a page edge.\n- Fixed: the staging worker no longer panics on legacy rows without a currency.\n- Known: CSV quoting for notes with commas is tracked in [EXP-198](aiux-cite:cite-{n}-1).\n\n```text\nexport 0.4.3: keyset cursor, NULL currency default\n```", "chunkChars": 6, "everyMs": 25 } },
+        { "delayMs": 100, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "p-cite-{n}-1", "type": "citation", "citation": { "id": "cite-{n}-1", "title": "EXP-198: CSV quoting regression", "source": "issue-tracker", "snippet": "Notes with commas lose their quotes in the nightly CSV." } } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "done-{n}", "type": "status", "level": "success", "text": "Release notes drafted" } } },
+        { "delayMs": 200, "type": "part.added", "payload": { "messageId": "a-{n}", "part": { "id": "sg-{n}", "type": "suggestions", "items": [
+          { "id": "sg-{n}-1", "label": "Debug the export", "prompt": "Why is the nightly export dropping rows?" },
+          { "id": "sg-{n}-2", "label": "Add a regression test", "prompt": "Add a regression test for the tie case." },
+          { "id": "sg-{n}-3", "label": "Trace the null currency", "prompt": "Why did the staging export crash on a null currency?" }
+        ] } } },
+        { "delayMs": 100, "type": "message.updated", "payload": { "messageId": "a-{n}", "status": "complete" } },
+        { "delayMs": 100, "type": "run.completed", "payload": { "runId": "run-{n}", "usage": { "inputTokens": 8960, "outputTokens": 612, "cachedTokens": 7680, "totalTokens": 9572, "maxTokens": 200000, "modelId": "example-large", "costUsd": 0.0287 } } }
+      ]
+    }
+  ]
+}
