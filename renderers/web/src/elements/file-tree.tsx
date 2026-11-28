@@ -2,6 +2,10 @@ import type { FileTreeData } from "@beyond-digital/aiux-protocol-types/elements"
 import { ChevronRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "../components/ui/button.js";
+import {
+  Collapsible,
+  CollapsibleContent,
+} from "../components/ui/collapsible.js";
 import { cn } from "../lib/utils.js";
 import { emit, type ElementViewProps } from "./shared.js";
 
@@ -106,7 +110,10 @@ export function FileTreeRow({
         {isFolder ? (
           <ChevronRightIcon
             aria-hidden="true"
-            className={cn("transition-transform duration-150 ease-out", open && "rotate-90")}
+            className={cn(
+              "transition-transform duration-(--aie-collapse-close) ease-(--aie-collapse-easing)",
+              open && "rotate-90 duration-(--aie-collapse-open)",
+            )}
           />
         ) : (
           <span aria-hidden="true" className="size-4 shrink-0" />
@@ -114,7 +121,11 @@ export function FileTreeRow({
         <Icon aria-hidden="true" />
         <span className="min-w-0 truncate">{name}</span>
       </Button>
-      {children}
+      {children ? (
+        <Collapsible open={open}>
+          <CollapsibleContent>{children}</CollapsibleContent>
+        </Collapsible>
+      ) : undefined}
     </li>
   );
 }
@@ -145,7 +156,7 @@ export function FileTreeView({ data, onEvent, className }: ElementViewProps<File
             }
           }}
         >
-          {open && node.children.length > 0 ? (
+          {node.children.length > 0 ? (
             <ul role="group" className="flex flex-col ps-4">
               {renderNodes(node.children, depth + 1)}
             </ul>

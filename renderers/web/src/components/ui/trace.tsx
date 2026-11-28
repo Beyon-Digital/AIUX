@@ -120,7 +120,8 @@ function TraceCollapsibleTrigger({
       {...props}
     >
       {children}
-      <TraceIcon className="transition-transform duration-150 ease-out group-aria-expanded/trace-collapsible-trigger:rotate-90">
+      {/* Chevron follows the Collapsible motion durations: open 200 ms, close 160 ms. */}
+      <TraceIcon className="transition-transform duration-(--aie-collapse-close) ease-(--aie-collapse-easing) group-aria-expanded/trace-collapsible-trigger:duration-(--aie-collapse-open) group-aria-expanded/trace-collapsible-trigger:rotate-90">
         <ChevronRightIcon />
       </TraceIcon>
     </CollapsibleTrigger>
@@ -142,12 +143,7 @@ function TraceCollapsibleContent({
   return (
     <CollapsibleContent
       data-slot="trace-collapsible-content"
-      className={cn(
-        "min-w-0 duration-150 ease-out data-open:animate-in data-open:fade-in-0",
-        keepMounted
-          ? "data-closed:hidden"
-          : "data-closed:animate-out data-closed:fade-out-0"
-      )}
+      className="min-w-0"
       {...(keepMounted ? { forceMount: true as const } : {})}
       {...props}
     >

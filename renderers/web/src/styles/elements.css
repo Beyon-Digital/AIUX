@@ -182,3 +182,59 @@
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Collapsible motion (design/elements/SPEC.md). Height runs between 0 and the
+ * Radix-measured content height, with opacity. Durations and easing come from
+ * tokens.css; setting them to 0ms turns motion off. Only content marked with
+ * data-motion animates, which Collapsible sets after its first open or close.
+ */
+@keyframes aie-collapse-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes aie-collapse-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Closed content stays clipped, hidden and unfocusable; keepMounted content rests here. */
+[data-collapsible-content][data-state="closed"] {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Clip while it moves, and while it grows or shrinks inside an armed collapsible. */
+[data-collapsible-content][data-motion] {
+  overflow: hidden;
+}
+
+[data-collapsible-content][data-motion][data-state="open"] {
+  animation: aie-collapse-down var(--aie-collapse-open) var(--aie-collapse-easing);
+}
+
+[data-collapsible-content][data-motion][data-state="closed"] {
+  animation: aie-collapse-up var(--aie-collapse-close) var(--aie-collapse-easing) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-collapsible-content] {
+    animation: none !important;
+  }
+}
