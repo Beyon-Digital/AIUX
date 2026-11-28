@@ -21,6 +21,7 @@ import aiux.elements.primitives.AIEBubbleVariant
 import aiux.elements.primitives.AIEButton
 import aiux.elements.primitives.AIEButtonSize
 import aiux.elements.primitives.AIEButtonVariant
+import aiux.elements.primitives.AIEFlowRow
 import aiux.elements.primitives.AIEMenu
 import aiux.elements.primitives.AIEMenuGroup
 import aiux.elements.primitives.AIEMenuItem
@@ -41,8 +42,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -432,7 +431,6 @@ fun AIEMessageError(
  * Icon buttons for [actions]. The chosen feedback is filled and reads as selected; [copied] swaps
  * the copy icon for a check and announces "Copied".
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AIEMessageActions(
     actions: List<AIEMessageAction>,
@@ -441,7 +439,7 @@ fun AIEMessageActions(
     feedback: AIEFeedback? = null,
     copied: Boolean = false,
 ) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(AIESpace.s1)) {
+    AIEFlowRow(spacing = AIESpace.s1, modifier = modifier) {
         actions.forEach { action ->
             key(action) {
                 val checked = action == AIEMessageAction.COPY && copied
@@ -474,7 +472,6 @@ fun AIEMessageActions(
  * @param sources targets of `aiux-cite:<id>` links in the text.
  * @param avatar replaces the initial, for example with the image at `data.avatarUrl`.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AIEMessageView(
     data: AIEMessageData,
@@ -517,13 +514,10 @@ fun AIEMessageView(
                 null
             } else {
                 {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(AIESpace.s2),
-                    ) {
+                    AIEFlowRow(spacing = AIESpace.s2) {
                         if (note != null) {
                             Text(
                                 note,
-                                modifier = Modifier.align(Alignment.CenterVertically),
                                 style = AIEType.xs.copy(fontWeight = FontWeight.Medium),
                                 color = AIE.colors.mutedForeground,
                             )

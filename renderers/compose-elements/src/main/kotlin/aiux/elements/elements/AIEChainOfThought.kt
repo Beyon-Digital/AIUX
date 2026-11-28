@@ -5,6 +5,7 @@ import aiux.elements.icons.AIEIconName
 import aiux.elements.model.AIEChainOfThoughtData
 import aiux.elements.model.AIEStepStatus
 import aiux.elements.primitives.AIEBadge
+import aiux.elements.primitives.AIEFlowRow
 import aiux.elements.primitives.AIETraceCollapsible
 import aiux.elements.primitives.AIETraceLine
 import aiux.elements.primitives.AIETraceStatus
@@ -14,8 +15,6 @@ import aiux.elements.theme.AIEType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,13 +127,12 @@ fun AIEChainOfThoughtStep(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ResultBadges(results: List<String>) {
-    FlowRow(
+    AIEFlowRow(
+        spacing = AIESpace.s1,
         modifier = Modifier.padding(start = AIESpace.s6),
-        horizontalArrangement = Arrangement.spacedBy(AIESpace.s1),
-        verticalArrangement = Arrangement.spacedBy(AIESpace.s1),
+        lineSpacing = AIESpace.s1,
     ) {
         results.forEach { AIEBadge(it) }
     }

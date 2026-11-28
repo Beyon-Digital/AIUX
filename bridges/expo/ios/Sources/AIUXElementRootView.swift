@@ -30,6 +30,9 @@ struct AIUXElementRootView: View {
     var body: some View {
         sized
             .aieTheme(model.theme.values)
+            .transformEnvironment(\.colorScheme) { scheme in
+                scheme = model.theme.forcedScheme ?? scheme
+            }
             // Local state (open, draft) never carries over to another element.
             .id(model.props.element)
     }

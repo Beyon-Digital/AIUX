@@ -58,7 +58,7 @@ import { AIReasoning } from "@beyond-digital/aiux-expo/elements";
   on native; give it a `key` per conversation.
 - Web renders `@beyond-digital/aiux-web/elements` and imports its stylesheet.
   Install the optional peers `@beyond-digital/aiux-web` and `react-dom`. Popovers
-  and menus portal outside the element, so they do not receive `theme`.
+  and menus portal to the body inside a node that carries the element's `theme`.
 - Prefer `AIConversation` for long transcripts: each element is a native view.
 
 ## Theme
@@ -77,3 +77,6 @@ may be flat or `{ light, dark }` scoped. `spacing`, `radius`, `motion`
 - **iOS** (18+): the pod compiles `renderers/swiftui` + the generated UniFFI binding
   and vendors `AIUXCore.xcframework`, staged by `scripts/prepare-ios.sh`
   (`pnpm --filter @beyond-digital/aiux-expo prepare:ios`, macOS only).
+- **Local builds** can limit the Rust slices: `AIUX_APPLE_TARGETS="aarch64-apple-ios-sim"`
+  for iOS, and `AIUX_ANDROID_ABIS="arm64-v8a" AIUX_SKIP_HOST_DEBUG=1` for Android
+  (also pass `-PreactNativeArchitectures=arm64-v8a`). Release packaging sets none.

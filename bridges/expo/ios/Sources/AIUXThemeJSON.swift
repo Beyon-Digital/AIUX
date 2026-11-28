@@ -82,8 +82,8 @@ enum AIUXThemeJSON {
     }
 
     /// The payload's `colorScheme` ("light"/"dark") — decoded but applied
-    /// separately via `.preferredColorScheme`, since it forces the whole
-    /// hosted surface's appearance rather than one role color.
+    /// separately by the hosting view, since it forces the whole hosted
+    /// surface's appearance rather than one role color.
     static func colorScheme(_ themeJson: String) -> ColorScheme? {
         guard
             let payload = try? JSONDecoder().decode(

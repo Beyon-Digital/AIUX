@@ -15,7 +15,8 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 cd "$ROOT"
 
 # Debug host .so: JNA loads this in desktop JVM unit tests (jna.library.path).
-cargo build -p aiux-uniffi
+# AIUX_SKIP_HOST_DEBUG=1 skips it for app builds that never run those tests.
+[ "${AIUX_SKIP_HOST_DEBUG:-}" = "1" ] || cargo build -p aiux-uniffi
 # Release: feed bindgen metadata + AAR packaging.
 cargo build -p aiux-uniffi --release
 
@@ -47,13 +48,26 @@ fi
 
 if [ -n "$NDK_HOME" ]; then
     command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --version "^4"
-    rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+    # Opt-in filter for local builds, e.g. AIUX_ANDROID_ABIS="arm64-v8a".
+    read -r -a ABIS <<<"${AIUX_ANDROID_ABIS:-arm64-v8a armeabi-v7a x86_64}"
+    RUST_TARGETS=()
+    NDK_ARGS=()
+    for abi in "${ABIS[@]}"; do
+        case "$abi" in
+            arm64-v8a) RUST_TARGETS+=(aarch64-linux-android) ;;
+            armeabi-v7a) RUST_TARGETS+=(armv7-linux-androideabi) ;;
+            x86_64) RUST_TARGETS+=(x86_64-linux-android) ;;
+            *) echo "error: unsupported ABI in AIUX_ANDROID_ABIS: $abi" >&2; exit 1 ;;
+        esac
+        NDK_ARGS+=(-t "$abi")
+    done
+    rustup target add "${RUST_TARGETS[@]}"
     export ANDROID_NDK_HOME="$NDK_HOME"
     cargo ndk \
-        -t arm64-v8a -t armeabi-v7a -t x86_64 \
+        "${NDK_ARGS[@]}" \
         -o "$HERE/build/generated/jniLibs" \
         build -p aiux-uniffi --release
-    echo "Android JNI libs → bindings/kotlin/build/generated/jniLibs/{arm64-v8a,armeabi-v7a,x86_64}"
+    echo "Android JNI libs (${ABIS[*]}) → bindings/kotlin/build/generated/jniLibs"
 else
     echo "note: no Android NDK found — skipping Android .so slices (host .so built; tests still run)"
 fi

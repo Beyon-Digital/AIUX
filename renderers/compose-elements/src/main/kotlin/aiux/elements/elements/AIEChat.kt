@@ -28,6 +28,7 @@ import aiux.elements.model.AIETaskData
 import aiux.elements.model.AIETerminalData
 import aiux.elements.model.AIETestResultsData
 import aiux.elements.model.AIEToolData
+import aiux.elements.primitives.AIEFlowRow
 import aiux.elements.primitives.AIETrace
 import aiux.elements.primitives.AIETraceLine
 import aiux.elements.primitives.AIETraceStatus
@@ -41,8 +42,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -414,7 +413,6 @@ fun AIEChatPart(
  *
  * @param thinking shows the "Thinking" line in the body.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AIEChatMessage(
     message: AIEChatMessageData,
@@ -460,11 +458,10 @@ fun AIEChatMessage(
                 null
             } else {
                 {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(AIESpace.s1)) {
+                    AIEFlowRow(spacing = AIESpace.s1) {
                         if (note != null) {
                             Text(
                                 note,
-                                modifier = Modifier.align(Alignment.CenterVertically),
                                 style = AIEType.xs.copy(fontWeight = FontWeight.Medium),
                                 color = AIE.colors.mutedForeground,
                             )

@@ -1,5 +1,13 @@
-import { useState, type ReactNode } from "react";
-import { SectionList, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Pressable,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import {
   AIChainOfThought,
   AIChat,
@@ -105,9 +113,154 @@ const PALETTES = {
   dark: { background: "#0A0A0A", text: "#FAFAFA", meta: "#A1A1A1", border: "#262626" },
 };
 
+const LIVE = "Live";
+const ALL = "All";
+const FILTERS = [ALL, LIVE, ...SECTIONS.map((entry) => entry.title)];
+
+const STREAM_WORDS = (
+  "Reading the retry helper first. It retries every failure, including " +
+  "validation errors, so a bad request is sent four times. The fix is to " +
+  "retry only timeouts and 5xx responses, add jitter to the backoff, and " +
+  "keep the idempotency key stable across attempts. Then the webhook test " +
+  "needs a fake clock so it does not wait on real delays."
+).split(" ");
+
+type Colors = (typeof PALETTES)["light"];
+
+/** An element with its laid-out height, so sizing can be checked by eye. */
+function Measured({
+  name,
+  bounds,
+  colors,
+  frame,
+  children,
+}: {
+  name: string;
+  bounds: boolean;
+  colors: Colors;
+  frame?: boolean;
+  children: ReactNode;
+}) {
+  const [height, setHeight] = useState<number>();
+  return (
+    <View style={styles.item}>
+      <Text style={[styles.caption, { color: colors.meta }]}>
+        {name}
+        {height === undefined ? "" : ` (height ${Math.round(height)})`}
+      </Text>
+      <View
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+        style={[
+          frame ? [styles.chat, { borderColor: colors.border }] : undefined,
+          bounds ? [styles.bounds, { borderColor: colors.meta }] : undefined,
+        ]}
+      >
+        {children}
+      </View>
+      {/* Sits directly under the element: overlap or a gap shows here. */}
+      {bounds ? (
+        <Text style={[styles.caption, { color: colors.meta }]}>
+          End of element
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Streams text into one element, so its height can be watched growing. */
+function StreamingDemo({
+  bounds,
+  colors,
+  shared,
+}: {
+  bounds: boolean;
+  colors: Colors;
+  shared: SharedProps;
+}) {
+  const [count, setCount] = useState(0);
+  const [running, setRunning] = useState(false);
+  const done = count >= STREAM_WORDS.length;
+
+  useEffect(() => {
+    if (!running || done) return;
+    const timer = setTimeout(() => setCount((value) => value + 2), 250);
+    return () => clearTimeout(timer);
+  }, [running, done, count]);
+
+  const text = STREAM_WORDS.slice(0, count).join(" ");
+  return (
+    <View>
+      <View style={styles.actions}>
+        <GalleryButton
+          label={running && !done ? "Pause" : "Stream"}
+          colors={colors}
+          onPress={() => {
+            if (done) setCount(0);
+            setRunning(done || !running);
+          }}
+        />
+        <GalleryButton
+          label="Reset"
+          colors={colors}
+          onPress={() => {
+            setRunning(false);
+            setCount(0);
+          }}
+        />
+      </View>
+      <Measured name="streaming reasoning" bounds={bounds} colors={colors}>
+        <AIReasoning
+          data={{ text, streaming: running && !done, defaultOpen: true }}
+          {...shared}
+        />
+      </Measured>
+      <Measured name="streaming message" bounds={bounds} colors={colors}>
+        <AIMessage
+          data={{
+            id: "live",
+            role: "assistant",
+            text,
+            streaming: running && !done,
+            actions: ["copy", "retry"],
+          }}
+          {...shared}
+        />
+      </Measured>
+    </View>
+  );
+}
+
+function GalleryButton({
+  label,
+  selected = false,
+  colors,
+  onPress,
+}: {
+  label: string;
+  selected?: boolean;
+  colors: Colors;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[
+        styles.button,
+        { borderColor: selected ? colors.text : colors.border },
+      ]}
+    >
+      <Text style={[styles.buttonLabel, { color: colors.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** Every element fixture, mounted as its own native view. */
 export function Gallery({ dark }: { dark: boolean }) {
   const [lastEvent, setLastEvent] = useState("None yet");
+  const [filter, setFilter] = useState(ALL);
+  const [bounds, setBounds] = useState(false);
   const scheme = dark ? "dark" : "light";
   const colors = PALETTES[scheme];
   const shared: SharedProps = {
@@ -115,61 +268,104 @@ export function Gallery({ dark }: { dark: boolean }) {
     onEvent: ({ action, payload }) =>
       setLastEvent(`${action} ${JSON.stringify(payload)}`),
   };
+  const sections =
+    filter === ALL
+      ? SECTIONS
+      : SECTIONS.filter((entry) => entry.title === filter);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <Text
-        style={[styles.event, { color: colors.meta, borderColor: colors.border }]}
-        accessibilityLiveRegion="polite"
-        numberOfLines={2}
-      >
-        Last event: {lastEvent}
-      </Text>
-      <SectionList
-        sections={SECTIONS}
-        keyExtractor={(item) => item.key}
-        contentContainerStyle={styles.content}
-        stickySectionHeadersEnabled={false}
-        keyboardShouldPersistTaps="handled"
-        renderSectionHeader={({ section: { title } }) => (
+      <View style={[styles.toolbar, { borderColor: colors.border }]}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+        >
+          {FILTERS.map((name) => (
+            <GalleryButton
+              key={name}
+              label={name}
+              selected={filter === name}
+              colors={colors}
+              onPress={() => setFilter(name)}
+            />
+          ))}
+        </ScrollView>
+        <View style={styles.status}>
           <Text
-            style={[styles.title, { color: colors.text }]}
-            accessibilityRole="header"
+            style={[styles.event, { color: colors.meta }]}
+            accessibilityLiveRegion="polite"
+            numberOfLines={2}
           >
-            {title}
+            Last event: {lastEvent}
           </Text>
-        )}
-        renderItem={({ item, section: { title } }) => (
-          <View style={styles.item}>
-            <Text style={[styles.caption, { color: colors.meta }]}>
-              {item.name}
+          <Text style={[styles.caption, { color: colors.meta }]}>Bounds</Text>
+          <Switch
+            value={bounds}
+            onValueChange={setBounds}
+            accessibilityLabel="show element bounds"
+          />
+        </View>
+      </View>
+      {filter === LIVE ? (
+        <ScrollView contentContainerStyle={styles.content}>
+          <StreamingDemo bounds={bounds} colors={colors} shared={shared} />
+        </ScrollView>
+      ) : (
+        <SectionList
+          // A new list per filter, so every element lays out from scratch.
+          key={filter}
+          sections={sections}
+          keyExtractor={(item) => item.key}
+          contentContainerStyle={styles.content}
+          stickySectionHeadersEnabled={false}
+          keyboardShouldPersistTaps="handled"
+          renderSectionHeader={({ section: { title } }) => (
+            <Text
+              style={[styles.title, { color: colors.text }]}
+              accessibilityRole="header"
+            >
+              {title}
             </Text>
-            {/* Chat fills its host, so the gallery gives it a height. */}
-            <View
-              style={
-                title === "Chat"
-                  ? [styles.chat, { borderColor: colors.border }]
-                  : undefined
-              }
+          )}
+          renderItem={({ item, section: { title } }) => (
+            // Chat fills its host, so the gallery gives it a height.
+            <Measured
+              name={item.name}
+              bounds={bounds}
+              colors={colors}
+              frame={title === "Chat"}
             >
               {item.render(shared)}
-            </View>
-          </View>
-        )}
-      />
+            </Measured>
+          )}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  event: {
+  toolbar: { borderBottomWidth: StyleSheet.hairlineWidth },
+  filters: { gap: 8, paddingHorizontal: 16, paddingTop: 8 },
+  button: {
+    minHeight: 40,
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
+  buttonLabel: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    fontSize: 12,
-    lineHeight: 16,
   },
+  event: { flex: 1, fontSize: 12, lineHeight: 16 },
+  actions: { flexDirection: "row", gap: 8, marginTop: 16 },
   content: {
     width: "100%",
     maxWidth: 720,
@@ -181,4 +377,5 @@ const styles = StyleSheet.create({
   item: { marginTop: 16, gap: 8 },
   caption: { fontSize: 12, lineHeight: 16 },
   chat: { height: 480, borderWidth: 1, borderRadius: 8, overflow: "hidden" },
+  bounds: { borderWidth: StyleSheet.hairlineWidth },
 });

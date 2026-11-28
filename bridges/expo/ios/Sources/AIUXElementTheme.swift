@@ -10,6 +10,15 @@ struct AIUXElementTheme {
     var values = AIEThemeValues()
     var style: UIUserInterfaceStyle = .unspecified
 
+    /// The scheme the host forced, or `nil` when the system decides.
+    var forcedScheme: ColorScheme? {
+        switch style {
+        case .light: .light
+        case .dark: .dark
+        default: nil
+        }
+    }
+
     init(json: String?) {
         guard let json,
               let root = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
@@ -19,6 +28,16 @@ struct AIUXElementTheme {
         case "light": style = .light
         case "dark": style = .dark
         default: break
+        }
+
+        // Sheets and popovers take their colour scheme from the window, not from
+        // this view, so a forced scheme uses one palette for both.
+        defer {
+            switch style {
+            case .light: values.dark = values.light
+            case .dark: values.light = values.dark
+            default: break
+            }
         }
 
         guard let colors = root["colors"] as? [String: Any] else { return }

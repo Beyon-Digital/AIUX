@@ -28,7 +28,7 @@ describe("web element wrappers", () => {
         theme={{ colorScheme: "dark", colors: { accent: "#123456" } }}
       />,
     );
-    expect(markup).toContain('class="dark"');
+    expect(markup).toContain('class="aie dark"');
     expect(markup).toContain("--primary:#123456");
   });
 });

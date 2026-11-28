@@ -7,6 +7,7 @@ import aiux.elements.model.AIETaskItemIcon
 import aiux.elements.model.AIEStepStatus
 import aiux.elements.primitives.AIEBadge
 import aiux.elements.primitives.AIEBadgeVariant
+import aiux.elements.primitives.AIEFlowRow
 import aiux.elements.primitives.AIETraceCollapsible
 import aiux.elements.primitives.AIETraceLine
 import aiux.elements.primitives.AIETraceStatus
@@ -14,8 +15,6 @@ import aiux.elements.theme.AIESpace
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -91,14 +90,9 @@ fun AIETaskItem(
 }
 
 /** Wrapping row of outline badges, used for file names and tool names. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AIEBadgeRow(labels: List<String>, modifier: Modifier = Modifier) {
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(AIESpace.s1),
-        verticalArrangement = Arrangement.spacedBy(AIESpace.s1),
-    ) {
+    AIEFlowRow(spacing = AIESpace.s1, modifier = modifier, lineSpacing = AIESpace.s1) {
         labels.forEach { label ->
             AIEBadge(text = label, variant = AIEBadgeVariant.Outline)
         }
