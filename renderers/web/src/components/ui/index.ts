@@ -1,0 +1,27 @@
+// Barrel for the vendored shadcn/ui components (`@beyond-digital/aiux-web/ui`).
+export * from "./attachment.js";
+export * from "./badge.js";
+export * from "./bubble.js";
+export * from "./button.js";
+export * from "./code-block.js";
+export * from "./collapsible.js";
+export * from "./dialog.js";
+export * from "./dropdown-menu.js";
+export * from "./hover-card.js";
+export * from "./input.js";
+export * from "./input-group.js";
+export * from "./item.js";
+export * from "./marker.js";
+export * from "./message.js";
+export * from "./message-scroller.js";
+export * from "./popover.js";
+export * from "./progress.js";
+export * from "./separator.js";
+export * from "./sheet.js";
+export * from "./spinner.js";
+export * from "./textarea.js";
+export * from "./tooltip.js";
+export * from "./trace.js";
+export { cn } from "../../lib/utils.js";
+export { useHighlightedCode } from "../../hooks/use-highlighted-code.js";
+export { highlightCode, loadHighlighter } from "../../lib/highlighter.js";

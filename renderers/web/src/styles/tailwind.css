@@ -1,0 +1,13 @@
+/*
+ * For Tailwind v4 apps:
+ *
+ *   @import "tailwindcss";
+ *   @import "@beyond-digital/aiux-web/tailwind.css";
+ *
+ * Everyone else imports the precompiled "@beyond-digital/aiux-web/styles.css".
+ */
+@import "./elements.css";
+
+@source "../components";
+@source "../elements";
+@source "../lib";
