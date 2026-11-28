@@ -1,0 +1,31 @@
+{
+  "cases": [
+    {
+      "name": "default",
+      "data": {
+        "suggestions": [
+          { "id": "sg1", "label": "Explain this error", "prompt": "Explain the error in the last test run and suggest a fix." },
+          { "id": "sg2", "label": "Write a test", "prompt": "Write unit tests for the parser module." },
+          { "id": "sg3", "label": "Summarise the diff", "prompt": "Summarise the changes in this branch for a pull request description." },
+          { "id": "sg4", "label": "Find dead code", "prompt": "Find unused exports in the shared package." }
+        ]
+      }
+    },
+    {
+      "name": "labels only",
+      "data": {
+        "suggestions": [
+          { "id": "sg1", "label": "Résumer la PR 42" },
+          { "id": "sg2", "label": "Vérifier les dépendances 检查依赖" },
+          { "id": "sg3", "label": "Show the last deploy log for the staging environment" }
+        ]
+      }
+    },
+    {
+      "name": "none",
+      "data": {
+        "suggestions": []
+      }
+    }
+  ]
+}

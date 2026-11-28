@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "name": "default",
+      "data": {
+        "id": "cp-01",
+        "label": "Before refactoring the auth module"
+      }
+    },
+    {
+      "name": "long label",
+      "data": {
+        "id": "cp-02",
+        "label": "After the first migration run, before rewriting the billing webhook handler and updating the fixtures that depend on it"
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "id": "cp-03",
+        "label": "Avant la migration du schéma 数据库迁移前"
+      }
+    }
+  ]
+}

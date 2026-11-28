@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "name": "streaming",
+      "data": {
+        "title": "Migrate the billing webhooks",
+        "description": "Move from polling to signed webhook delivery",
+        "streaming": true,
+        "defaultOpen": true,
+        "steps": [
+          { "id": "p1", "title": "Add the signing secret to the config", "status": "complete" },
+          { "id": "p2", "title": "Write the webhook receiver with signature checks", "status": "running", "detail": "Verifying the HMAC header against the raw body." },
+          { "id": "p3", "title": "Remove the polling job", "status": "pending" }
+        ]
+      }
+    },
+    {
+      "name": "complete",
+      "data": {
+        "title": "Rename the date helpers",
+        "description": "Two steps dropped after review",
+        "streaming": false,
+        "defaultOpen": true,
+        "steps": [
+          { "id": "p1", "title": "Rename formatDate to formatDateTime", "status": "complete" },
+          { "id": "p2", "title": "Update call sites in the dashboard", "status": "complete" },
+          { "id": "p3", "title": "Add a timezone test", "status": "complete" }
+        ]
+      }
+    },
+    {
+      "name": "error",
+      "data": {
+        "title": "Apply the orders schema change",
+        "streaming": false,
+        "steps": [
+          { "id": "p1", "title": "Back up the orders table", "status": "complete" },
+          {
+            "id": "p2",
+            "title": "Run the migration on staging",
+            "status": "error",
+            "detail": "The staging database rejected the change: column already exists."
+          },
+          { "id": "p3", "title": "Deploy to production", "status": "pending" }
+        ]
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "title": "Mise à jour du schéma 数据库更新",
+        "description": "Trois étapes avant la mise en production",
+        "streaming": false,
+        "steps": [
+          { "id": "p1", "title": "Sauvegarder la table des commandes", "status": "complete" },
+          { "id": "p2", "title": "Valider les index en 预发布环境", "status": "pending" }
+        ]
+      }
+    }
+  ]
+}

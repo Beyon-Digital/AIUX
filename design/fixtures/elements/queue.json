@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "name": "mixed and streaming",
+      "data": {
+        "streaming": true,
+        "items": [
+          { "id": "q1", "title": "Update the README install steps", "status": "completed" },
+          { "id": "q2", "title": "Fix the flaky checkout test", "status": "in_progress", "description": "Pins the clock so the expiry check is stable." },
+          { "id": "q3", "title": "Add the CSV export button", "status": "pending" },
+          { "id": "q4", "title": "Bump the TypeScript version", "status": "pending", "description": "Check the build still passes on Node 20." }
+        ]
+      }
+    },
+    {
+      "name": "completed only",
+      "data": {
+        "streaming": false,
+        "items": [
+          { "id": "q1", "title": "Remove the unused feature flag", "status": "completed" },
+          { "id": "q2", "title": "Delete the legacy onboarding screen", "status": "completed" }
+        ]
+      }
+    },
+    {
+      "name": "empty",
+      "data": {
+        "items": []
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "streaming": false,
+        "items": [
+          { "id": "q1", "title": "Traduire les messages d'erreur 翻訳を確認", "status": "pending" },
+          { "id": "q2", "title": "Vérifier le format de date 日期格式", "status": "in_progress", "description": "Les dates doivent suivre le fuseau horaire de l'utilisateur." }
+        ]
+      }
+    }
+  ]
+}

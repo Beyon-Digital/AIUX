@@ -1,0 +1,51 @@
+{
+  "cases": [
+    {
+      "name": "running",
+      "data": {
+        "title": "Investigating flaky checkout tests",
+        "status": "running",
+        "items": [
+          { "id": "t1", "title": "Find tests that use the shared clock", "status": "complete", "icon": "search" },
+          { "id": "t2", "title": "Read the clock helper", "status": "complete", "icon": "file", "files": ["src/checkout/clock.ts"] },
+          { "id": "t3", "title": "Check the cart expiry assertions", "status": "running", "icon": "file", "files": ["src/checkout/cart.test.ts", "src/checkout/expiry.ts"] }
+        ]
+      }
+    },
+    {
+      "name": "complete",
+      "data": {
+        "title": "Updated the lint config",
+        "status": "complete",
+        "defaultOpen": false,
+        "items": [
+          { "id": "t1", "title": "Enable the import order rule", "status": "complete", "icon": "file", "files": [".eslintrc.cjs"] },
+          { "id": "t2", "title": "Fix 14 files with the new order", "status": "complete", "icon": "none" }
+        ]
+      }
+    },
+    {
+      "name": "error",
+      "data": {
+        "title": "Migrating the settings page",
+        "status": "error",
+        "defaultOpen": true,
+        "items": [
+          { "id": "t1", "title": "Search for the old settings component", "status": "complete", "icon": "search" },
+          { "id": "t2", "title": "Update the form schema", "status": "error", "icon": "file", "files": ["src/settings/schema.ts"] }
+        ]
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "title": "Mise à jour des traductions 翻译更新",
+        "status": "pending",
+        "items": [
+          { "id": "t1", "title": "Recherche des clés manquantes", "status": "pending", "icon": "search" },
+          { "id": "t2", "title": "Mettre à jour messages.fr.json", "status": "pending", "icon": "file", "files": ["locales/fr/messages.json"] }
+        ]
+      }
+    }
+  ]
+}

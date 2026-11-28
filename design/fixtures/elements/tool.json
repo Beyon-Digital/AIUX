@@ -1,0 +1,78 @@
+{
+  "cases": [
+    {
+      "name": "input streaming",
+      "data": {
+        "id": "t1",
+        "name": "search_files",
+        "state": "input-streaming",
+        "input": { "query": "retry" },
+        "streaming": true
+      }
+    },
+    {
+      "name": "input available",
+      "data": {
+        "id": "t2",
+        "name": "run_tests",
+        "state": "input-available",
+        "input": { "path": "packages/api" },
+        "streaming": true
+      }
+    },
+    {
+      "name": "approval requested",
+      "data": {
+        "id": "t3",
+        "name": "delete_file",
+        "state": "approval-requested",
+        "input": { "path": "dist/old.js" },
+        "approval": {
+          "id": "ap-201",
+          "title": "Delete dist/old.js?",
+          "description": "This cannot be undone."
+        }
+      }
+    },
+    {
+      "name": "approval responded",
+      "data": {
+        "id": "t4",
+        "name": "run_shell",
+        "state": "approval-responded",
+        "input": { "command": "npm ci" },
+        "approval": { "id": "ap-202" },
+        "streaming": true
+      }
+    },
+    {
+      "name": "output available",
+      "data": {
+        "id": "t5",
+        "name": "read_file",
+        "state": "output-available",
+        "input": { "path": "src/config.ts" },
+        "output": { "lines": 42, "content": "export const retryLimit = 3;" }
+      }
+    },
+    {
+      "name": "output error",
+      "data": {
+        "id": "t6",
+        "name": "fetch_url",
+        "state": "output-error",
+        "input": { "url": "https://status.example-vendor.com" },
+        "errorText": "HTTP 503 from the status page. Try again later."
+      }
+    },
+    {
+      "name": "output denied",
+      "data": {
+        "id": "t7",
+        "name": "push_branch",
+        "state": "output-denied",
+        "input": { "branch": "feat/checkout-v2" }
+      }
+    }
+  ]
+}

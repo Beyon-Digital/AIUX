@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "several sources",
+      "data": {
+        "sources": [
+          { "id": "s1", "url": "https://docs.example-runtime.dev/guides/caching", "title": "Caching guide" },
+          { "id": "s2", "url": "https://blog.example-eng.io/cache-invalidation", "title": "Cache invalidation in practice" },
+          { "id": "s3", "url": "https://wiki.example-corp.net/platform/redis-ttl" }
+        ],
+        "defaultOpen": false
+      }
+    },
+    {
+      "name": "single open",
+      "data": {
+        "sources": [
+          { "id": "s1", "url": "https://support.example-vendor.com/articles/webhook-retries", "title": "Webhook retry policy" }
+        ],
+        "defaultOpen": true
+      }
+    },
+    {
+      "name": "duplicate urls",
+      "data": {
+        "sources": [
+          { "id": "s1", "url": "https://docs.example-runtime.dev/guides/caching", "title": "Caching guide" },
+          { "id": "s2", "url": "https://docs.example-runtime.dev/guides/caching", "title": "Caching guide (copy)" },
+          { "id": "s3", "url": "https://guide.example-docs.fr/cache", "title": "Guide du cache 缓存指南" }
+        ]
+      }
+    },
+    {
+      "name": "empty",
+      "data": {
+        "sources": []
+      }
+    }
+  ]
+}

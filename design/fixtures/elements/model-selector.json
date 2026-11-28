@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "default",
+      "data": {
+        "models": [
+          { "id": "fast-1", "name": "Fast", "provider": "Acme AI", "description": "Quick replies for small edits" },
+          { "id": "deep-1", "name": "Deep", "provider": "Acme AI", "description": "Longer reasoning for hard bugs" },
+          { "id": "local-7b", "name": "Local 7B", "provider": "On device" }
+        ],
+        "selectedModelId": "fast-1",
+        "efforts": [
+          { "id": "low", "label": "Low" },
+          { "id": "medium", "label": "Medium" },
+          { "id": "high", "label": "High" }
+        ],
+        "selectedEffortId": "medium"
+      }
+    },
+    {
+      "name": "no effort",
+      "data": {
+        "models": [
+          { "id": "fast-1", "name": "Fast", "provider": "Acme AI" },
+          { "id": "deep-1", "name": "Deep", "provider": "Acme AI" }
+        ],
+        "selectedModelId": "deep-1"
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "models": [
+          { "id": "compact", "name": "Modèle compact 小型", "provider": "Équipe ML", "description": "Réponses rapides et économiques" },
+          { "id": "large", "name": "Modèle large 大型", "provider": "Équipe ML" }
+        ],
+        "selectedModelId": "compact",
+        "efforts": [
+          { "id": "low", "label": "Faible 低" },
+          { "id": "high", "label": "Élevé 高" }
+        ],
+        "selectedEffortId": "low"
+      }
+    }
+  ]
+}

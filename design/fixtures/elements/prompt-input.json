@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "data": {
+        "value": "",
+        "placeholder": "Send a message",
+        "status": "ready",
+        "canAttach": true,
+        "modelSelector": {
+          "models": [
+            { "id": "fast-1", "name": "Fast", "provider": "Acme AI" },
+            { "id": "deep-1", "name": "Deep", "provider": "Acme AI" }
+          ],
+          "selectedModelId": "fast-1"
+        }
+      }
+    },
+    {
+      "name": "draft with attachment",
+      "data": {
+        "value": "Add pagination to the orders list. Keep the existing filter query params working, and add a test for the last page.",
+        "status": "ready",
+        "canAttach": true,
+        "attachments": [
+          { "id": "a1", "name": "orders-schema.sql", "mediaType": "application/sql", "sizeBytes": 2048, "state": "done" }
+        ]
+      }
+    },
+    {
+      "name": "submitted",
+      "data": {
+        "value": "Summarise the failing tests",
+        "status": "submitted",
+        "canAttach": true
+      }
+    },
+    {
+      "name": "streaming",
+      "data": {
+        "value": "",
+        "status": "streaming",
+        "canAttach": true
+      }
+    },
+    {
+      "name": "disabled",
+      "data": {
+        "value": "",
+        "placeholder": "Sign in to send messages",
+        "status": "ready",
+        "disabled": true,
+        "canAttach": false
+      }
+    }
+  ]
+}

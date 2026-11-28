@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "default",
+      "data": {
+        "usedTokens": 12300,
+        "maxTokens": 200000,
+        "inputTokens": 9800,
+        "outputTokens": 2100,
+        "reasoningTokens": 400,
+        "cachedTokens": 6500,
+        "costUsd": 0.0421,
+        "modelId": "claude-sonnet-4-5"
+      }
+    },
+    {
+      "name": "near limit",
+      "data": {
+        "usedTokens": 183500,
+        "maxTokens": 200000,
+        "inputTokens": 170200,
+        "outputTokens": 13300,
+        "modelId": "claude-sonnet-4-5"
+      }
+    },
+    {
+      "name": "empty",
+      "data": {
+        "usedTokens": 0,
+        "maxTokens": 200000
+      }
+    },
+    {
+      "name": "no cost",
+      "data": {
+        "usedTokens": 4096,
+        "maxTokens": 32000,
+        "inputTokens": 3900,
+        "outputTokens": 196,
+        "modelId": "modèle-compact-小型"
+      }
+    }
+  ]
+}

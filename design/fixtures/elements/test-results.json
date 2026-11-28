@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "name": "failed",
+      "data": {
+        "durationMs": 8421,
+        "suites": [
+          {
+            "name": "src/checkout/cart.test.ts",
+            "tests": [
+              { "name": "applies the discount code", "status": "passed", "durationMs": 42 },
+              { "name": "expires the cart after 30 minutes", "status": "failed", "durationMs": 118, "errorMessage": "expected 'expired' to equal 'active'", "errorStack": "AssertionError: expected 'expired' to equal 'active'\n    at src/checkout/cart.test.ts:57:5" }
+            ]
+          },
+          {
+            "name": "src/orders/export.test.ts",
+            "tests": [
+              { "name": "writes a header row", "status": "passed", "durationMs": 17 },
+              { "name": "skips rows with a null customer", "status": "failed", "durationMs": 64, "errorMessage": "Received length: 0, expected length: 2" }
+            ]
+          }
+        ],
+        "defaultOpen": false
+      }
+    },
+    {
+      "name": "passed with skipped",
+      "data": {
+        "durationMs": 2310,
+        "suites": [
+          {
+            "name": "src/lib/format-date.test.ts",
+            "tests": [
+              { "name": "formats UTC dates", "status": "passed", "durationMs": 4 },
+              { "name": "formats dates in Europe/Paris", "status": "passed", "durationMs": 6 },
+              { "name": "handles leap days on Windows", "status": "skipped" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "running",
+      "data": {
+        "suites": [
+          {
+            "name": "src/search/index.test.ts",
+            "tests": [
+              { "name": "ranks exact matches first", "status": "passed", "durationMs": 12 },
+              { "name": "handles unicode queries 搜索中文", "status": "running" },
+              { "name": "returns no results for empty input", "status": "running" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty",
+      "data": {
+        "suites": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "name": "approval requested",
+      "data": {
+        "id": "ap-101",
+        "title": "Run a shell command?",
+        "description": "npm test -- --watch=false in the web package.",
+        "state": "approval-requested"
+      }
+    },
+    {
+      "name": "approval responded",
+      "data": {
+        "id": "ap-102",
+        "title": "Delete the stale build cache?",
+        "description": "Removes dist/ and .turbo/ in the workspace root.",
+        "state": "approval-responded"
+      }
+    },
+    {
+      "name": "approved",
+      "data": {
+        "id": "ap-103",
+        "title": "Write to the migration file?",
+        "description": "Adds a new column to db/migrations/0042_orders.sql.",
+        "state": "output-available",
+        "approved": true
+      }
+    },
+    {
+      "name": "denied",
+      "data": {
+        "id": "ap-104",
+        "title": "Push the branch to origin?",
+        "description": "A force push will rewrite the remote history for feat/checkout-v2.",
+        "state": "output-denied",
+        "approved": false
+      }
+    }
+  ]
+}

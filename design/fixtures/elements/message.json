@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "name": "assistant streaming",
+      "data": {
+        "id": "m1",
+        "role": "assistant",
+        "text": "Here is the fix. The cache key ignores the `locale` field, so two users with different languages share the same entry.",
+        "streaming": true,
+        "avatarName": "Assistant",
+        "actions": []
+      }
+    },
+    {
+      "name": "user with attachments",
+      "data": {
+        "id": "m2",
+        "role": "user",
+        "text": "Can you check this log for the timeout?",
+        "attachments": [
+          {
+            "id": "f1",
+            "name": "build.log",
+            "mediaType": "text/plain",
+            "sizeBytes": 48213,
+            "state": "done"
+          },
+          {
+            "id": "f2",
+            "name": "dashboard-screenshot.png",
+            "mediaType": "image/png",
+            "state": "uploading",
+            "progress": 0.4
+          }
+        ],
+        "avatarName": "Jai",
+        "actions": ["edit", "copy"]
+      }
+    },
+    {
+      "name": "system error",
+      "data": {
+        "id": "m3",
+        "role": "system",
+        "text": "",
+        "errorText": "Connection lost. The response was not saved.",
+        "actions": ["retry"]
+      }
+    },
+    {
+      "name": "assistant done",
+      "data": {
+        "id": "m4",
+        "role": "assistant",
+        "text": "Done. I changed three files and added a regression test for the locale cache key.",
+        "footer": "Sent 14:32",
+        "actions": ["copy", "retry", "good", "bad"],
+        "feedback": "good"
+      }
+    }
+  ]
+}
