@@ -1,0 +1,109 @@
+{
+  "elements": [
+    {
+      "id": "chain-of-thought",
+      "name": "ChainOfThought",
+      "data": "ChainOfThoughtData"
+    },
+    {
+      "id": "chat",
+      "name": "Chat",
+      "data": "ChatData"
+    },
+    {
+      "id": "checkpoint",
+      "name": "Checkpoint",
+      "data": "CheckpointData"
+    },
+    {
+      "id": "confirmation",
+      "name": "Confirmation",
+      "data": "ConfirmationData"
+    },
+    {
+      "id": "context",
+      "name": "Context",
+      "data": "ContextData"
+    },
+    {
+      "id": "file-tree",
+      "name": "FileTree",
+      "data": "FileTreeData"
+    },
+    {
+      "id": "inline-citation",
+      "name": "InlineCitation",
+      "data": "InlineCitationData"
+    },
+    {
+      "id": "message",
+      "name": "Message",
+      "data": "MessageData"
+    },
+    {
+      "id": "model-selector",
+      "name": "ModelSelector",
+      "data": "ModelSelectorData"
+    },
+    {
+      "id": "plan",
+      "name": "Plan",
+      "data": "PlanData"
+    },
+    {
+      "id": "prompt-input",
+      "name": "PromptInput",
+      "data": "PromptInputData"
+    },
+    {
+      "id": "queue",
+      "name": "Queue",
+      "data": "QueueData"
+    },
+    {
+      "id": "reasoning",
+      "name": "Reasoning",
+      "data": "ReasoningData"
+    },
+    {
+      "id": "sources",
+      "name": "Sources",
+      "data": "SourcesData"
+    },
+    {
+      "id": "stack-trace",
+      "name": "StackTrace",
+      "data": "StackTraceData"
+    },
+    {
+      "id": "subagent",
+      "name": "Subagent",
+      "data": "SubagentData"
+    },
+    {
+      "id": "suggestion",
+      "name": "Suggestion",
+      "data": "SuggestionData"
+    },
+    {
+      "id": "task",
+      "name": "Task",
+      "data": "TaskData"
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal",
+      "data": "TerminalData"
+    },
+    {
+      "id": "test-results",
+      "name": "TestResults",
+      "data": "TestResultsData"
+    },
+    {
+      "id": "tool",
+      "name": "Tool",
+      "data": "ToolData"
+    }
+  ]
+}

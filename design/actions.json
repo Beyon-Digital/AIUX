@@ -1,0 +1,23 @@
+{
+  "aiux.composer.send": ["text", "attachmentIds", "modelId?", "effortId?"],
+  "aiux.composer.cancel": [],
+  "aiux.composer.change": ["text"],
+  "aiux.composer.attach": [],
+  "aiux.composer.attachment.remove": ["attachmentId"],
+  "aiux.model.select": ["modelId"],
+  "aiux.effort.select": ["effortId"],
+  "aiux.approval.resolve": ["approvalId", "decision"],
+  "aiux.checkpoint.restore": ["checkpointId"],
+  "aiux.suggestion.select": ["suggestionId", "prompt"],
+  "aiux.file.select": ["path"],
+  "aiux.citation.open": ["sourceId", "url"],
+  "aiux.link.open": ["url"],
+  "aiux.attachment.open": ["attachmentId"],
+  "aiux.message.copy": ["messageId"],
+  "aiux.message.retry": ["messageId"],
+  "aiux.message.edit": ["messageId"],
+  "aiux.message.feedback": ["messageId", "value"],
+  "aiux.stacktrace.openFrame": ["file", "line?", "column?"],
+  "aiux.terminal.clear": [],
+  "aiux.error.retry": ["messageId", "code?"]
+}
