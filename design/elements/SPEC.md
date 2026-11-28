@@ -47,6 +47,12 @@ Status: none = done; `running` = title shimmers; `error` = destructive colour; `
 **Markdown**: headings, paragraphs, bold, italic, strike, inline code, links (emit `aiux.link.open`), ordered/unordered/task lists, quotes, rules, tables (scroll sideways), fenced code via Code block. Incomplete syntax while streaming must not flash raw markers. Links `aiux-cite:<id>` render inline citations.
 **Message scroller**: `autoScroll` follows new content only while the reader is within 8 of the end; touch, wheel, keyboard or jump releases it; returning to the end or pressing the button resumes. A new anchor row (the user's message) settles near the top leaving a 64 peek of the previous row. Initial position start, end or last-anchor, applied before first paint. Prepending history keeps the visible row still. Round outline button, bottom centre, appears when not at end, label "Scroll to end", 200 ms fade and scale. Gap 24 between rows.
 **Input group**: bordered container radius lg; auto-growing text area; addons at block-start (attachments) and block-end (buttons); focus ring on the container.
+**Composer glass (iOS 26 and later, SwiftUI only)**: owner-approved exception to the no-glass rule, for the chat composer only.
+- The prompt input in a chat or conversation uses the system Liquid Glass material (`glassEffect`, interactive, rounded rectangle radius 24, continuous), floating 8-12 above the bottom safe area and the keyboard, with the transcript scrolling underneath it.
+- No glass on glass: controls inside stay plain; send stays a solid primary button. No custom blur, tint gradients or imitation glass.
+- iOS 18-25, and builds with an older Xcode, keep the solid bordered composer. Android and web are unchanged.
+- Default is automatic. `.aieComposerStyle(.solid)` turns glass off; `.glass` and `.automatic` use it where available.
+- The last message, the scroll-to-end button and follow-at-end must stay clear of the composer. Reduce Transparency and Increase Contrast must stay legible (use system behaviour; verify). The focus indicator stays visible.
 
 ## Elements
 
