@@ -14,7 +14,9 @@ preserved; 0.1.1 is the first installable release. See [consumer installation](i
 - Build WASM on CI, then `node bindings/wasm/js/scripts/copy-wasm.mjs` copies
   generated JS, declarations and WASM into the package's declared exports.
 - CI builds Apple/Android artifacts from the same commit. `stage-native.mjs`
-  assembles Expo's complete native payload. The Android Maven repository includes
+  assembles Expo's complete native payload; its iOS core comes from
+  `AIUXCoreFFI.xcframework.zip` (dynamic frameworks), not the static
+  `AIUXCore.xcframework.zip`. The Android Maven repository includes
   dependency POMs; the Swift distribution uses a binary target without unsafe
   repo-relative linker flags.
 - `pnpm release:pack` creates actual npm `.tgz` packages with `pnpm pack`, checks

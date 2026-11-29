@@ -13,8 +13,10 @@ pnpm --filter @beyond-digital/aiux-expo prepare:ios   # macOS: stage XCFramework
 ```
 
 - **iOS**: the pod compiles `renderers/swiftui` + generated UniFFI sources
-  and vendors `AIUXCore.xcframework` (staged by `scripts/prepare-ios.sh`,
-  macOS only).
+  and vendors `AIUXCoreFFI.xcframework` (staged by `scripts/prepare-ios.sh`,
+  macOS only). It holds the dynamic `AIUXCoreFFI.framework` for device and
+  simulator, which CocoaPods embeds in the app; this keeps the Rust unwinding
+  routine out of the app binary.
 - **Android**: the module declares `in.beyondigital.aiux:{compose,bindings}`;
   resolve via `includeBuild` + `dependencySubstitution` (see
   `examples/expo/android`), or the published AARs.

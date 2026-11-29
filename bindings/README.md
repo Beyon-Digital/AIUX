@@ -51,6 +51,12 @@ FFI surface: one object, `AiuxSession` — `create(configJson)`,
   ```swift
   .binaryTarget(name: "AIUXCoreFFI", path: "AIUXCore.xcframework")
   ```
+- The Expo package ships a second build:
+  `bash bindings/swift/package-xcframework-dynamic.sh` (run after the script
+  above) writes `build/xcframework-dynamic/AIUXCoreFFI.xcframework`, with the
+  core as a dynamic `AIUXCoreFFI.framework` for iOS device and simulator. Statically
+  linked, Rust's unwinding personality routine can push an app past the
+  linker's limit of three per binary.
 - Smoke test (`AiuxSessionTests`) mirrors the Kotlin one; verified on the
   macOS CI job (no Swift toolchain on the Linux dev box).
 

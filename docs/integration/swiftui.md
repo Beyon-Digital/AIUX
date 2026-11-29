@@ -10,7 +10,11 @@ protocol once.
 - SwiftPM: add the `AIUXSwiftUI` package and link `AIUXCore.xcframework`
   (built by `bindings/swift/package-xcframework.sh`, or the release asset).
 - CocoaPods: the XCFramework ships per-slice `libaiux_uniffi.a` so podspec
-  vendored-libraries work — same artifact.
+  vendored-libraries work — same artifact. An app that already has Swift,
+  Objective-C and C++ code linked statically can reach the linker's limit of
+  three unwinding personality routines; build the dynamic frameworks with
+  `bash bindings/swift/package-xcframework-dynamic.sh` instead
+  (`AIUXCoreFFI.xcframework`), as the Expo package does.
 - Generate bindings locally (macOS): `bash bindings/swift/generate.sh`
   (writes `Sources/AIUXCore{,FFI}`; gitignored — regenerate per version).
 

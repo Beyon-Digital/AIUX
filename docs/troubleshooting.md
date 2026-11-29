@@ -43,6 +43,12 @@ doesn't send anything itself. (`aiux.composer.submit` is no longer emitted.) Rou
 
 ## Expo / React Native
 
+**iOS link fails with `Too many personality routines for compact unwind`**
+The list includes `_rust_eh_personality` when the Rust core is linked
+statically. The Expo package must vendor the dynamic
+`AIUXCoreFFI.xcframework`; rerun `bash bridges/expo/scripts/prepare-ios.sh`
+and `pod install` if a static one is staged.
+
 **Native screens are blank / `getNativeModule` throws**
 The vendored renderer sources are staged — run
 `bash bridges/expo/scripts/prepare-ios.sh` (iOS) after regenerating the
