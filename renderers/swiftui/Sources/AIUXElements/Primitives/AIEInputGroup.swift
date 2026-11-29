@@ -204,20 +204,24 @@ private struct AIETextArea: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    func makeUIView(context: Context) -> AIEUITextView {
-        let view = AIEUITextView()
+    func makeUIView(context: Context) -> AIETextAreaView {
+        let area = AIETextAreaView()
+        let view = area.textView
         let inset = AIEInputMetrics.inset
         view.backgroundColor = .clear
-        view.textContainerInset = UIEdgeInsets(top: inset, left: inset, bottom: inset, right: inset)
+        // The vertical inset belongs to `AIETextAreaView`.
+        view.textContainerInset = UIEdgeInsets(top: 0, left: inset, bottom: 0, right: inset)
         view.textContainer.lineFragmentPadding = 0
         view.isScrollEnabled = false
+        view.clipsToBounds = false
         view.keyboardDismissMode = .interactive
-        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        area.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.delegate = context.coordinator
-        return view
+        return area
     }
 
-    func updateUIView(_ view: AIEUITextView, context: Context) {
+    func updateUIView(_ area: AIETextAreaView, context: Context) {
+        let view = area.textView
         let coordinator = context.coordinator
         coordinator.parent = self
         view.onSubmit = { [weak coordinator] in coordinator?.parent.onSubmit() }
@@ -241,21 +245,21 @@ private struct AIETextArea: UIViewRepresentable {
             DispatchQueue.main.async { view.resignFirstResponder() }
         }
         view.accessibilityLabel = label
-        view.invalidateIntrinsicContentSize()
+        area.invalidateIntrinsicContentSize()
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: AIEUITextView, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: AIETextAreaView, context: Context) -> CGSize? {
         let width = AIEInputMetrics.width(proposed: proposal.width, current: uiView.bounds.width)
-        let content = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let textView = uiView.textView
+        let text = textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+        let content = text + AIEInputMetrics.inset * 2
         let height = AIEInputMetrics.height(
             content: content,
-            lineHeight: (uiView.font ?? .systemFont(ofSize: fontSize)).lineHeight,
+            lineHeight: (textView.font ?? .systemFont(ofSize: fontSize)).lineHeight,
             maxLines: maxLines,
             inset: AIEInputMetrics.inset
         )
-        // Not scrollable until it overflows, so drags reach the surrounding scroll view.
-        let overflows = content.rounded(.up) > height
-        if uiView.isScrollEnabled != overflows { uiView.isScrollEnabled = overflows }
+        uiView.setScrolls(content.rounded(.up) > height)
         return CGSize(width: width, height: height)
     }
 
@@ -270,7 +274,7 @@ private struct AIETextArea: UIViewRepresentable {
         func textViewDidChange(_ textView: UITextView) {
             syncedText = textView.text
             parent.text = textView.text
-            textView.invalidateIntrinsicContentSize()
+            textView.superview?.invalidateIntrinsicContentSize()
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) { focusChanged(true) }
@@ -283,8 +287,54 @@ private struct AIETextArea: UIViewRepresentable {
     }
 }
 
+/// Holds the text view inside the field's vertical padding. Text that scrolls is
+/// then cut between lines; inside the text view's own insets, half of the next
+/// line showed in the padding.
+final class AIETextAreaView: UIView {
+    let textView = AIEUITextView()
+    private var revealsCaret = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        textView.touchOutset = AIEInputMetrics.inset
+        addSubview(textView)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// Not scrollable until it overflows, so drags reach the surrounding scroll view.
+    func setScrolls(_ scrolls: Bool) {
+        guard textView.isScrollEnabled != scrolls else { return }
+        textView.isScrollEnabled = scrolls
+        // Selection handles may hang over the edge of text that fits.
+        textView.clipsToBounds = scrolls
+        revealsCaret = scrolls
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let inset = AIEInputMetrics.inset
+        textView.frame = CGRect(
+            x: 0, y: inset, width: bounds.width, height: max(0, bounds.height - inset * 2))
+        // UIKit does not move to the caret when typed text first overflows.
+        if revealsCaret && textView.isFirstResponder {
+            textView.layoutIfNeeded()
+            textView.scrollRangeToVisible(textView.selectedRange)
+        }
+        revealsCaret = false
+    }
+}
+
 final class AIEUITextView: UITextView {
     var onSubmit: () -> Void = {}
+    /// How far above and below the text a touch still reaches it.
+    var touchOutset: CGFloat = 0
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        bounds.insetBy(dx: 0, dy: -touchOutset).contains(point)
+    }
 
     /// Key commands come from hardware keyboards only, so the software
     /// Return key keeps inserting newlines.

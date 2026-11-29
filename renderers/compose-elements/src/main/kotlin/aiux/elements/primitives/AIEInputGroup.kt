@@ -5,6 +5,7 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.KeyCharacterMap
 import android.view.View
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -101,6 +103,13 @@ fun aiePerformConfirmHaptic(view: View): Boolean =
     view.performHapticFeedback(aieConfirmHapticConstant(Build.VERSION.SDK_INT))
 
 /**
+ * The container's border; while focused it is the ring. The ring sits inside the edge, as on
+ * SwiftUI: the composer fills its host view, which would clip a ring drawn outside.
+ */
+internal fun aieInputGroupBorder(focused: Boolean, input: Color, ring: Color): BorderStroke =
+    if (focused) BorderStroke(2.dp, ring) else BorderStroke(1.dp, input)
+
+/**
  * Bordered container with an auto-growing text area and optional addons above and below it.
  * The caller owns the draft and decides whether [onSubmit] may send. Apply keyboard insets
  * (`imePadding`) outside.
@@ -138,10 +147,9 @@ fun AIEInputGroup(
         Column(
             modifier
                 .fillMaxWidth()
-                .aieFocusRing(focused, colors.ring, AIERadius.lg)
                 .clip(shape)
                 .background(colors.background)
-                .border(1.dp, colors.input, shape),
+                .border(aieInputGroupBorder(focused, colors.input, colors.ring), shape),
         ) {
             if (blockStart != null) {
                 Box(Modifier.fillMaxWidth().padding(start = AIESpace.s3, top = AIESpace.s3, end = AIESpace.s3)) {
