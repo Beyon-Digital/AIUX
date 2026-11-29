@@ -42,31 +42,32 @@ const aliases: Record<string, keyof typeof languages> = {
 const THEME = "aiux-tokens"
 
 function rule(token: string, scope: string[]) {
-  return { scope, settings: { foreground: `var(--${token})` } }
+  const foreground = `var(--${token}, var(--aie-default-${token}))`
+  return { scope, settings: { foreground } }
 }
 
 // Every colour is a design token, so one theme serves light and dark.
 const theme: ThemeRegistration = {
   name: THEME,
   colors: {
-    "editor.foreground": "var(--foreground)",
-    "editor.background": "var(--background)",
-    "terminal.ansiBlack": "var(--foreground)",
-    "terminal.ansiRed": "var(--destructive)",
-    "terminal.ansiGreen": "var(--success)",
-    "terminal.ansiYellow": "var(--warning)",
-    "terminal.ansiBlue": "var(--syntax-number)",
-    "terminal.ansiMagenta": "var(--syntax-function)",
-    "terminal.ansiCyan": "var(--syntax-string)",
-    "terminal.ansiWhite": "var(--muted-foreground)",
-    "terminal.ansiBrightBlack": "var(--muted-foreground)",
-    "terminal.ansiBrightRed": "var(--destructive)",
-    "terminal.ansiBrightGreen": "var(--success)",
-    "terminal.ansiBrightYellow": "var(--warning)",
-    "terminal.ansiBrightBlue": "var(--syntax-number)",
-    "terminal.ansiBrightMagenta": "var(--syntax-function)",
-    "terminal.ansiBrightCyan": "var(--syntax-string)",
-    "terminal.ansiBrightWhite": "var(--foreground)",
+    "editor.foreground": "var(--foreground, var(--aie-default-foreground))",
+    "editor.background": "var(--background, var(--aie-default-background))",
+    "terminal.ansiBlack": "var(--foreground, var(--aie-default-foreground))",
+    "terminal.ansiRed": "var(--destructive, var(--aie-default-destructive))",
+    "terminal.ansiGreen": "var(--success, var(--aie-default-success))",
+    "terminal.ansiYellow": "var(--warning, var(--aie-default-warning))",
+    "terminal.ansiBlue": "var(--syntax-number, var(--aie-default-syntax-number))",
+    "terminal.ansiMagenta": "var(--syntax-function, var(--aie-default-syntax-function))",
+    "terminal.ansiCyan": "var(--syntax-string, var(--aie-default-syntax-string))",
+    "terminal.ansiWhite": "var(--muted-foreground, var(--aie-default-muted-foreground))",
+    "terminal.ansiBrightBlack": "var(--muted-foreground, var(--aie-default-muted-foreground))",
+    "terminal.ansiBrightRed": "var(--destructive, var(--aie-default-destructive))",
+    "terminal.ansiBrightGreen": "var(--success, var(--aie-default-success))",
+    "terminal.ansiBrightYellow": "var(--warning, var(--aie-default-warning))",
+    "terminal.ansiBrightBlue": "var(--syntax-number, var(--aie-default-syntax-number))",
+    "terminal.ansiBrightMagenta": "var(--syntax-function, var(--aie-default-syntax-function))",
+    "terminal.ansiBrightCyan": "var(--syntax-string, var(--aie-default-syntax-string))",
+    "terminal.ansiBrightWhite": "var(--foreground, var(--aie-default-foreground))",
   },
   settings: [
     rule("syntax-comment", ["comment", "punctuation.definition.comment"]),

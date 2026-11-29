@@ -8,7 +8,7 @@ runtime as described below.
 
 | Platform | Where colours come from | Override with |
 | --- | --- | --- |
-| Web | CSS custom properties in `tokens.css` (`--background`, `--primary`, `--muted-foreground`, `--syntax-*`, `--radius`) | Your own stylesheet after the AIUX stylesheet, or a scoped container |
+| Web | CSS custom properties (`--background`, `--primary`, `--muted-foreground`, `--syntax-*`, `--radius`), with defaults from `tokens.css` | Set the property on `:root` or any container |
 | SwiftUI | `AIEPalette.light` and `AIEPalette.dark` | `.aieTheme(AIEThemeValues(light:dark:))` |
 | Compose | `AIEPalette.Light` and `AIEPalette.Dark` | `AIETheme(light = ..., dark = ...)` |
 | Expo | Native defaults | The `theme` prop on any element view |
@@ -17,9 +17,10 @@ runtime as described below.
 
 Each platform follows the system appearance unless you say otherwise.
 
-- **Web.** The tokens switch on the `.dark` class and on
+- **Web.** The default tokens switch on the `.dark` and `.light` classes and on
   `prefers-color-scheme: dark`. A `.dark` class on a parent makes a subtree dark
-  regardless of the system.
+  regardless of the system. A property you set yourself applies in every scheme
+  unless you scope it, so set it for `.dark` as well.
 - **SwiftUI.** Views read the palette for the current `ColorScheme`. Set
   `.preferredColorScheme` on a parent to force one.
 - **Compose.** `AIETheme(darkTheme = ...)` picks the palette. The default is the
@@ -29,12 +30,17 @@ Each platform follows the system appearance unless you say otherwise.
 
 ## Web
 
-Redeclare the custom properties after the AIUX stylesheet. Load your stylesheet
-second, so your `:root` rule wins at equal specificity. A scoped container works
-too, because the properties inherit.
+AIUX never declares these properties on your page. Element roots and portals
+(`.aie`) and conversations (`.aiux`) declare defaults under other names
+(`--aie-default-background` and so on), and the styles read
+`var(--background, var(--aie-default-background))`. A property you set on `:root`,
+on a container or on an element root therefore wins, whatever the load order.
+It also means that elements pick up properties of the same name which your app
+already defines. Their values must be complete CSS colours, not bare channels
+such as `0 0% 100%`.
 
 ```css
-/* In your app stylesheet, loaded after @beyond-digital/aiux-web/styles.css */
+/* In your app stylesheet */
 :root {
   --primary: oklch(0.55 0.2 290);
   --primary-foreground: oklch(0.99 0 0);
@@ -52,7 +58,13 @@ too, because the properties inherit.
 ```
 
 Element roots carry a `data-slot` attribute and an `aie` class. Target
-`data-slot` rather than internal class names.
+`data-slot` rather than internal class names. If you use parts from
+`@beyond-digital/aiux-web/ui` on their own, put them inside an element with the
+`aie` class, which gives them their defaults and reset.
+
+The stylesheet also works inside a shadow root: add it to the shadow root as it
+is. Properties set outside the shadow root inherit into it, but a `.dark` class
+outside it is not seen, so put the class inside.
 
 If you change `tokens.css` itself, regenerate with
 `node tools/gen-tokens.mjs`. Overriding at runtime is usually enough.

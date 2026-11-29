@@ -69,6 +69,9 @@ import {
   Response,
 } from "../../src/elements/index.js";
 
+/** A design token as the highlighter names it: the host's, else AIUX's default. */
+const token = (name: string) => `var(--${name}, var(--aie-default-${name}))`;
+
 beforeAll(() => {
   // jsdom has no layout observers; Radix and the message scroller need them.
   class Observer {
@@ -291,15 +294,15 @@ describe("primitives", () => {
     // machine can exceed. Compiled patterns are cached, so a retry completes.
     const ts = await vi.waitFor(async () => {
       const found = await colours('const name = "aiux" // note', "ts");
-      expect(found).toContain("var(--syntax-comment)");
+      expect(found).toContain(token("syntax-comment"));
       return found;
     }, 4000);
-    expect(ts).toContain("var(--syntax-keyword)");
-    expect(ts).toContain("var(--syntax-string)");
+    expect(ts).toContain(token("syntax-keyword"));
+    expect(ts).toContain(token("syntax-string"));
 
     const ansi = await colours("\u001b[31mfail\u001b[0m \u001b[32mok\u001b[0m", "ansi");
-    expect(ansi).toContain("var(--destructive)");
-    expect(ansi).toContain("var(--success)");
+    expect(ansi).toContain(token("destructive"));
+    expect(ansi).toContain(token("success"));
     for (const colour of [...ts, ...ansi]) expect(colour).not.toMatch(/#/);
 
     expect(await highlightCode("x", "not-a-language")).toBeNull();
@@ -343,7 +346,7 @@ describe("Response", () => {
     expect(screen.getByRole("table")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Copy" })).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByText("const").style.color).toBe("var(--syntax-keyword)"),
+      expect(screen.getByText("const").style.color).toBe(token("syntax-keyword")),
     );
   });
 

@@ -19,9 +19,12 @@ const compiled = join(styles, "compiled.tmp.css");
 execFileSync(process.execPath, [cli, "-i", join(src, "styles", "build.css"), "-o", compiled], {
   stdio: "inherit",
 });
+// tw-animate-css and the vendored shadcn utilities read `--spacing` bare, and the
+// precompiled sheet declares no theme variables.
+const elements = readFileSync(compiled, "utf8").replaceAll("var(--spacing)", "var(--spacing, 0.25rem)");
 writeFileSync(
   join(dist, "styles.css"),
-  `${readFileSync(join(src, "styles.css"), "utf8")}\n${readFileSync(compiled, "utf8")}`,
+  `${readFileSync(join(src, "styles.css"), "utf8")}\n${elements}`,
 );
 rmSync(compiled);
 

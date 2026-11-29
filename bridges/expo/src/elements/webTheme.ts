@@ -1,5 +1,5 @@
 import type { AIUXColorRole, AIUXColorRoles, AIUXThemeInput } from "../types.js";
-import { LIGHT_TOKEN_VARS } from "./lightTokens.js";
+import { DARK_TOKEN_VARS, LIGHT_TOKEN_VARS } from "./schemeTokens.js";
 
 /**
  * AIUX theme roles → the shadcn variables the web elements read. Matches the
@@ -62,7 +62,9 @@ export function resolveWebTheme(
       : undefined;
   const scheme = forced ?? (systemDark ? "dark" : "light");
   const vars: Record<string, string> =
-    forced === "light" ? { ...LIGHT_TOKEN_VARS } : {};
+    forced === undefined
+      ? {}
+      : { ...(forced === "dark" ? DARK_TOKEN_VARS : LIGHT_TOKEN_VARS) };
 
   const colors = input?.colors;
   if (colors) {
