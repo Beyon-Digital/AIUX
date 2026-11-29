@@ -1,5 +1,6 @@
 package aiux.elements.primitives
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +48,8 @@ import kotlin.math.roundToInt
 enum class AIEAttachmentSize { Default, Sm, Xs }
 
 /**
- * A file chip. Shows an icon, the name and a status line: size when done, percentage while
+ * A file chip. Shows an icon (for an `image/` file with a `file:`, `content:`, `data:` or web
+ * URL, the picture itself once it has loaded), the name and a status line: size when done, percentage while
  * uploading, "Processing" while processing, the error text on failure. Uploading and processing
  * shimmer the name. [onClick] makes the info area a button; [onRemove] adds a remove button.
  * [vertical] stacks the icon above the text.
@@ -171,6 +176,10 @@ private fun AttachmentMedia(data: AIEAttachmentData, size: AIEAttachmentSize, fa
         data.mediaType?.startsWith("image/") == true -> AIEIconName.Image
         else -> AIEIconName.File
     }
+    val thumbnail = rememberAIEThumbnail(
+        url = aieThumbnailUrl(data),
+        sizePx = with(LocalDensity.current) { box.roundToPx() },
+    )
     Box(
         modifier = Modifier
             .size(box)
@@ -178,7 +187,17 @@ private fun AttachmentMedia(data: AIEAttachmentData, size: AIEAttachmentSize, fa
             .background(colors.muted),
         contentAlignment = Alignment.Center,
     ) {
-        AIEIcon(name = name, size = icon, tint = if (failed) colors.destructive else colors.mutedForeground)
+        if (thumbnail != null) {
+            // The name beside it describes the file.
+            Image(
+                bitmap = thumbnail,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            AIEIcon(name = name, size = icon, tint = if (failed) colors.destructive else colors.mutedForeground)
+        }
     }
 }
 
