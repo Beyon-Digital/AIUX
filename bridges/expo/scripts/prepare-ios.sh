@@ -4,7 +4,8 @@
 #   1. Regenerate the UniFFI Swift binding (`AIUXCore.swift` + FFI headers).
 #   2. Build the static `AIUXCore.xcframework`, then the dynamic one this
 #      package ships (iOS device + simulator frameworks).
-#   3. Copy the dynamic one into `ios/vendor/` for `s.vendored_frameworks`.
+#   3. Copy the dynamic one into `ios/vendor/` for `s.vendored_frameworks`,
+#      and its dSYM beside it.
 #   4. Stage the renderer + generated binding sources under ios/vendor/staged/
 #      — podspec source_files must live under the pod root, so the repo-root
 #      sources are copied rather than referenced via ../..
@@ -20,10 +21,16 @@ bash "$REPO_ROOT/bindings/swift/package-xcframework.sh"
 bash "$REPO_ROOT/bindings/swift/package-xcframework-dynamic.sh"
 
 rm -rf "$BRIDGE_DIR/ios/vendor/AIUXCore.xcframework" \
-  "$BRIDGE_DIR/ios/vendor/AIUXCoreFFI.xcframework" "$BRIDGE_DIR/ios/vendor/staged"
+  "$BRIDGE_DIR/ios/vendor/AIUXCoreFFI.xcframework" \
+  "$BRIDGE_DIR/ios/vendor/AIUXCoreFFI.dSYMs" "$BRIDGE_DIR/ios/vendor/staged"
 mkdir -p "$BRIDGE_DIR/ios/vendor/staged"
 cp -R "$REPO_ROOT/bindings/swift/build/xcframework-dynamic/AIUXCoreFFI.xcframework" \
   "$BRIDGE_DIR/ios/vendor/AIUXCoreFFI.xcframework"
+# Absent when AIUX_APPLE_TARGETS builds no device slice.
+if [ -d "$REPO_ROOT/bindings/swift/build/xcframework-dynamic/AIUXCoreFFI.dSYMs" ]; then
+  cp -R "$REPO_ROOT/bindings/swift/build/xcframework-dynamic/AIUXCoreFFI.dSYMs" \
+    "$BRIDGE_DIR/ios/vendor/AIUXCoreFFI.dSYMs"
+fi
 
 # Renderer + generated UniFFI binding compile into the pod target.
 cp -R "$REPO_ROOT/renderers/swiftui/Sources/AIUXElements" \

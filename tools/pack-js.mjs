@@ -20,7 +20,7 @@ for (const dir of jsPackages.filter(p => !process.argv.includes('--js-only') || 
   if (!list.includes('package/LICENSE')) throw new Error(`${pkg.name}: missing license`);
   if (dir === 'bridges/expo') {
     const maven = (artifact, ext) => `android/vendor/maven/in/beyondigital/aiux/${artifact}/${pkg.version}/${artifact}-${pkg.version}.${ext}`;
-    for (const target of ['ios/vendor/AIUXCoreFFI.xcframework/Info.plist', 'ios/vendor/AIUXCoreFFI.xcframework/ios-arm64/AIUXCoreFFI.framework/AIUXCoreFFI', 'ios/vendor/AIUXCoreFFI.xcframework/ios-arm64_x86_64-simulator/AIUXCoreFFI.framework/AIUXCoreFFI', 'ios/vendor/staged/AIUXCore/AIUXCore.swift', 'ios/vendor/staged/AIUXElements/Generated/AIETokens.swift', maven('bindings', 'aar'), maven('compose', 'pom'), maven('elements', 'aar'), maven('elements', 'pom')]) {
+    for (const target of ['ios/vendor/AIUXCoreFFI.xcframework/Info.plist', 'ios/vendor/AIUXCoreFFI.xcframework/ios-arm64/AIUXCoreFFI.framework/AIUXCoreFFI', 'ios/vendor/AIUXCoreFFI.xcframework/ios-arm64_x86_64-simulator/AIUXCoreFFI.framework/AIUXCoreFFI', 'ios/vendor/AIUXCoreFFI.xcframework/ios-arm64/AIUXCoreFFI.framework/PrivacyInfo.xcprivacy', 'ios/vendor/AIUXCoreFFI.xcframework/ios-arm64_x86_64-simulator/AIUXCoreFFI.framework/PrivacyInfo.xcprivacy', 'ios/vendor/AIUXCoreFFI.dSYMs/AIUXCoreFFI.framework.dSYM/Contents/Resources/DWARF/AIUXCoreFFI', 'ios/vendor/staged/AIUXCore/AIUXCore.swift', 'ios/vendor/staged/AIUXElements/Generated/AIETokens.swift', maven('bindings', 'aar'), maven('compose', 'pom'), maven('elements', 'aar'), maven('elements', 'pom')]) {
       if (!list.includes('package/' + target)) throw new Error(`Expo native asset missing: ${target}`);
     }
   }

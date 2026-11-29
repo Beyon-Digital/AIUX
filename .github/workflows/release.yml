@@ -103,7 +103,8 @@ jobs:
           cd bindings/swift/build/xcframework
           zip -r "$GITHUB_WORKSPACE/dist/AIUXCore.xcframework.zip" AIUXCore.xcframework
           cd "$GITHUB_WORKSPACE/bindings/swift/build/xcframework-dynamic"
-          zip -r "$GITHUB_WORKSPACE/dist/AIUXCoreFFI.xcframework.zip" AIUXCoreFFI.xcframework
+          zip -r "$GITHUB_WORKSPACE/dist/AIUXCoreFFI.xcframework.zip" \
+            AIUXCoreFFI.xcframework AIUXCoreFFI.dSYMs
           cd "$GITHUB_WORKSPACE"
           tar -czf dist/aiux-swift-bindings.tar.gz \
             -C bindings/swift Sources/AIUXCore Sources/AIUXCoreFFI Package.swift
