@@ -156,7 +156,7 @@ function tokenSections(root) {
     'Durations in milliseconds. SwiftUI exposes them in seconds.',
     table(['Token', 'Milliseconds'], rows('motion', (v) => [String(v)])),
   ];
-  const css = read(root, PATHS.webTokens).match(/^\s*--aie-[\w-]+:[^;]*;/gm) ?? [];
+  const css = read(root, PATHS.webTokens).match(/^\s*--aie-collapse-[\w-]+:[^;]*;/gm) ?? [];
   const properties = [...new Set(css.map((l) => l.trim()))];
   if (properties.length) {
     motion.push(`Web custom properties, from ${link(PATHS.webTokens)}:`, fence('css', properties.join('\n')));

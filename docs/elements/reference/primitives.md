@@ -2186,6 +2186,26 @@ public enum AIEClipboard {
 }
 ```
 
+#### `AIEReportedSize`
+
+Source: [`renderers/swiftui/Sources/AIUXElements/Foundation/AIEReportedSize.swift`](../../../renderers/swiftui/Sources/AIUXElements/Foundation/AIEReportedSize.swift).
+
+What a host view last reported for an element's content, so an unchanged
+size is not sent twice.
+
+```swift
+public struct AIEReportedSize {
+    public init()
+
+    /**
+     * The size to report, its height rounded up to a whole point, or `nil` when
+     * there is nothing new. A zero width means the host has not been laid out,
+     * so its height is not real either.
+     */
+    public mutating func report(_ size: CGSize) -> CGSize?
+}
+```
+
 #### `AIETextStyle`
 
 Source: [`renderers/swiftui/Sources/AIUXElements/Foundation/AIEText.swift`](../../../renderers/swiftui/Sources/AIUXElements/Foundation/AIEText.swift).
@@ -3657,7 +3677,8 @@ enum class AIEAttachmentSize {
 
 Source: [`renderers/compose-elements/src/main/kotlin/aiux/elements/primitives/AIEAttachment.kt`](../../../renderers/compose-elements/src/main/kotlin/aiux/elements/primitives/AIEAttachment.kt).
 
-A file chip. Shows an icon, the name and a status line: size when done, percentage while
+A file chip. Shows an icon (for an `image/` file with a `file:`, `content:`, `data:` or web
+URL, the picture itself once it has loaded), the name and a status line: size when done, percentage while
 uploading, "Processing" while processing, the error text on failure. Uploading and processing
 shimmer the name. [onClick] makes the info area a button; [onRemove] adds a remove button.
 [vertical] stacks the icon above the text.
