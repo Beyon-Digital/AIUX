@@ -6,8 +6,10 @@ import AIUXElements
 #endif
 
 /// Hosts one SwiftUI element behind the Expo view boundary. In intrinsic
-/// sizing the measured height is written to this view's Yoga style
-/// (`setStyleSize`, width left to Yoga) and also sent as `onContentSize`.
+/// sizing the measured height is sent as `onContentSize`, and the JS wrapper
+/// sets it as the view's style height. Writing it to Yoga from here
+/// (`setStyleSize`) would commit and mount the whole tree synchronously, once
+/// for every element in a mounting list.
 public final class AIUXElementView: ExpoView {
 
     private let onElementEvent = EventDispatcher()
@@ -15,6 +17,7 @@ public final class AIUXElementView: ExpoView {
 
     var pending = AIUXElementProps()
 
+    private var reportedSize = AIEReportedSize()
     private let model: AIUXElementModel
     private let hostingController: UIHostingController<AIUXElementRootView>
 
@@ -44,12 +47,10 @@ public final class AIUXElementView: ExpoView {
         onElementEvent(["action": event.action, "payloadJson": payload])
     }
 
-    private func report(_ size: CGSize) {
-        // A zero width means Yoga has not laid the view out: the height is not real.
-        guard !model.props.fillsHost, size.width > 0 else { return }
-        let height = size.height.rounded(.up)
-        setStyleSize(nil, height: NSNumber(value: Double(height)))
-        onContentSize(["width": Double(size.width), "height": Double(height)])
+    private func report(_ measured: CGSize) {
+        guard !model.props.fillsHost, let size = reportedSize.report(measured) else { return }
+        // Events are queued, so a list of new elements resizes in one commit.
+        onContentSize(["width": Double(size.width), "height": Double(size.height)])
     }
 
     public override func layoutSubviews() {

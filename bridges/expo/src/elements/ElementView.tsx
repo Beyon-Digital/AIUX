@@ -61,8 +61,8 @@ export function createNativeElement<T>(
     theme,
     sizing = defaultSizing,
   }: AIElementProps<T>) {
-    // The native view sizes its own Yoga node. This height is the fallback for
-    // when that update is dropped; both come from the same measurement.
+    // The content height the native view measured. iOS is sized by this alone;
+    // Android also writes it to its own Yoga node.
     const [height, setHeight] = useState<number>();
     const propsJson = useMemo(() => JSON.stringify(data), [data]);
     const themeJson = useMemo(
@@ -85,7 +85,7 @@ export function createNativeElement<T>(
 
     return (
       <NativeView
-        // Native keeps the measured height on its Yoga node, so remount when
+        // Android keeps the measured height on its Yoga node, so remount when
         // the sizing mode changes.
         key={sizing}
         element={element}
