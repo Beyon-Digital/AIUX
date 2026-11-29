@@ -80,6 +80,15 @@ class AIUXElementView(context: Context, appContext: AppContext) :
         super.onLayout(changed, l, t, r, b)
     }
 
+    // React Native also lays out detached views (rows a list has clipped), and
+    // nothing lays them out again when they come back, so the passes skipped
+    // above are redone here. Posted by `requestLayout`: the children are not
+    // attached yet.
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        requestLayout()
+    }
+
     @Composable
     private fun ElementContent() {
         val element = elementId
