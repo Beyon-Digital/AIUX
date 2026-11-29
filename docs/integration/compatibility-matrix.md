@@ -1,4 +1,4 @@
-# Compatibility Matrix — v0.2.0-rc.1
+# Compatibility Matrix — v0.3.0
 
 Protocol versions × renderer versions × platform minimums. Policy rules:
 `docs/integration/compatibility-policy.md`.
@@ -7,18 +7,21 @@ Protocol versions × renderer versions × platform minimums. Policy rules:
 
 | Protocol | Rust core | SwiftUI | Compose | Expo | Web | Flutter | Dart bindings |
 |----------|-----------|---------|---------|------|-----|---------|---------------|
+| `0.1`, `0.2` | `0.3.0` | `0.3.0` | `0.3.0` | `0.3.0` (SDK 57) | `0.3.0` | `0.3.0` | `0.3.0` |
 | `0.1` | `0.2.0-rc.1` | `0.2.0-rc.1` | `0.2.0-rc.1` | `0.2.0-rc.1` (SDK 57) | `0.2.0-rc.1` | `0.2.0-rc.1` | `0.2.0-rc.1` |
 | `0.1` | `0.1.1` | `0.1.1` | `0.1.1` | `0.1.1` (SDK 57) | `0.1.1` | `0.1.1` | `0.1.1` |
 
-`0.2.0-rc.1` is the current release candidate (npm `next`, GitHub prerelease
-`v0.2.0-rc.1`); `0.1.1` remains the published stable (npm `latest`, GitHub
-release `v0.1.1`). `v0.1.0` exists only as an immutable tag/draft — it was
+`0.3.0` is the current stable release (npm `latest`, GitHub release `v0.3.0`);
+`0.2.0-rc.1` and `0.1.1` are earlier releases. `v0.1.0` exists only as an
+immutable tag/draft — it was
 never published to a registry and must not be installed.
 
 Every component reports its target (`AIUXSwiftUI.protocolVersion`,
-`aiuxProtocolVersion`, JS `aiux-core` version). `0.1` wire payloads are
-interchangeable across all `0.1.x` and `0.2.x` components; additive
-producer↔renderer skew is tolerated per the policy doc.
+`aiuxProtocolVersion`, JS `aiux-core` version). The `0.3.0` core accepts
+protocol `0.1` and `0.2`; earlier cores reject `0.2`
+([ADR 0008](../adr/0008-protocol-0.2-elements.md)). Flutter `0.3.0` shows the
+new `0.2` part kinds as unsupported. Additive producer↔renderer skew is
+tolerated per the policy doc.
 
 ## Platform minimums
 
@@ -27,7 +30,7 @@ producer↔renderer skew is tolerated per the policy doc.
 | SwiftUI renderer + `AIUXCore` XCFramework | iOS 18 / macOS 15 (Package.swift `platforms:`) | Xcode 26 on macos-26, simulator + macOS — CI (`swift-bindings`, `expo-ios`) |
 | Compose renderer + kotlin bindings | `minSdk 24` (Android 7.0); `compileSdk 36`; JDK 17 | API 34 emulator — CI (`kotlin-bindings`, `expo-android`) |
 | Expo bridge | Expo SDK **≥57** (`peer: >=57.0.0`), `react-native >=0.86`, `react` 19.2.x | SDK `~57.0.26` / RN `0.86.3` / react `19.2.3` — examples/expo |
-| Web renderer | React **≥18.3** (`peer`); modern evergreen browsers (ES2020+, WASM) | react `19.2.3` + `react-dom 19.2.3`, jsdom + Chromium — CI (`js`, `web-build`) |
+| Web renderer | React **≥19** (`peer`); modern evergreen browsers (ES2020+, WASM) | react `19.2.3` + `react-dom 19.2.3`, jsdom + Chromium — CI (`js`, `web-build`) |
 | Flutter renderer | Dart `>=3.4.0 <4.0.0`, Flutter stable | CI `subosito/flutter-action@stable` |
 | wasm core | `wasm32-unknown-unknown`, `wasm-bindgen 0.2.129` (locked to Cargo.lock) | node 22 + browser — CI |
 | Rust core | rustc stable ≥1.85 (edition 2021, workspace) | `dtolnay/rust-toolchain@stable` — CI |

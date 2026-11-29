@@ -77,6 +77,15 @@ if (tagName === "v0.1.1") {
   console.log("");
   console.log("Install: `npm install @beyond-digital/aiux-web@0.1.1 @beyond-digital/aiux-core@0.1.1` or `npx expo install @beyond-digital/aiux-expo@0.1.1`. See [all consumer commands](https://github.com/Beyon-Digital/AIUX/blob/v0.1.1/docs/integration/install.md).");
   console.log("");
+} else if (tagName === "v0.3.0") {
+  console.log("Adds the AI Elements libraries (21 elements) for web, SwiftUI, Compose and Expo, and protocol 0.2. Published to npm `latest`. SwiftUI and Android ship as bundles attached to this release; Rust and Flutter use Git dependencies.");
+  console.log("");
+  console.log(`**Breaking changes** ([migration guide](https://github.com/Beyon-Digital/AIUX/blob/v0.3.0/docs/elements/migration-0.3.md)): iOS 18 and macOS 15 minimum; React 19; unified action ids and payloads; changed web DOM and CSS classes. The core accepts protocol 0.1 and 0.2; earlier cores reject 0.2.`);
+  console.log("");
+  console.log("The owner approved a stable release on 2026-11-29. Physical devices, iPad, an iOS 18 runtime, VoiceOver and TalkBack were not checked for the element libraries. CI validates package contents, clean JS/WASM installs and native consumer compilation; compilation does not establish manual accessibility coverage.");
+  console.log("");
+  console.log("Install: `npm install @beyond-digital/aiux-web@0.3.0 @beyond-digital/aiux-core@0.3.0` or `npx expo install @beyond-digital/aiux-expo@0.3.0`. See [all consumer commands](https://github.com/Beyon-Digital/AIUX/blob/v0.3.0/docs/integration/install.md).");
+  console.log("");
 } else if (tagName.includes("-")) {
   const v = tagName.slice(1);
   console.log(`Release candidate ${v}: published to the npm \`next\` dist-tag and marked as a GitHub prerelease. This is not a stable release — npm \`latest\` continues to resolve the most recent stable version. Every versioned manifest on this tag carries ${v}; verify integrity via \`release-manifest.json\` and \`SHA256SUMS\`.`);

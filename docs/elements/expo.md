@@ -4,10 +4,10 @@ Source: [`bridges/expo/src/elements`](../../bridges/expo/src/elements). Import f
 `@beyond-digital/aiux-expo/elements`. On web, the same import resolves to the web
 elements (`index.web.ts`), so one codebase renders on native and on web.
 
-> **Status:** Expo native builds have not yet been verified, and the element
-> views have not been run on physical iOS or Android devices. Use the
-> simulator or emulator gallery to check your own setup before relying on these
-> views. Expo Go cannot load the native module; use a development build.
+> **Status:** the Expo example builds and runs on an iOS simulator and an Android
+> emulator. The element views have not been run on physical iOS or Android
+> devices. Check your own setup on a simulator or emulator before relying on
+> these views. Expo Go cannot load the native module; use a development build.
 
 ## Model
 

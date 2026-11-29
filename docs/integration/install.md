@@ -1,13 +1,14 @@
 # Consumer installation
 
 AIUX first-party code is MIT. All eight npm packages are public under scope
-**@beyond-digital**: npm `latest` resolves the stable **0.1.1** and `next`
-resolves the release candidate **0.2.0-rc.1**. The release
+**@beyond-digital**: npm `latest` resolves the stable **0.3.0**. The release
 workflow verifies exact tarball bytes and anonymous consumer installation before
-finalizing the [GitHub release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.1.1).
-v0.1.0 remains an older draft; its source archives are not npm packages.
-Commands below pin the release candidate — swap `@0.2.0-rc.1` for `@latest`
-to stay on stable.
+finalizing the [GitHub release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.0).
+v0.1.0 remains an older draft; its source archives are not npm packages. The
+`next` tag still points at the older candidate 0.2.0-rc.1, so do not install it.
+
+Upgrading from 0.1 or 0.2 has breaking changes (iOS 18, React 19, new action
+ids): read the [migration guide](../elements/migration-0.3.md) first.
 
 | Client | Distribution / availability |
 | --- | --- |
@@ -22,17 +23,17 @@ to stay on stable.
 
 ## Web / Node
 
-Node 20+; React and React DOM 18.3+ (validated with 19.2.3).
+Node 20+; React and React DOM 19+ (validated with 19.2.3).
 
 ```sh
-npm install @beyond-digital/aiux-core@0.2.0-rc.1 @beyond-digital/aiux-web@0.2.0-rc.1 react react-dom
-npm install @beyond-digital/aiux-adapter-sse@0.2.0-rc.1
+npm install @beyond-digital/aiux-core@0.3.0 @beyond-digital/aiux-web@0.3.0 react react-dom
+npm install @beyond-digital/aiux-adapter-sse@0.3.0
 ```
 
-Other one-line packages: `npm install @beyond-digital/aiux-adapter-websocket@0.2.0-rc.1`,
-`npm install @beyond-digital/aiux-adapter-ai-sdk@0.2.0-rc.1`,
-`npm install @beyond-digital/aiux-transport-js@0.2.0-rc.1`, and
-`npm install @beyond-digital/aiux-protocol-types@0.2.0-rc.1`.
+Other one-line packages: `npm install @beyond-digital/aiux-adapter-websocket@0.3.0`,
+`npm install @beyond-digital/aiux-adapter-ai-sdk@0.3.0`,
+`npm install @beyond-digital/aiux-transport-js@0.3.0`, and
+`npm install @beyond-digital/aiux-protocol-types@0.3.0`.
 
 For Vite, import the shipped WASM URL; no Rust or wasm-bindgen installation is
 needed by the consumer:
@@ -59,7 +60,7 @@ For bare RN first install the matching Expo modules; the plain Fabric bridge is
 not released.
 
 ```sh
-npx expo install @beyond-digital/aiux-expo@0.2.0-rc.1
+npx expo install @beyond-digital/aiux-expo@0.3.0
 npx expo prebuild && npx expo run:android
 # On macOS with Xcode: npx expo run:ios
 ```
@@ -76,7 +77,9 @@ an iOS 18+ deployment target. See [Expo example](../../examples/expo) for
 After downloading and verifying `aiux-swift-package.tar.gz` from the exact
 release, extract into `Vendor/AIUX`. Add `.package(path: "Vendor/AIUX")` to the
 host's SwiftPM dependencies and products `AIUXCore` and `AIUXSwiftUI` to its
-target. The package includes its binary FFI target; the monorepo's
+target. For the [element views](../elements/swiftui.md) alone, add only the
+`AIUXElements` product, which does not need the Rust core. The package includes
+its binary FFI target; the monorepo's
 `bindings/swift/Package.swift` is only a source-development manifest.
 
 ```sh
@@ -88,14 +91,17 @@ mkdir -p Vendor/AIUX && tar -xzf aiux-swift-package.tar.gz -C Vendor/AIUX
 Extract `aiux-android-maven.tar.gz` to `Vendor/AIUX`; configure
 `maven { url = uri("Vendor/AIUX/maven") }` in the host's repositories alongside
 Google and Maven Central. Install with
-`implementation("in.beyondigital.aiux:compose:0.2.0-rc.1")` and
-`implementation("in.beyondigital.aiux:bindings:0.2.0-rc.1")`. Keep the bundled POMs;
+`implementation("in.beyondigital.aiux:compose:0.3.0")` and
+`implementation("in.beyondigital.aiux:bindings:0.3.0")`. For the
+[element views](../elements/compose.md) alone, use
+`implementation("in.beyondigital.aiux:elements:0.3.0")`; `compose` already
+includes it. Keep the bundled POMs;
 copying loose AARs loses JNA, Compose and other transitive dependency metadata.
 
 ## Rust
 
 ```sh
-cargo add aiux-session --git https://github.com/Beyon-Digital/AIUX --tag v0.2.0-rc.1
+cargo add aiux-session --git https://github.com/Beyon-Digital/AIUX --tag v0.3.0
 ```
 
 Path dependencies resolve within Cargo's Git checkout. Rust delivery binaries
@@ -104,14 +110,14 @@ native libraries are Linux artifacts, not universal binaries.
 
 ## Dart / Flutter
 
-Use the Git repository with `ref: v0.2.0-rc.1` and `path: bindings/dart` for
+Use the Git repository with `ref: v0.3.0` and `path: bindings/dart` for
 `aiux_ffi`; use `path: renderers/flutter` for `beyond_aiux`. For local
 checkout development the Flutter renderer's relative path dependency is
 intentional. A Git consumer must override that dependency to the same Git tag: A published pub.dev package is not yet available.
 
 ```sh
-flutter pub add --override 'aiux_ffi:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.2.0-rc.1, path: bindings/dart}}'
-flutter pub add 'beyond_aiux:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.2.0-rc.1, path: renderers/flutter}}'
+flutter pub add --override 'aiux_ffi:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.3.0, path: bindings/dart}}'
+flutter pub add 'beyond_aiux:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.3.0, path: renderers/flutter}}'
 ```
 
 The Dart loader accepts `AiuxCapi(libraryPath: ...)` or `AIUX_CAPI_PATH`. Linux
@@ -127,7 +133,7 @@ assets with hashes, Git-source channels, and the exact source SHA the tag was
 built from. npm tarballs are created with `pnpm pack`,
 which converts workspace dependencies to versioned registry dependencies.
 [Release checklist](ci-release.md) explains the executable gates and publishing.
-Prerelease versions publish to the npm `next` dist-tag
-(`npm install @beyond-digital/aiux-core@next`); `latest` always tracks stable.
+Prerelease versions publish to the npm `next` dist-tag; `latest` always tracks
+stable.
 Native accessibility/device checks remain pending wherever marked manual in
 [accessibility](../renderers/accessibility.md); automated builds do not sign them off.

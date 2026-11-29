@@ -12,7 +12,9 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `(_)` blocked/skipped (
 - Current phase: **COMPLETE** — all 12 PRs merged to `main` (2026-10-02);
   `v0.1.1` published (npm `latest` + GitHub release) after owner approval
   2026-10-03; `v0.1.0` immutable tag/draft preserved by design.
-  `v0.2.0-rc.1` release candidate in flight (npm `next` + GitHub prerelease).
+  `v0.2.0-rc.1` release candidate published (npm `next` + GitHub prerelease).
+  `v0.3.0` stable release prepared 2026-11-29 (owner approved with device and
+  screen-reader checks open).
 - Branching model: one draft PR per phase, branched off `main` (or off the prior
   open phase branch when it is still unmerged — keep PRs stackable and small).
 - Parallel lanes: SwiftUI (PR 4) ∥ Compose (PR 5) after PR 3; Web/WASM lane
@@ -220,9 +222,9 @@ components, native networking stack, provider SDKs, public registry publishing.
   approval, surface, error-retry, dark + full-flow video); Android
   captures done on KVM-enabled Linux box (same 5 frames + demo video)
 
-## AI Elements libraries (0.3.0, branch `feat/ai-elements`, Nov 2026)
+## AI Elements libraries (0.3.0, Nov 2026)
 
-Design: `docs/superpowers/specs/2026-11-28-ai-elements-design.md`. Draft PR:
+Design: `docs/superpowers/specs/2026-11-28-ai-elements-design.md`. Merged PR:
 https://github.com/Beyon-Digital/AIUX/pull/35
 
 - [x] Protocol 0.2: eight element part kinds, run usage, attachment state
@@ -241,7 +243,9 @@ https://github.com/Beyon-Digital/AIUX/pull/35
 - [ ] Expo: React Native height trails native collapsible motion by 1-3 frames
 - [ ] iOS glass composer and motion not checked on iOS 18-25, with an older
   Xcode, with VoiceOver or with Reduce Motion
-- [ ] Release pack with all native assets and publish dry run
+- [x] `0.3.0` version surface unified across all manifests; install docs and
+  release notes updated
+- [ ] Tag `v0.3.0` → release pipeline → npm `latest` + GitHub release
 - [ ] Physical devices, iPad, iOS 18 runtime, VoiceOver and TalkBack passes
 - [ ] Android: scroll gesture made at the instant of Send can lose the
   scroll-to-end button
