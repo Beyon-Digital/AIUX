@@ -30,6 +30,9 @@ import kotlinx.coroutines.withContext
 private const val MAX_REMOTE_BYTES = 10 * 1024 * 1024
 private const val TIMEOUT_MS = 10_000
 
+/** About 4 MB once decoded, far under what a canvas can draw. */
+private const val MAX_DECODED_PIXELS = 1_000_000L
+
 private val THUMBNAIL_SCHEMES = setOf("file", "content", "data", "http", "https")
 
 /** The URL to draw a thumbnail from, or null when the attachment shows an icon. */
@@ -173,12 +176,21 @@ private fun percentDecode(text: String): ByteArray {
 }
 
 /**
- * The largest power-of-two `inSampleSize` that keeps both sides at least
- * [target] pixels, so a cropped thumbnail is never scaled up.
+ * The power-of-two `inSampleSize` for a thumbnail: as large as keeps both sides
+ * at least [target] pixels, so a cropped thumbnail is never scaled up, and
+ * larger still where that would decode more than [MAX_DECODED_PIXELS].
  */
 internal fun aieImageSampleSize(width: Int, height: Int, target: Int): Int {
-    if (target <= 0) return 1
     var sample = 1
-    while (width / (sample * 2) >= target && height / (sample * 2) >= target) sample *= 2
+    if (target > 0) {
+        while (width / (sample * 2) >= target && height / (sample * 2) >= target) sample *= 2
+    }
+    // A very long, thin image keeps one side small while the other stays huge.
+    while (sampledSide(width, sample) * sampledSide(height, sample) > MAX_DECODED_PIXELS) {
+        sample *= 2
+    }
     return sample
 }
+
+/** A side after sampling, rounded up. */
+private fun sampledSide(side: Int, sample: Int): Long = (side.toLong() + sample - 1) / sample

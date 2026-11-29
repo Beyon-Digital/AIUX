@@ -70,7 +70,16 @@ class AIEAttachmentImageTest {
         assertEquals(1, aieImageSampleSize(width = 200, height = 4000, target = 105))
         assertEquals(2, aieImageSampleSize(width = 210, height = 400, target = 105))
         assertEquals(16, aieImageSampleSize(width = 4032, height = 3024, target = 105))
-        assertEquals(1, aieImageSampleSize(width = 4032, height = 3024, target = 0))
+        // No box to cover: only the pixel budget applies.
+        assertEquals(4, aieImageSampleSize(width = 4032, height = 3024, target = 0))
+    }
+
+    /** A long strip is small to download and far too large to decode or draw whole. */
+    @Test
+    fun neverDecodesMoreThanThePixelBudget() {
+        assertEquals(8, aieImageSampleSize(width = 200, height = 140_000, target = 105))
+        assertEquals(8, aieImageSampleSize(width = 140_000, height = 200, target = 105))
+        assertEquals(16, aieImageSampleSize(width = 1, height = 10_000_000, target = 105))
     }
 
     @Test
