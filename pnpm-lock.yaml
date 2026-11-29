@@ -122,10 +122,10 @@ importers:
         specifier: workspace:*
         version: link:../../adapters/shared
       expo:
-        specifier: '>=57.0.0 <58'
+        specifier: '>=57.0.0 <59'
         version: 57.0.26(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.16)(react-dom@19.2.3(react@19.2.3))(react-native-web@0.21.4(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@5.9.2)
       react-native:
-        specifier: '>=0.86.0 <0.87'
+        specifier: '>=0.86.0 <0.87 || >=0.88.0 <0.89'
         version: 0.86.3(@babel/core@7.29.7)(@types/react@19.2.18)(react@19.2.3)
     devDependencies:
       '@beyond-digital/aiux-web':

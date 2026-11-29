@@ -55,8 +55,9 @@ semantic actions. Provider credentials belong in the host backend.
 
 ## Expo and React Native with Expo modules
 
-Expo SDK 57, React 19+, RN 0.86.x. Expo Go cannot load this custom native module.
-For bare RN first install the matching Expo modules; the plain Fabric bridge is
+Expo SDK 57, React 19+, RN 0.86.x. The peer ranges also accept Expo SDK 58 with
+RN 0.88.x, which AIUX's own CI does not build. Expo Go cannot load this custom
+native module. For bare RN first install the matching Expo modules; the plain Fabric bridge is
 not released.
 
 ```sh

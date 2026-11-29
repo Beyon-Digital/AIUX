@@ -29,7 +29,7 @@ tolerated per the policy doc.
 |---------|---------|-------------|
 | SwiftUI renderer + `AIUXCore` XCFramework | iOS 18 / macOS 15 (Package.swift `platforms:`) | Xcode 26 on macos-26, simulator + macOS — CI (`swift-bindings`, `expo-ios`) |
 | Compose renderer + kotlin bindings | `minSdk 24` (Android 7.0); `compileSdk 36`; JDK 17 | API 34 emulator — CI (`kotlin-bindings`, `expo-android`) |
-| Expo bridge | Expo SDK **≥57** (`peer: >=57.0.0`), `react-native >=0.86`, `react` 19.2.x | SDK `~57.0.26` / RN `0.86.3` / react `19.2.3` — examples/expo |
+| Expo bridge | Expo SDK **57–58** (`peer: >=57.0.0 <59`), `react-native` 0.86.x or 0.88.x, `react` 19.2.x | SDK `~57.0.26` / RN `0.86.3` / react `19.2.3` — examples/expo |
 | Web renderer | React **≥19** (`peer`); modern evergreen browsers (ES2020+, WASM) | react `19.2.3` + `react-dom 19.2.3`, jsdom + Chromium — CI (`js`, `web-build`) |
 | Flutter renderer | Dart `>=3.4.0 <4.0.0`, Flutter stable | CI `subosito/flutter-action@stable` |
 | wasm core | `wasm32-unknown-unknown`, `wasm-bindgen 0.2.129` (locked to Cargo.lock) | node 22 + browser — CI |
