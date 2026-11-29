@@ -4,6 +4,7 @@ import aiux.compose.AIUXSessionStore
 import aiux.compose.AIUXFixture
 import aiux.compose.components.AIConversation
 import aiux.compose.components.AIConversationMode
+import aiux.elements.theme.AIE
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +53,7 @@ suspend fun fixtureEvents(context: Context, name: String): String =
 @Composable
 fun FixturePickerSheet(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val names = fixtureNames(LocalContext.current)
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = AIE.colors.background) {
         LazyColumn(Modifier.fillMaxWidth()) {
             items(names) { name ->
                 ListItem(

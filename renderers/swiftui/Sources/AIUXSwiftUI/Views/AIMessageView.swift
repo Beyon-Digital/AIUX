@@ -1,16 +1,19 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 
 // MARK: - Message rendering (plan §8, §14)
 //
-// `AIMessage` renders one protocol message: role determines alignment and
-// surface role, `parts` render in order through `AIPartView`. Reference parts
-// (`tool`/`approval`/`artifact`/`surface`) resolve their entities through the
-// `aiuxRenderModel` environment — missing references degrade to placeholders.
+// `AIMessage` renders one protocol message through the element library: the
+// message is mapped to element data and each part is drawn by its element.
+// Reference parts resolve their entities through the `aiuxRenderModel`
+// environment — missing references degrade to placeholders.
 
-/// One message in a conversation — a bubble of ordered parts.
+/// One message in a conversation.
 public struct AIMessage: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.aiuxRenderModel) private var model
+    @Environment(\.aiuxRemoteURLPolicy) private var remoteURLPolicy
 
     public let message: AIUXMessage
 
@@ -19,148 +22,44 @@ public struct AIMessage: View {
     }
 
     public var body: some View {
-        switch message.role {
-        case .system:
-            systemRow
-        case .user:
-            alignedRow(alignment: .trailing, isUser: true)
-        case .assistant, .tool:
-            alignedRow(alignment: .leading, isUser: false)
+        let chat = AIUXChatModel.single(message, in: model.snapshot, allowsImageURL: remoteURLPolicy)
+        ForEach(AIUXConversationPresentation(model: chat).rows) { row in
+            AIUXConversationRowView(row: row, model: chat)
         }
-    }
-
-    private var systemRow: some View {
-        let colors = theme.colors(for: colorScheme)
-        return VStack(spacing: theme.space(.xs)) {
-            ForEach(message.parts) { part in
-                AIPartView(part: part)
-            }
-            statusBadge
-        }
-        .font(theme.typography.caption)
-        .foregroundStyle(colors.muted)
-        .frame(maxWidth: .infinity, alignment: .center)
-        .padding(.horizontal, theme.space(.lg))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("System message")
-    }
-
-    private func alignedRow(alignment: HorizontalAlignment, isUser: Bool) -> some View {
-        let colors = theme.colors(for: colorScheme)
-        let fill = isUser ? colors.userSurface : colors.assistantSurface
-        return HStack(spacing: 0) {
-            if isUser { Spacer(minLength: theme.space(.xl)) }
-            VStack(alignment: alignment, spacing: theme.space(.sm)) {
-                ForEach(message.parts) { part in
-                    AIPartView(part: part)
-                        .frame(maxWidth: .infinity, alignment: Alignment(
-                            horizontal: alignment == .trailing ? .trailing : .leading,
-                            vertical: .center
-                        ))
-                }
-                statusBadge
-            }
-            .padding(theme.space(.md))
-            .background(fill)
-            .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.lg)))
-            if !isUser { Spacer(minLength: theme.space(.xl)) }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(isUser ? "You" : (message.role == .tool ? "Tool output" : "Assistant"))
-    }
-
-    /// Streaming / failed / cancelled marker under a message.
-    @ViewBuilder
-    private var statusBadge: some View {
-        let colors = theme.colors(for: colorScheme)
-        switch message.status {
-        case .streaming:
-            AIUXStreamingDots()
-                .padding(.top, theme.space(.xs))
-        case .failed:
-            Label("Failed", systemImage: "exclamationmark.circle")
-                .font(theme.typography.caption)
-                .foregroundStyle(colors.destructive)
-        case .cancelled:
-            Label("Cancelled", systemImage: "slash.circle")
-                .font(theme.typography.caption)
-                .foregroundStyle(colors.muted)
-        case .complete, .none:
-            EmptyView()
-        }
-    }
-}
-
-/// Three pulsing dots marking in-flight streaming output. Collapses to a
-/// static marker under Reduce Motion.
-struct AIUXStreamingDots: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let colors = theme.colors(for: colorScheme)
-        Group {
-            if reduceMotion {
-                Text("…")
-                    .foregroundStyle(colors.muted)
-            } else {
-                TimelineView(.animation(minimumInterval: theme.motion.duration)) { context in
-                    let t = Int(context.date.timeIntervalSince1970 / max(theme.motion.duration, 0.1)) % 3
-                    HStack(spacing: theme.space(.xs)) {
-                        ForEach(0..<3, id: \.self) { i in
-                            Circle()
-                                .fill(colors.muted.opacity(i == t ? 0.9 : 0.35))
-                                .frame(width: 5, height: 5)
-                        }
-                    }
-                }
-            }
-        }
-        .accessibilityLabel("Streaming response")
     }
 }
 
 // MARK: - Part dispatch
 
-/// Renders a single typed part. Unknown/missing data → `AIUXUnsupported`.
+/// Renders a single typed part: element kinds through their element, the rest
+/// through the protocol views. Unknown/missing data -> `AIUXUnsupported`.
 public struct AIPartView: View {
-    @Environment(\.aiuxTheme) private var theme
     @Environment(\.aiuxRenderModel) private var model
+    @Environment(\.aiuxRemoteURLPolicy) private var remoteURLPolicy
 
     public let part: AIUXPart
+    private let messageID: String?
 
     public init(part: AIUXPart) {
+        self.init(part: part, messageID: nil)
+    }
+
+    init(part: AIUXPart, messageID: String?) {
         self.part = part
+        self.messageID = messageID
     }
 
     public var body: some View {
         switch part {
-        case .text(_, let text):
-            Text(text)
-                .font(theme.typography.body)
-                .textSelection(.enabled)
-        case .markdown(_, let markdown):
-            aiuxMarkdownText(markdown)
-                .font(theme.typography.body)
-                .textSelection(.enabled)
-        case .code(_, let code, let language):
-            AICodeBlock(code: code, language: language)
-        case .image(_, let attachment):
-            AIImagePart(attachment: attachment)
-        case .attachment(_, let attachment):
-            AIAttachmentRow(attachment: attachment)
-        case .citation(_, let citation):
-            AICitationRow(citation: citation)
         case .tool(_, let toolId):
-            if let tool = model.tool(toolId) {
-                AIToolStatus(tool: tool)
+            if model.tool(toolId) != nil {
+                element
             } else {
                 AIUXUnsupported(kind: "tool reference", detail: toolId)
             }
         case .approval(_, let approvalId):
-            if let approval = model.approval(approvalId) {
-                AIApproval(approval: approval)
+            if model.approval(approvalId) != nil {
+                element
             } else {
                 AIUXUnsupported(kind: "approval reference", detail: approvalId)
             }
@@ -181,213 +80,26 @@ public struct AIPartView: View {
                 AIUXUnsupported(kind: "surface reference", detail: surfaceId)
             }
         case .error(_, let error):
-            AIErrorPart(partId: part.id, error: error)
+            AIErrorPart(partId: part.id, messageId: messageID, error: error)
         case .unknown(_, let type):
             AIUXUnsupported(kind: "part", detail: type)
+        case .text, .markdown, .code, .image, .attachment, .citation, .reasoning, .steps,
+             .checkpoint, .suggestions, .fileTree, .stackTrace, .terminal, .testResults:
+            element
+        }
+    }
+
+    /// The part mapped on its own and drawn by elements.
+    private var element: some View {
+        let message = AIUXMessage(id: messageID ?? part.id, role: .assistant, parts: [part])
+        let chat = AIUXChatModel.single(message, in: model.snapshot, allowsImageURL: remoteURLPolicy)
+        return ForEach(chat.chat.messages) { data in
+            AIUXMessageContent(message: data, thinking: false, model: chat, messageID: messageID)
         }
     }
 }
 
-// MARK: - Leaf part views
-
-/// Code block with language badge, monospace body, copy affordance.
-/// ChatGPT-style code blocks are dark in both appearances; the colors
-/// come from the `codeSurface`/`codeForeground` theme roles so hosts can
-/// override them.
-
-struct AICodeBlock: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-
-    let code: String
-    let language: String?
-
-    var body: some View {
-        let colors = theme.colors(for: colorScheme)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(language ?? "code")
-                    .font(theme.typography.caption)
-                    .foregroundStyle(colors.muted)
-                Spacer()
-                Button {
-                    aiuxCopyToPasteboard(code)
-                } label: {
-                    Image(systemName: "doc.on.doc")
-                        .foregroundStyle(colors.muted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Copy code")
-            }
-            .padding(.horizontal, theme.space(.md))
-            .padding(.vertical, theme.space(.xs))
-            .background(colors.codeSurface)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                Text(code)
-                    .font(theme.typography.code)
-                    .foregroundStyle(colors.codeForeground)
-                    .textSelection(.enabled)
-                    .padding(theme.space(.md))
-            }
-        }
-        .background(colors.codeSurface)
-        .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.md)))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Code block\(language.map { ", \($0)" } ?? "")")
-    }
-}
-
-/// Image part — async-loaded from the attachment URI.
-struct AIImagePart: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.aiuxRemoteURLPolicy) private var remoteURLPolicy
-
-    let attachment: AIUXAttachment
-
-    var body: some View {
-        if let uri = attachment.uri,
-           let url = URL(string: uri),
-           remoteURLPolicy(url) {
-            imageContent(for: url)
-                .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.md)))
-                .accessibilityLabel(attachment.name ?? attachment.uri ?? "Image")
-        } else {
-            AIAttachmentRow(attachment: attachment)
-        }
-    }
-
-    // Inline `data:image/…` decodes locally — a refused URI (oversized,
-    // malformed) degrades here instead of reaching the loader and bypassing
-    // the decode cap. Everything else AsyncImage fetches (approved-but-
-    // unfetchable schemes degrade via .failure).
-    @ViewBuilder
-    private func imageContent(for url: URL) -> some View {
-        if url.scheme?.lowercased() == "data" {
-            if let image = aiuxDecodeDataImage(url) {
-                image.resizable().scaledToFit()
-            } else {
-                AIAttachmentRow(attachment: attachment)
-            }
-        } else {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFit()
-                case .failure:
-                    AIAttachmentRow(attachment: attachment)
-                default:
-                    ProgressView()
-                        .frame(maxWidth: .infinity, minHeight: 80)
-                }
-            }
-        }
-    }
-}
-
-/// Attachment part — file row; taps emit `aiux.attachment.open`.
-struct AIAttachmentRow: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.aiuxAction) private var emit
-
-    let attachment: AIUXAttachment
-
-    var body: some View {
-        let colors = theme.colors(for: colorScheme)
-        Button {
-            emit(AIUXAction(id: AIUXAction.attachmentOpen, payload: [
-                "uri": attachment.uri.map(AIUXJSONValue.string) ?? .null,
-                "name": attachment.name.map(AIUXJSONValue.string) ?? .null,
-                "attachmentId": attachment.id.map(AIUXJSONValue.string) ?? .null,
-            ]))
-        } label: {
-            HStack(spacing: theme.space(.sm)) {
-                Image(systemName: aiuxAttachmentIcon(mimeType: attachment.mimeType))
-                    .foregroundStyle(colors.accent)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(attachment.name ?? "Attachment")
-                        .font(theme.typography.label)
-                        .lineLimit(1)
-                    let subtitle = [attachment.mimeType, aiuxByteCount(attachment.sizeBytes)]
-                        .compactMap { $0 }
-                        .joined(separator: " · ")
-                    if !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(theme.typography.caption)
-                            .foregroundStyle(colors.muted)
-                    }
-                }
-                Spacer()
-                Image(systemName: "arrow.up.forward")
-                    .foregroundStyle(colors.muted)
-            }
-            .padding(theme.space(.sm))
-            .background(colors.surface)
-            .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.md)))
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.radius.radius(.md))
-                    .strokeBorder(colors.border, lineWidth: 1)
-            )
-            .foregroundStyle(Color.primary)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Attachment: \(attachment.name ?? "file")")
-    }
-}
-
-/// Citation part — source row; taps emit `aiux.citation.open` (host validates
-/// the target before navigating, §23).
-struct AICitationRow: View {
-    @Environment(\.aiuxTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.aiuxAction) private var emit
-
-    let citation: AIUXCitation
-
-    var body: some View {
-        let colors = theme.colors(for: colorScheme)
-        Button {
-            emit(AIUXAction(id: AIUXAction.citationOpen, payload: [
-                "citationId": citation.id.map(AIUXJSONValue.string) ?? .null,
-                "uri": citation.uri.map(AIUXJSONValue.string) ?? .null,
-                "title": citation.title.map(AIUXJSONValue.string) ?? .null,
-            ]))
-        } label: {
-            VStack(alignment: .leading, spacing: theme.space(.xs)) {
-                HStack(spacing: theme.space(.xs)) {
-                    Image(systemName: "link")
-                    Text(citation.title ?? citation.uri ?? "Source")
-                        .font(theme.typography.label)
-                        .lineLimit(1)
-                    if let source = citation.source {
-                        Text(source)
-                            .font(theme.typography.caption)
-                            .foregroundStyle(colors.muted)
-                    }
-                }
-                if let snippet = citation.snippet {
-                    Text(snippet)
-                        .font(theme.typography.caption)
-                        .foregroundStyle(colors.muted)
-                        .lineLimit(2)
-                }
-            }
-            .padding(theme.space(.sm))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(colors.surface)
-            .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.sm)))
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.radius.radius(.sm))
-                    .strokeBorder(colors.border, lineWidth: 1)
-            )
-            .foregroundStyle(colors.accent)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Citation: \(citation.title ?? citation.uri ?? "source")")
-    }
-}
+// MARK: - Native part views
 
 /// Inline `status` part.
 struct AIStatusLine: View {
@@ -441,6 +153,7 @@ struct AIErrorPart: View {
     @Environment(\.aiuxAction) private var emit
 
     let partId: String
+    let messageId: String?
     let error: AIUXError
 
     var body: some View {
@@ -453,13 +166,14 @@ struct AIErrorPart: View {
                 .foregroundStyle(colors.muted)
             if error.retryable == true {
                 Button("Retry") {
-                    emit(AIUXAction(id: AIUXAction.errorRetry, payload: [
+                    var payload: [String: AIUXJSONValue] = [
                         "partId": .string(partId),
                         "code": .string(error.code),
-                    ]))
+                    ]
+                    if let messageId { payload["messageId"] = .string(messageId) }
+                    emit(AIUXAction(id: AIUXAction.errorRetry, payload: payload))
                 }
-                .font(theme.typography.label)
-                .foregroundStyle(colors.accent)
+                .buttonStyle(.aie(.outline, size: .sm))
                 .accessibilityHint("Asks the host to retry this operation")
             }
         }
@@ -468,6 +182,7 @@ struct AIErrorPart: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(colors.destructive.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.sm)))
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Error \(error.code): \(error.message)")
     }
 }
@@ -480,20 +195,3 @@ func aiuxStatusIcon(_ level: AIUXStatusLevel?) -> String {
     case .error: return "xmark.octagon"
     }
 }
-
-// MARK: - Platform copy
-
-#if canImport(UIKit)
-import UIKit
-func aiuxCopyToPasteboard(_ string: String) {
-    UIPasteboard.general.string = string
-}
-#elseif canImport(AppKit)
-import AppKit
-func aiuxCopyToPasteboard(_ string: String) {
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(string, forType: .string)
-}
-#else
-func aiuxCopyToPasteboard(_ string: String) {}
-#endif

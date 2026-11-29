@@ -1,0 +1,53 @@
+{
+  "bufferedEvents": [],
+  "nextExpectedSequence": 10,
+  "protocolVersion": "0.2",
+  "seenEventIds": [
+    "reasoning-stream-0",
+    "reasoning-stream-1",
+    "reasoning-stream-2",
+    "reasoning-stream-3",
+    "reasoning-stream-4",
+    "reasoning-stream-5",
+    "reasoning-stream-6",
+    "reasoning-stream-7",
+    "reasoning-stream-8",
+    "reasoning-stream-9"
+  ],
+  "sessionId": "s1",
+  "state": {
+    "messages": [
+      {
+        "id": "m1",
+        "parts": [
+          {
+            "durationMs": 2400,
+            "id": "p1",
+            "state": "done",
+            "text": "Compare both options.",
+            "type": "reasoning"
+          },
+          {
+            "id": "p2",
+            "text": "Use the first.",
+            "type": "text"
+          }
+        ],
+        "role": "assistant",
+        "status": "complete"
+      }
+    ],
+    "runs": [
+      {
+        "id": "r1",
+        "startedAt": "2026-01-01T00:00:01Z",
+        "status": "completed"
+      }
+    ],
+    "session": {
+      "createdAt": "2026-01-01T00:00:00Z",
+      "id": "s1",
+      "title": "Reasoning stream"
+    }
+  }
+}

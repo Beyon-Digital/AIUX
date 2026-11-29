@@ -1,0 +1,149 @@
+{
+  "events": [
+    {
+      "eventId": "tool-input-progress-0",
+      "payload": {
+        "protocolVersion": "0.2",
+        "session": {
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "s1",
+          "title": "Tool input progress"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 0,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "type": "session.created"
+    },
+    {
+      "eventId": "tool-input-progress-1",
+      "payload": {
+        "protocolVersion": "0.2",
+        "run": {
+          "id": "r1",
+          "startedAt": "2026-01-01T00:00:01Z",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 1,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:01Z",
+      "type": "run.started"
+    },
+    {
+      "eventId": "tool-input-progress-2",
+      "payload": {
+        "protocolVersion": "0.2",
+        "tool": {
+          "id": "t1",
+          "name": "search",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 2,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:02Z",
+      "type": "tool.started"
+    },
+    {
+      "eventId": "tool-input-progress-3",
+      "payload": {
+        "input": {
+          "q": "aiux"
+        },
+        "protocolVersion": "0.2",
+        "toolId": "t1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 3,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:03Z",
+      "type": "tool.progress"
+    },
+    {
+      "eventId": "tool-input-progress-4",
+      "payload": {
+        "progress": {
+          "current": 1,
+          "label": "querying",
+          "total": 2
+        },
+        "protocolVersion": "0.2",
+        "toolId": "t1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 4,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:04Z",
+      "type": "tool.progress"
+    },
+    {
+      "eventId": "tool-input-progress-5",
+      "payload": {
+        "input": {
+          "limit": 5,
+          "q": "aiux protocol"
+        },
+        "progress": {
+          "current": 2,
+          "total": 2
+        },
+        "protocolVersion": "0.2",
+        "toolId": "t1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 5,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:05Z",
+      "type": "tool.progress"
+    },
+    {
+      "eventId": "tool-input-progress-6",
+      "payload": {
+        "input": {
+          "limit": 5,
+          "q": "aiux protocol 0.2"
+        },
+        "protocolVersion": "0.2",
+        "toolId": "t1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 6,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:06Z",
+      "type": "tool.progress"
+    },
+    {
+      "eventId": "tool-input-progress-7",
+      "payload": {
+        "protocolVersion": "0.2",
+        "result": {
+          "hits": 5
+        },
+        "toolId": "t1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 7,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:07Z",
+      "type": "tool.completed"
+    },
+    {
+      "eventId": "tool-input-progress-8",
+      "payload": {
+        "protocolVersion": "0.2",
+        "runId": "r1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 8,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:08Z",
+      "type": "run.completed"
+    }
+  ],
+  "name": "tool-input-progress",
+  "protocolVersion": "0.2"
+}

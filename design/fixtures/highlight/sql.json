@@ -1,0 +1,13 @@
+[
+  {
+    "name": "select",
+    "language": "sql",
+    "code": "-- users\nSELECT u.id, COUNT(*) AS n, 'it''s' FROM users u\nWHERE u.age >= 21 /* adult */ ORDER BY \"order\" DESC;\ncreate table t (id uuid primary key, name varchar(10));",
+    "tokens": [
+      [{"text": "-- users", "kind": "comment"}],
+      [{"text": "SELECT", "kind": "keyword"}, {"text": " u.id, ", "kind": "plain"}, {"text": "COUNT", "kind": "function"}, {"text": "(*) ", "kind": "plain"}, {"text": "AS", "kind": "keyword"}, {"text": " n, ", "kind": "plain"}, {"text": "'it''s'", "kind": "string"}, {"text": " ", "kind": "plain"}, {"text": "FROM", "kind": "keyword"}, {"text": " users u", "kind": "plain"}],
+      [{"text": "WHERE", "kind": "keyword"}, {"text": " u.age >= ", "kind": "plain"}, {"text": "21", "kind": "number"}, {"text": " ", "kind": "plain"}, {"text": "/* adult */", "kind": "comment"}, {"text": " ", "kind": "plain"}, {"text": "ORDER", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "BY", "kind": "keyword"}, {"text": " \"order\" ", "kind": "plain"}, {"text": "DESC", "kind": "keyword"}, {"text": ";", "kind": "plain"}],
+      [{"text": "create", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "table", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "t", "kind": "function"}, {"text": " (id ", "kind": "plain"}, {"text": "uuid", "kind": "type"}, {"text": " ", "kind": "plain"}, {"text": "primary", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "key", "kind": "keyword"}, {"text": ", name ", "kind": "plain"}, {"text": "varchar", "kind": "type"}, {"text": "(", "kind": "plain"}, {"text": "10", "kind": "number"}, {"text": "));", "kind": "plain"}]
+    ]
+  }
+]

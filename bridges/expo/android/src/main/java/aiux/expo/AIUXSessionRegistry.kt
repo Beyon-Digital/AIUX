@@ -34,7 +34,7 @@ internal object AIUXSessionRegistry {
     fun getOrCreate(sessionId: String): AIUXSessionStore =
         stores.getOrPut(sessionId) {
             AIUXSessionStore.create(
-                """{"protocolVersion":"0.1","sessionId":"$sessionId"}""",
+                """{"protocolVersion":"0.2","sessionId":"$sessionId"}""",
             )
         }
 

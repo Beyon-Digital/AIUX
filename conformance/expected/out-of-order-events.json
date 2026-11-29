@@ -1,7 +1,7 @@
 {
   "bufferedEvents": [],
   "nextExpectedSequence": 8,
-  "protocolVersion": "0.1",
+  "protocolVersion": "0.2",
   "seenEventIds": [
     "out-of-order-events-0",
     "out-of-order-events-1",

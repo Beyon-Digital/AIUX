@@ -14,10 +14,13 @@ mod schemas;
 pub use entities::{
     Action, AiuxError, Approval, ApprovalDecision, ApprovalPart, ApprovalResolution,
     ApprovalStatus, Artifact, ArtifactPart, ArtifactPreview, ArtifactWorkspace, Attachment,
-    AttachmentPart, Capability, Citation, CitationPart, CodePart, ContextEntity, ErrorPart,
-    ImagePart, MarkdownPart, Message, MessageRole, MessageStatus, Part, Progress, ProgressPart,
-    Run, RunStatus, Session, StatusLevel, StatusPart, Surface, SurfaceDescriptor, SurfaceNode,
-    SurfacePart, TextPart, Tool, ToolPart, ToolStatus,
+    AttachmentPart, AttachmentState, Capability, CheckpointPart, Citation, CitationPart, CodePart,
+    ContextEntity, ErrorPart, FileTreeEntry, FileTreeEntryKind, FileTreePart, ImagePart,
+    MarkdownPart, Message, MessageRole, MessageStatus, Part, Progress, ProgressPart, ReasoningPart,
+    ReasoningState, Run, RunStatus, Session, StackFrame, StackTracePart, StatusLevel, StatusPart,
+    StepItem, StepStatus, StepsPart, StepsVariant, SuggestionItem, SuggestionsPart, Surface,
+    SurfaceDescriptor, SurfaceNode, SurfacePart, TerminalPart, TerminalStatus, TestCase,
+    TestResultsPart, TestStatus, TestSuite, TextPart, Tool, ToolPart, ToolStatus, Usage,
 };
 pub use events::{
     AiuxEvent, ApprovalRequested, ApprovalResolved, ArtifactCreated, ArtifactUpdated, EventType,
@@ -28,18 +31,22 @@ pub use events::{
 pub use schemas::{canonical_json, generate_schemas, schema_dir_name, ConformanceFixture};
 
 /// Protocol version emitted in every payload (`protocolVersion`).
-pub const PROTOCOL_VERSION: &str = "0.1";
+pub const PROTOCOL_VERSION: &str = "0.2";
+
+/// Versions this build accepts. 0.2 is a strict superset of 0.1 (ADR 0008).
+pub const SUPPORTED_PROTOCOL_VERSIONS: [&str; 2] = ["0.1", PROTOCOL_VERSION];
 
 /// Validate a `protocolVersion` carried by an event payload or serialized
-/// state. Exact-match policy for v1 (ADR 0003): anything else is unknown
-/// required semantics → `ProtocolError::Unsupported`.
+/// state. Closed list (ADR 0003): anything else is unknown required
+/// semantics → `ProtocolError::Unsupported`.
 pub fn check_protocol_version(version: &str) -> Result<(), ProtocolError> {
-    if version == PROTOCOL_VERSION {
+    if SUPPORTED_PROTOCOL_VERSIONS.contains(&version) {
         Ok(())
     } else {
         Err(ProtocolError::Unsupported {
             detail: format!(
-                "protocolVersion {version} not supported (this build supports {PROTOCOL_VERSION})"
+                "protocolVersion {version} not supported (this build supports {})",
+                SUPPORTED_PROTOCOL_VERSIONS.join(", ")
             ),
         })
     }

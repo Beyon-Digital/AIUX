@@ -18,7 +18,11 @@ DerivedData/
 *.xcframework
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
+**/*.xcodeproj/xcuserdata/
+**/*.xcworkspace/xcuserdata/
 .swiftpm/
+# AIUX Demo: staged Rust libraries and DerivedData (Demo/run.sh)
+examples/ios-native/Demo/build/
 
 # UniFFI-generated artifacts — regenerate via bindings/{swift,kotlin}/generate.sh
 bindings/swift/Sources/AIUXCore/AIUXCore.swift
@@ -66,4 +70,5 @@ bridges/expo/android/vendor/
 
 # Generated third-party notices/source bundles
 bindings/wasm/js/LICENSES/
+renderers/web/LICENSES/
 bridges/expo/LICENSES/

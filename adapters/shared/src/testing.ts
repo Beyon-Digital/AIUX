@@ -39,6 +39,7 @@ export function createEventValidator(): EventValidator {
   ajv.addFormat("uint32", { type: "number", validate: (n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff });
   ajv.addFormat("uint8", { type: "number", validate: (n) => Number.isInteger(n) && n >= 0 && n <= 0xff });
   ajv.addFormat("double", { type: "number", validate: (n) => typeof n === "number" });
+  ajv.addFormat("int32", { type: "number", validate: (n) => Number.isInteger(n) && n >= -0x80000000 && n <= 0x7fffffff });
   const cache = new Map<string, ValidateFunction>();
   const forType = (type: string): ValidateFunction => {
     let v = cache.get(type);

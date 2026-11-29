@@ -19,8 +19,10 @@ That's the design — `duplicatesIgnored` counts re-sent `eventId`s. Safe
 at-least-once delivery is the point.
 
 **`unsupported` on create/restore**
-`protocolVersion` mismatch — the wire is `"0.1"`. Set it on the envelope
-**and** inside each payload (`createEventFactory` does both).
+`protocolVersion` mismatch — the core accepts `"0.1"` and `"0.2"` and rejects
+anything else. Set it on the envelope **and** inside each payload
+(`createEventFactory` does both and stamps `"0.2"`). A 0.1 core rejects 0.2
+events, so upgrade the core and the producers together.
 
 **`corruptState` on restore**
 Persisted blob failed validation — version skew or a hand-edited string.
@@ -35,8 +37,8 @@ Fall back to `create`; only `serialize()` output is restorable (never
 module. `createEventDriver` without init throws at dispatch time.
 
 **Actions do nothing**
-`onAction` wasn't wired — the composer *emits* `aiux.composer.submit`, it
-doesn't send anything itself. Route actions to your controller
+`onAction` wasn't wired — the composer *emits* `aiux.composer.send`, it
+doesn't send anything itself. (`aiux.composer.submit` is no longer emitted.) Route actions to your controller
 ([vocabulary](guides/actions.md)).
 
 ## Expo / React Native
@@ -95,6 +97,30 @@ Source checkouts need the composite-build substitution (`includeBuild` in
 the example's `settings.gradle`); packaged installs need `vendor/maven`
 (extracted `aiux-android-maven.tar.gz`) registered as a repo — see
 [install](integration/install.md#android).
+
+## Element libraries
+
+**Element views render with zero height**
+`ChatView` (web) and `AIChat` (Expo) fill their parent. Give the parent a height
+(`height: 100dvh` on web, `flex: 1` in Expo). Expo `AIChat` defaults to
+`sizing="fill"`; other Expo elements default to `"intrinsic"`.
+
+**Element styles are missing on web**
+Import `@beyond-digital/aiux-web/styles.css` once. The element tokens and
+`elements.css` load through it. See [web elements](elements/web.md).
+
+**Approval buttons do nothing**
+Handle `aiux.approval.resolve` and read `payload.decision`. The ids
+`aiux.approval.approve` and `aiux.approval.reject` are no longer emitted. See
+the [migration guide](elements/migration-0.3.md#approval-actions).
+
+**Element views do not build on iOS 16 or 17**
+`AIUXElements` and `AIUXSwiftUI` require iOS 18 and macOS 15. See
+[SwiftUI elements](elements/swiftui.md).
+
+**Expo element views on native builds**
+Not yet verified: native builds and physical devices have not been tested. Use
+the gallery on a simulator or emulator first. See [Expo elements](elements/expo.md).
 
 ## Both simulators
 

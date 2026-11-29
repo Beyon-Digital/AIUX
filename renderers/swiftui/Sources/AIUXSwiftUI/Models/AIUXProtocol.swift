@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 
 // MARK: - Snapshot
 //
@@ -11,7 +14,7 @@ import Foundation
 /// The render-facing projection of session state — everything a renderer
 /// needs and nothing it doesn't.
 public struct AIUXSnapshot: Equatable, Sendable {
-    /// Protocol version string, e.g. `0.1`.
+    /// Protocol version string, e.g. `0.2`.
     public var protocolVersion: String = ""
     /// Bound session id.
     public var sessionId: String = ""
@@ -223,7 +226,7 @@ public struct AIUXMessage: Codable, Equatable, Identifiable, Sendable {
 
 // MARK: - Parts
 
-/// A typed part within a message (all 13 protocol part kinds; plan §3).
+/// A typed part within a message (all 21 protocol part kinds; plan §3, ADR 0008).
 /// Serialized internally tagged: `{"type": "text", ...}`.
 /// Unknown `type` values decode to `.unknown` — forward-compat, never fatal.
 public enum AIUXPart: Equatable, Identifiable, Sendable {
@@ -253,6 +256,22 @@ public enum AIUXPart: Equatable, Identifiable, Sendable {
     case surface(id: String, surfaceId: String)
     /// Error content.
     case error(id: String, error: AIUXError)
+    /// Model reasoning (supports `text.delta` append).
+    case reasoning(id: String, text: String, state: AIUXReasoningState?, durationMs: Int?)
+    /// Chain of thought, plan, task, queue or subagent.
+    case steps(id: String, steps: AIUXSteps)
+    /// A point the conversation can be restored to.
+    case checkpoint(id: String, label: String)
+    /// Suggested follow-up prompts.
+    case suggestions(id: String, items: [AIUXSuggestionItem])
+    /// Files and folders as flat paths.
+    case fileTree(id: String, entries: [AIUXFileTreeEntry], selectedPath: String?)
+    /// An error with its stack frames.
+    case stackTrace(id: String, trace: AIUXStackTrace)
+    /// Command output (supports `text.delta` append).
+    case terminal(id: String, terminal: AIUXTerminal)
+    /// A test run.
+    case testResults(id: String, results: AIUXTestResults)
     /// A part kind this renderer doesn't know — rendered as a placeholder.
     case unknown(id: String, type: String)
 
@@ -272,6 +291,14 @@ public enum AIUXPart: Equatable, Identifiable, Sendable {
         case .progress(let id, _): return id
         case .surface(let id, _): return id
         case .error(let id, _): return id
+        case .reasoning(let id, _, _, _): return id
+        case .steps(let id, _): return id
+        case .checkpoint(let id, _): return id
+        case .suggestions(let id, _): return id
+        case .fileTree(let id, _, _): return id
+        case .stackTrace(let id, _): return id
+        case .terminal(let id, _): return id
+        case .testResults(let id, _): return id
         case .unknown(let id, _): return id
         }
     }
@@ -292,6 +319,14 @@ public enum AIUXPart: Equatable, Identifiable, Sendable {
         case .progress: return "progress"
         case .surface: return "surface"
         case .error: return "error"
+        case .reasoning: return "reasoning"
+        case .steps: return "steps"
+        case .checkpoint: return "checkpoint"
+        case .suggestions: return "suggestions"
+        case .fileTree: return "fileTree"
+        case .stackTrace: return "stackTrace"
+        case .terminal: return "terminal"
+        case .testResults: return "testResults"
         case .unknown(_, let type): return type
         }
     }
@@ -303,6 +338,7 @@ extension AIUXPart: Codable {
         case text, markdown, code, language
         case attachment, citation, toolId, approvalId, artifactId, surfaceId
         case level, progress, error
+        case state, durationMs, variant, label, items, entries, selectedPath
     }
 
     public init(from decoder: Decoder) throws {
@@ -351,6 +387,39 @@ extension AIUXPart: Codable {
             let e = try c.decodeIfPresent(AIUXError.self, forKey: .error)
                 ?? AIUXError(code: "unknown", message: "Unknown error")
             self = .error(id: fallbackID, error: e)
+        case "reasoning":
+            self = .reasoning(
+                id: fallbackID,
+                text: try c.decodeIfPresent(String.self, forKey: .text) ?? "",
+                state: try c.decodeIfPresent(AIUXReasoningState.self, forKey: .state),
+                durationMs: try c.aieIntIfPresent(forKey: .durationMs)
+            )
+        case "steps":
+            let variant = try c.decodeIfPresent(String.self, forKey: .variant) ?? ""
+            if AIUXStepsVariant(rawValue: variant) != nil {
+                self = .steps(id: fallbackID, steps: try AIUXSteps(from: decoder))
+            } else {
+                self = .unknown(id: fallbackID, type: type)
+            }
+        case "checkpoint":
+            self = .checkpoint(id: fallbackID, label: try c.decodeIfPresent(String.self, forKey: .label) ?? "")
+        case "suggestions":
+            self = .suggestions(
+                id: fallbackID,
+                items: try c.decodeIfPresent([AIUXSuggestionItem].self, forKey: .items) ?? []
+            )
+        case "fileTree":
+            self = .fileTree(
+                id: fallbackID,
+                entries: try c.decodeIfPresent([AIUXFileTreeEntry].self, forKey: .entries) ?? [],
+                selectedPath: try c.decodeIfPresent(String.self, forKey: .selectedPath)
+            )
+        case "stackTrace":
+            self = .stackTrace(id: fallbackID, trace: try AIUXStackTrace(from: decoder))
+        case "terminal":
+            self = .terminal(id: fallbackID, terminal: try AIUXTerminal(from: decoder))
+        case "testResults":
+            self = .testResults(id: fallbackID, results: try AIUXTestResults(from: decoder))
         default:
             self = .unknown(id: fallbackID, type: type.isEmpty ? "missing-type" : type)
         }
@@ -413,6 +482,41 @@ extension AIUXPart: Codable {
             try c.encode("error", forKey: .type)
             try c.encode(id, forKey: .id)
             try c.encode(error, forKey: .error)
+        case .reasoning(let id, let text, let state, let durationMs):
+            try c.encode("reasoning", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try c.encode(text, forKey: .text)
+            try c.encodeIfPresent(state, forKey: .state)
+            try c.encodeIfPresent(durationMs, forKey: .durationMs)
+        case .steps(let id, let steps):
+            try c.encode("steps", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try steps.encode(to: encoder)
+        case .checkpoint(let id, let label):
+            try c.encode("checkpoint", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try c.encode(label, forKey: .label)
+        case .suggestions(let id, let items):
+            try c.encode("suggestions", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try c.encode(items, forKey: .items)
+        case .fileTree(let id, let entries, let selectedPath):
+            try c.encode("fileTree", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try c.encode(entries, forKey: .entries)
+            try c.encodeIfPresent(selectedPath, forKey: .selectedPath)
+        case .stackTrace(let id, let trace):
+            try c.encode("stackTrace", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try trace.encode(to: encoder)
+        case .terminal(let id, let terminal):
+            try c.encode("terminal", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try terminal.encode(to: encoder)
+        case .testResults(let id, let results):
+            try c.encode("testResults", forKey: .type)
+            try c.encode(id, forKey: .id)
+            try results.encode(to: encoder)
         case .unknown(let id, let type):
             try c.encode(type, forKey: .type)
             try c.encode(id, forKey: .id)
@@ -429,6 +533,11 @@ public struct AIUXAttachment: Codable, Equatable, Sendable {
     public var mimeType: String?
     public var uri: String?
     public var sizeBytes: UInt64?
+    /// Upload state; absent for a settled attachment.
+    public var state: AIUXAttachmentState?
+    /// `0...1` while uploading.
+    public var progress: Double?
+    public var errorText: String?
 
     public init() {}
 }
@@ -567,6 +676,8 @@ public struct AIUXRun: Codable, Equatable, Identifiable, Sendable {
     public var inputMessageId: String?
     public var result: AIUXJSONValue?
     public var error: AIUXError?
+    /// Token and cost usage reported by `run.completed`.
+    public var usage: AIUXUsage?
     public var startedAt: String?
     public var completedAt: String?
 
@@ -610,28 +721,57 @@ public struct AIUXAction: Codable, Equatable, Sendable {
 // host-defined ids (e.g. `invoice.approve`).
 
 extension AIUXAction {
-    /// Composer send: payload `{text}`.
+    /// Composer send: payload `{text, attachmentIds}`.
     public static let composerSend = "aiux.composer.send"
     /// Composer cancel: stops the active run.
     public static let composerCancel = "aiux.composer.cancel"
+    /// Composer draft changed: payload `{text}`.
+    public static let composerChange = "aiux.composer.change"
     /// Composer attachment hook: host opens its picker.
     public static let composerAttach = "aiux.composer.attach"
+    /// Composer attachment removed: payload `{attachmentId}`.
+    public static let composerAttachmentRemove = "aiux.composer.attachment.remove"
     /// Composer tools toggle: host opens its tool picker.
     public static let composerTools = "aiux.composer.tools"
     /// Dictation hook: host owns speech-to-text.
     public static let composerDictate = "aiux.composer.dictate"
-    /// Voice-mode entry (the empty-input action-circle affordance).
+    /// Voice-mode entry, offered while the draft is empty.
     public static let composerVoice = "aiux.composer.voice"
-    /// Approval resolve: payload `{approvalId, decision}` (+ `action` when the
-    /// request carried one).
+    /// Model picked: payload `{modelId}`.
+    public static let modelSelect = "aiux.model.select"
+    /// Effort picked: payload `{effortId}`.
+    public static let effortSelect = "aiux.effort.select"
+    /// Approval resolve: payload `{approvalId, decision}`.
     public static let approvalResolve = "aiux.approval.resolve"
-    /// Retry a failed error part: payload `{partId, code}`.
-    public static let errorRetry = "aiux.error.retry"
-    /// Open a citation: payload `{citationId?, uri?, title?}` — host validates
-    /// the target before navigating (§23).
+    /// Restore a checkpoint: payload `{checkpointId}`.
+    public static let checkpointRestore = "aiux.checkpoint.restore"
+    /// Suggestion pressed: payload `{suggestionId, prompt}`.
+    public static let suggestionSelect = "aiux.suggestion.select"
+    /// File picked in a file tree: payload `{path}`.
+    public static let fileSelect = "aiux.file.select"
+    /// Open a citation: payload `{sourceId, url}` — host validates the target
+    /// before navigating (§23).
     public static let citationOpen = "aiux.citation.open"
-    /// Open an attachment/artifact URI: payload `{uri?}` — host-mediated.
+    /// Link pressed in markdown: payload `{url}` — host-mediated.
+    public static let linkOpen = "aiux.link.open"
+    /// Open an attachment/artifact URI: payload `{attachmentId}` plus `uri` and
+    /// `name` when known — host-mediated.
     public static let attachmentOpen = "aiux.attachment.open"
+    /// Copy a message: payload `{messageId}`.
+    public static let messageCopy = "aiux.message.copy"
+    /// Retry a message: payload `{messageId}`.
+    public static let messageRetry = "aiux.message.retry"
+    /// Edit a message: payload `{messageId}`.
+    public static let messageEdit = "aiux.message.edit"
+    /// Rate a message: payload `{messageId, value}`.
+    public static let messageFeedback = "aiux.message.feedback"
+    /// Stack frame pressed: payload `{file, line?, column?}`.
+    public static let stackTraceOpenFrame = "aiux.stacktrace.openFrame"
+    /// Terminal clear pressed.
+    public static let terminalClear = "aiux.terminal.clear"
+    /// Retry after an error: payload `{messageId}`, plus `{partId, code}` for an
+    /// error part.
+    public static let errorRetry = "aiux.error.retry"
     /// Context chip remove: payload `{entityId}`.
     public static let contextRemove = "aiux.context.remove"
     /// Context bar add hook: host opens its picker.

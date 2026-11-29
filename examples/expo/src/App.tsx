@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Appearance,
+  Platform,
   SafeAreaView,
   StatusBar,
   StyleSheet,
@@ -15,6 +16,7 @@ import {
 } from "@beyond-digital/aiux-expo";
 
 import { DemoController } from "./DemoController";
+import { Gallery } from "./Gallery";
 import { exampleTheme } from "./theme";
 
 const SESSION_ID = "s1";
@@ -31,6 +33,7 @@ export default function App() {
   const liveKey = process.env.EXPO_PUBLIC_OPEN_ROUTER;
   const liveModel = process.env.EXPO_PUBLIC_OPENROUTER_MODEL ?? "openrouter/free";
   const [live, setLive] = useState(false);
+  const [gallery, setGallery] = useState(false);
   // Mirror the selection in a ref — a toggle before `create` resolves has
   // no controller yet; creation applies the latest selection after.
   const liveRef = useRef(live);
@@ -79,6 +82,16 @@ export default function App() {
     >
       <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
       <View style={[styles.header, dark && styles.headerDark]}>
+        <View style={styles.toggle}>
+          <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
+            Elements
+          </Text>
+          <Switch
+            value={gallery}
+            onValueChange={setGallery}
+            accessibilityLabel="show element gallery"
+          />
+        </View>
         {liveKey ? (
           <View style={styles.toggle}>
             <Text style={[styles.toggleLabel, dark && styles.titleDark]}>
@@ -112,7 +125,9 @@ export default function App() {
       ) : null}
 
       <View style={styles.surface}>
-        {ready ? (
+        {gallery ? (
+          <Gallery dark={dark} />
+        ) : ready ? (
           <AIConversation
             sessionId={SESSION_ID}
             theme={theme}
@@ -142,12 +157,21 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#FFFFFF" },
-  rootDark: { backgroundColor: "#101318" },
+  root: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    // Android draws edge to edge and `SafeAreaView` only insets on iOS.
+    paddingTop: Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0,
+    // The gesture navigation bar.
+    paddingBottom: Platform.OS === "android" ? 24 : 0,
+  },
+  // The dark background token, so safe areas match the elements.
+  rootDark: { backgroundColor: "#0A0A0A" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
+    gap: 16,
     paddingHorizontal: 16,
     paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,

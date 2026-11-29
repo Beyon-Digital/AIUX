@@ -35,6 +35,13 @@
       "additionalProperties": true,
       "description": "A file/media reference carried by parts or messages.",
       "properties": {
+        "errorText": {
+          "description": "Why the upload or processing failed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "id": {
           "description": "Stable identifier.",
           "type": [
@@ -56,6 +63,14 @@
             "null"
           ]
         },
+        "progress": {
+          "description": "Upload progress, `0.0..=1.0` (enforced by the reducer on parts).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "sizeBytes": {
           "description": "Size in bytes.",
           "format": "uint64",
@@ -64,6 +79,17 @@
             "integer",
             "null"
           ]
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/AttachmentState"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Upload/processing state."
         },
         "uri": {
           "description": "Resource URI (host-mediated).",
@@ -74,6 +100,17 @@
         }
       },
       "type": "object"
+    },
+    "AttachmentState": {
+      "description": "Upload/processing state of an attachment.",
+      "enum": [
+        "idle",
+        "uploading",
+        "processing",
+        "error",
+        "done"
+      ],
+      "type": "string"
     },
     "Citation": {
       "additionalProperties": true,
@@ -117,8 +154,39 @@
       },
       "type": "object"
     },
+    "FileTreeEntry": {
+      "additionalProperties": true,
+      "description": "One path in a `fileTree` part.",
+      "properties": {
+        "kind": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/FileTreeEntryKind"
+            }
+          ],
+          "description": "File or folder."
+        },
+        "path": {
+          "description": "Slash-separated path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "type": "object"
+    },
+    "FileTreeEntryKind": {
+      "description": "Kind of a file tree entry.",
+      "enum": [
+        "file",
+        "folder"
+      ],
+      "type": "string"
+    },
     "Part": {
-      "description": "A typed part within a message (all 13 protocol part kinds; plan §3). Serialized internally tagged: `{\"type\": \"text\", \"text\": \"...\"}`.",
+      "description": "A typed part within a message (all 21 protocol part kinds; plan §3, ADR 0008). Serialized internally tagged: `{\"type\": \"text\", \"text\": \"...\"}`.",
       "oneOf": [
         {
           "additionalProperties": true,
@@ -495,6 +563,379 @@
             "type"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Model reasoning (supports `text.delta` append).",
+          "properties": {
+            "durationMs": {
+              "description": "Time spent reasoning, in milliseconds.",
+              "format": "uint64",
+              "minimum": 0.0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "state": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/ReasoningState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Streaming state."
+            },
+            "text": {
+              "description": "Reasoning text; `text.delta` events append here.",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "reasoning"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "text",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Chain of thought, plan, task, queue or subagent.",
+          "properties": {
+            "description": {
+              "description": "Longer description.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "durationMs": {
+              "description": "Elapsed time in milliseconds.",
+              "format": "uint64",
+              "minimum": 0.0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "items": {
+              "description": "Ordered steps.",
+              "items": {
+                "$ref": "#/definitions/StepItem"
+              },
+              "type": "array"
+            },
+            "model": {
+              "description": "Model running a subagent.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "output": {
+              "description": "Subagent output text.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/StepStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Overall status."
+            },
+            "task": {
+              "description": "Subagent task description.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "description": "Title (a subagent's name).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tools": {
+              "description": "Tools available to a subagent.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "steps"
+              ],
+              "type": "string"
+            },
+            "variant": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/StepsVariant"
+                }
+              ],
+              "description": "Presentation variant."
+            }
+          },
+          "required": [
+            "id",
+            "items",
+            "type",
+            "variant"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Labelled restore point.",
+          "properties": {
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "label": {
+              "description": "Checkpoint label.",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "checkpoint"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Suggested follow-ups.",
+          "properties": {
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "items": {
+              "description": "Ordered suggestions.",
+              "items": {
+                "$ref": "#/definitions/SuggestionItem"
+              },
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "suggestions"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "items",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "File tree.",
+          "properties": {
+            "entries": {
+              "description": "Entries in display order.",
+              "items": {
+                "$ref": "#/definitions/FileTreeEntry"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "selectedPath": {
+              "description": "Selected path.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "fileTree"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "entries",
+            "id",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Stack trace.",
+          "properties": {
+            "errorType": {
+              "description": "Error class name.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "frames": {
+              "description": "Frames, innermost first as the producer reports them.",
+              "items": {
+                "$ref": "#/definitions/StackFrame"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "message": {
+              "description": "Error message.",
+              "type": "string"
+            },
+            "raw": {
+              "description": "Unparsed trace text.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "stackTrace"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "frames",
+            "id",
+            "message",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Command output (supports `text.delta` append).",
+          "properties": {
+            "command": {
+              "description": "Command line.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "exitCode": {
+              "description": "Process exit code.",
+              "format": "int32",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "output": {
+              "description": "Output, possibly with ANSI SGR codes; `text.delta` events append here.",
+              "type": "string"
+            },
+            "status": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/TerminalStatus"
+                }
+              ],
+              "description": "Command status."
+            },
+            "type": {
+              "enum": [
+                "terminal"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "output",
+            "status",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": true,
+          "description": "Test run results.",
+          "properties": {
+            "durationMs": {
+              "description": "Total run time in milliseconds.",
+              "format": "uint64",
+              "minimum": 0.0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Stable part identifier within its message.",
+              "type": "string"
+            },
+            "suites": {
+              "description": "Suites in run order.",
+              "items": {
+                "$ref": "#/definitions/TestSuite"
+              },
+              "type": "array"
+            },
+            "type": {
+              "enum": [
+                "testResults"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "suites",
+            "type"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -518,7 +959,7 @@
           "type": "string"
         },
         "protocolVersion": {
-          "default": "0.1",
+          "default": "0.2",
           "description": "Protocol version carried by the payload.",
           "type": "string"
         }
@@ -560,6 +1001,60 @@
       },
       "type": "object"
     },
+    "ReasoningState": {
+      "description": "Streaming state of a `reasoning` part.",
+      "enum": [
+        "streaming",
+        "done"
+      ],
+      "type": "string"
+    },
+    "StackFrame": {
+      "additionalProperties": true,
+      "description": "One frame of a `stackTrace` part.",
+      "properties": {
+        "column": {
+          "description": "Column number.",
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "file": {
+          "description": "Source file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "functionName": {
+          "description": "Function name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "internal": {
+          "description": "Framework or dependency frame.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "line": {
+          "description": "Line number.",
+          "format": "uint32",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "StatusLevel": {
       "description": "Severity for `status` parts.",
       "enum": [
@@ -569,6 +1064,203 @@
         "error"
       ],
       "type": "string"
+    },
+    "StepItem": {
+      "additionalProperties": true,
+      "description": "One entry of a `steps` part; may nest further steps.",
+      "properties": {
+        "detail": {
+          "description": "Longer description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files": {
+          "description": "Files the step touched.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "icon": {
+          "description": "Icon hint (`none`, `search`, `file`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable identifier.",
+          "type": "string"
+        },
+        "items": {
+          "description": "Nested steps.",
+          "items": {
+            "$ref": "#/definitions/StepItem"
+          },
+          "type": "array"
+        },
+        "results": {
+          "description": "Result labels, e.g. host names.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/StepStatus"
+            }
+          ],
+          "description": "Step status."
+        },
+        "title": {
+          "description": "Step title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "title"
+      ],
+      "type": "object"
+    },
+    "StepStatus": {
+      "description": "Progress of a step, plan, task or subagent.",
+      "enum": [
+        "pending",
+        "running",
+        "complete",
+        "error"
+      ],
+      "type": "string"
+    },
+    "StepsVariant": {
+      "description": "Presentation of a `steps` part.",
+      "enum": [
+        "chainOfThought",
+        "plan",
+        "task",
+        "queue",
+        "subagent"
+      ],
+      "type": "string"
+    },
+    "SuggestionItem": {
+      "additionalProperties": true,
+      "description": "One suggested follow-up.",
+      "properties": {
+        "id": {
+          "description": "Stable identifier.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Display label.",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Prompt to send; the renderer falls back to `label`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "type": "object"
+    },
+    "TerminalStatus": {
+      "description": "Lifecycle status of a `terminal` part.",
+      "enum": [
+        "running",
+        "done",
+        "error"
+      ],
+      "type": "string"
+    },
+    "TestCase": {
+      "additionalProperties": true,
+      "description": "One test case.",
+      "properties": {
+        "durationMs": {
+          "description": "Run time in milliseconds.",
+          "format": "uint64",
+          "minimum": 0.0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "errorMessage": {
+          "description": "Failure message.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "errorStack": {
+          "description": "Failure stack.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Test name.",
+          "type": "string"
+        },
+        "status": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/TestStatus"
+            }
+          ],
+          "description": "Outcome."
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "type": "object"
+    },
+    "TestStatus": {
+      "description": "Outcome of one test case.",
+      "enum": [
+        "passed",
+        "failed",
+        "skipped",
+        "running"
+      ],
+      "type": "string"
+    },
+    "TestSuite": {
+      "additionalProperties": true,
+      "description": "A named group of test cases.",
+      "properties": {
+        "name": {
+          "description": "Suite name.",
+          "type": "string"
+        },
+        "tests": {
+          "description": "Test cases.",
+          "items": {
+            "$ref": "#/definitions/TestCase"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "tests"
+      ],
+      "type": "object"
     }
   },
   "description": "The canonical event envelope. `P` defaults to a raw JSON payload for dispatch-time parsing; typed instantiations (`AiuxEvent<SessionCreated>`) are used for schema generation and typed producers.",
@@ -586,7 +1278,7 @@
       "description": "Type-specific payload."
     },
     "protocolVersion": {
-      "default": "0.1",
+      "default": "0.2",
       "description": "Protocol version of this event.",
       "type": "string"
     },

@@ -1,0 +1,86 @@
+{
+  "aiux.composer.send": [
+    "text",
+    "attachmentIds",
+    "modelId?",
+    "effortId?"
+  ],
+  "aiux.composer.cancel": [],
+  "aiux.composer.change": [
+    "text"
+  ],
+  "aiux.composer.attach": [],
+  "aiux.composer.attachment.remove": [
+    "attachmentId"
+  ],
+  "aiux.model.select": [
+    "modelId"
+  ],
+  "aiux.effort.select": [
+    "effortId"
+  ],
+  "aiux.approval.resolve": [
+    "approvalId",
+    "decision",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.checkpoint.restore": [
+    "checkpointId",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.suggestion.select": [
+    "suggestionId",
+    "prompt",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.file.select": [
+    "path",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.citation.open": [
+    "sourceId",
+    "url",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.link.open": [
+    "url",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.attachment.open": [
+    "attachmentId"
+  ],
+  "aiux.message.copy": [
+    "messageId"
+  ],
+  "aiux.message.retry": [
+    "messageId"
+  ],
+  "aiux.message.edit": [
+    "messageId"
+  ],
+  "aiux.message.feedback": [
+    "messageId",
+    "value"
+  ],
+  "aiux.stacktrace.openFrame": [
+    "file",
+    "line?",
+    "column?",
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.terminal.clear": [
+    "messageId?",
+    "partId?"
+  ],
+  "aiux.error.retry": [
+    "messageId",
+    "code?"
+  ]
+}

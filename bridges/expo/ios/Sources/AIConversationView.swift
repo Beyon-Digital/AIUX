@@ -172,14 +172,24 @@ public final class AIConversationView: ExpoView {
         if let themeJson, let theme = AIUXThemeJSON.parse(themeJson) {
             content = AnyView(content.aiuxTheme(theme))
         }
-        if let themeJson, let scheme = AIUXThemeJSON.colorScheme(themeJson) {
-            content = AnyView(content.preferredColorScheme(scheme))
+        let scheme = themeJson.flatMap(AIUXThemeJSON.colorScheme)
+        if let scheme {
+            content = AnyView(content.environment(\.colorScheme, scheme))
+        }
+        // The hosting controller is no view controller child, so
+        // `preferredColorScheme` would have no effect: override its traits.
+        let style: UIUserInterfaceStyle = switch scheme {
+        case .light: .light
+        case .dark: .dark
+        default: .unspecified
         }
 
         if let controller = hostingController {
             controller.rootView = content
+            controller.overrideUserInterfaceStyle = style
         } else {
             let controller = UIHostingController(rootView: content)
+            controller.overrideUserInterfaceStyle = style
             controller.view.backgroundColor = .clear
             controller.view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(controller.view)

@@ -2,7 +2,7 @@
 
 React DOM renderer for AIUX snapshots. Source: [`renderers/web`](../../renderers/web).
 Pairs with [`@beyond-digital/aiux-core`](js-core.md) (WASM session) and needs
-`react`/`react-dom` 18.3+ (validated on 19.2.3). Always import the stylesheet:
+`react`/`react-dom` 19 (peer `>=19`, validated on 19.2.3). Always import the stylesheet:
 
 ```ts
 import '@beyond-digital/aiux-web/styles.css';
@@ -80,6 +80,17 @@ driver.pending;            // queued count
 `maxEvents` 64, `maxBytes` 64 KiB). `createEventDriver(session, policy?)` →
 `AiuxEventDriver { dispatch, queue, flush, close, pending }`.
 
+## Element views
+
+The element library is a separate entry point, `@beyond-digital/aiux-web/elements`.
+It takes data models rather than session entities, and renders each element
+from its own `<Name>View({ data, onEvent, className })`. Element views and their
+data types are documented in [the web element guide](../elements/web.md).
+
+```ts
+import { ChatView, ToolView } from "@beyond-digital/aiux-web/elements";
+```
+
 ## Leaf components
 
 Drop-in pieces for custom layouts — each consumes one entity:
@@ -87,10 +98,10 @@ Drop-in pieces for custom layouts — each consumes one entity:
 | Component | Prop | Renders |
 | --- | --- | --- |
 | `AIMessage` | `{ message }` | A message with all 13 part kinds (text, markdown, code, image, attachment, citation, tool, approval, artifact, status, progress, surface, error). Forward-ref. |
-| `AIComposer` | `AIComposerProps` | Composer input. `onAction`, `attachmentsEnabled`, `disabled`, `placeholder`. Emits `aiux.composer.submit` / `aiux.composer.attach`. |
+| `AIComposer` | `AIComposerProps` | Composer input. `onAction`, `attachmentsEnabled`, `disabled`, `placeholder`. Emits `aiux.composer.send` (`{ text, attachmentIds, modelId?, effortId? }`) and `aiux.composer.attach`. |
 | `AIContextBar` | `{ context, … }` | Session + injected context chips. |
 | `AIToolStatus` | `{ tool }` | Tool call card: name, args, status, progress, result/error. |
-| `AIApproval` | `{ approval }` | Approval gate card — approve/reject emit `aiux.approval.*` actions. |
+| `AIApproval` | `{ approval }` | Approval gate card — Approve and Reject emit `aiux.approval.resolve` with `{ approvalId, decision }` (`"approved"` or `"rejected"`). |
 | `AIArtifactPreview` | `{ artifact }` | Artifact preview card → `aiux.artifact.open`. |
 | `AISurface` | `{ surface }` | A surface tree — all 31 schema nodes; form state folded into submit actions; custom kinds via the render context registry. |
 | `PartView` | `{ part, … }` | A single message part — for fully custom message layouts. |

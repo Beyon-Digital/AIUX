@@ -14,19 +14,19 @@ FIXTURES = os.path.join(os.path.dirname(__file__), "..", "conformance", "fixture
 SID = "s1"
 
 
-def payload(p):
-    return {"protocolVersion": "0.1", **p}
+def payload(p, version):
+    return {"protocolVersion": version, **p}
 
 
-def ev(seq, kind, p, name):
+def ev(seq, kind, p, name, version="0.1"):
     return {
         "eventId": f"{name}-{seq}",
         "sessionId": SID,
         "sequence": seq,
         "timestamp": f"2026-01-01T00:{seq // 60:02d}:{seq % 60:02d}Z",
         "type": kind,
-        "protocolVersion": "0.1",
-        "payload": payload(p),
+        "protocolVersion": version,
+        "payload": payload(p, version),
     }
 
 
@@ -56,8 +56,8 @@ def assistant_msg(msg_id="m1"):
     })
 
 
-def write(name, events):
-    doc = {"name": name, "protocolVersion": "0.1", "events": events}
+def write(name, events, version="0.1"):
+    doc = {"name": name, "protocolVersion": version, "events": events}
     path = os.path.join(FIXTURES, f"{name}.json")
     with open(path, "w") as f:
         json.dump(doc, f, indent=2, sort_keys=True)
@@ -593,6 +593,184 @@ def build_all():
                                          "summary": "1,240 rows, clean run"}})])
 
 
+def write_v2(name, title, kinds):
+    """A Protocol 0.2 fixture: session + run, then `kinds`, in order."""
+    kinds = [session_created(title), run_started()] + kinds
+    write(name, [ev(i, k, p, name, "0.2") for i, (k, p) in enumerate(kinds)],
+          "0.2")
+
+
+def added(part):
+    return ("part.added", {"messageId": "m1", "part": part})
+
+
+def updated(part):
+    return ("part.updated", {"messageId": "m1", "partId": part["id"],
+                             "part": part})
+
+
+def delta(part_id, text):
+    return ("text.delta", {"messageId": "m1", "partId": part_id,
+                           "delta": text})
+
+
+COMPLETE = [
+    ("message.updated", {"messageId": "m1", "status": "complete"}),
+    ("run.completed", {"runId": "r1"}),
+]
+
+
+# Protocol 0.2 (ADR 0008). The fixtures above stay on 0.1 on purpose: they
+# prove a 0.2 core still replays 0.1 streams.
+def build_v2():
+    write_v2("reasoning-stream", "Reasoning stream", [
+        assistant_msg(),
+        added({"type": "reasoning", "id": "p1", "text": "",
+               "state": "streaming"}),
+        delta("p1", "Compare both "),
+        delta("p1", "options."),
+        updated({"type": "reasoning", "id": "p1",
+                 "text": "Compare both options.", "state": "done",
+                 "durationMs": 2400}),
+        added({"type": "text", "id": "p2", "text": "Use the first."}),
+    ] + COMPLETE)
+
+    def step(step_id, title, status, **extra):
+        return {"id": step_id, "title": title, "status": status, **extra}
+
+    plan = {"type": "steps", "id": "p-plan", "variant": "plan",
+            "title": "Ship the release", "description": "Three stages",
+            "status": "running",
+            "items": [step("s1", "Build", "complete", detail="All targets"),
+                      step("s2", "Publish", "running")]}
+    write_v2("steps-variants", "Steps variants", [
+        assistant_msg(),
+        added({"type": "steps", "id": "p-cot", "variant": "chainOfThought",
+               "status": "complete",
+               "items": [step("c1", "Search the docs", "complete",
+                              results=["docs.rs", "crates.io"])]}),
+        added(plan),
+        added({"type": "steps", "id": "p-task", "variant": "task",
+               "title": "Refactor parser", "status": "error",
+               "items": [step("t1", "Find call sites", "complete",
+                              icon="search",
+                              files=["src/lib.rs", "src/parse.rs"]),
+                         step("t2", "Edit file", "error", icon="file")]}),
+        added({"type": "steps", "id": "p-queue", "variant": "queue",
+               "items": [step("q1", "Write tests", "complete",
+                              detail="Reducer first"),
+                         step("q2", "Update docs", "pending")]}),
+        added({"type": "steps", "id": "p-sub", "variant": "subagent",
+               "title": "Researcher", "status": "complete",
+               "model": "example-small", "durationMs": 5100,
+               "task": "Find prior art", "tools": ["search", "fetch"],
+               "output": "Two candidates found.",
+               "items": [step("a1", "Search", "complete", items=[
+                   step("a1a", "Fetch result", "complete")])]}),
+        updated({**plan, "status": "complete",
+                 "items": [plan["items"][0],
+                           step("s2", "Publish", "complete")]}),
+    ] + COMPLETE)
+
+    write_v2("checkpoint-suggestions", "Checkpoint and suggestions", [
+        assistant_msg(),
+        added({"type": "checkpoint", "id": "p1",
+               "label": "Before schema change"}),
+        added({"type": "suggestions", "id": "p2", "items": [
+            {"id": "sg-1", "label": "Explain",
+             "prompt": "Explain the change in detail"},
+            {"id": "sg-2", "label": "Add tests"}]}),
+    ] + COMPLETE)
+
+    write_v2("file-tree-stack-trace", "File tree and stack trace", [
+        assistant_msg(),
+        added({"type": "fileTree", "id": "p1",
+               "selectedPath": "src/main.ts",
+               "entries": [
+                   {"path": "src", "kind": "folder"},
+                   {"path": "src/main.ts", "kind": "file"},
+                   {"path": "package.json", "kind": "file"}]}),
+        added({"type": "stackTrace", "id": "p2", "errorType": "TypeError",
+               "message": "Cannot read properties of undefined",
+               "raw": "TypeError: Cannot read properties of undefined",
+               "frames": [
+                   {"functionName": "main", "file": "src/main.ts",
+                    "line": 12, "column": 5},
+                   {"functionName": "run", "file": "node:internal/run",
+                    "line": 90, "internal": True}]}),
+    ] + COMPLETE)
+
+    write_v2("terminal-stream", "Terminal stream", [
+        assistant_msg(),
+        added({"type": "terminal", "id": "p1", "command": "cargo test",
+               "output": "", "status": "running"}),
+        delta("p1", "running 2 tests\n"),
+        delta("p1", "\u001b[32mok\u001b[0m\n"),
+        updated({"type": "terminal", "id": "p1", "command": "cargo test",
+                 "output": "running 2 tests\n\u001b[32mok\u001b[0m\n",
+                 "status": "done", "exitCode": 0}),
+        added({"type": "terminal", "id": "p2", "output": "killed",
+               "status": "error", "exitCode": -1}),
+    ] + COMPLETE)
+
+    write_v2("test-results", "Test results", [
+        assistant_msg(),
+        added({"type": "testResults", "id": "p1", "durationMs": 310,
+               "suites": [{"name": "reducer", "tests": [
+                   {"name": "appends deltas", "status": "passed",
+                    "durationMs": 4},
+                   {"name": "rejects gaps", "status": "failed",
+                    "durationMs": 9, "errorMessage": "expected error",
+                    "errorStack": "at reducer.rs:42"},
+                   {"name": "restores", "status": "skipped"},
+                   {"name": "streams", "status": "running"}]}]}),
+    ] + COMPLETE)
+
+    write_v2("tool-input-progress", "Tool input progress", [
+        ("tool.started", {"tool": {"id": "t1", "name": "search",
+                                   "status": "running"}}),
+        ("tool.progress", {"toolId": "t1", "input": {"q": "aiux"}}),
+        ("tool.progress", {"toolId": "t1", "progress": {
+            "current": 1, "total": 2, "label": "querying"}}),
+        ("tool.progress", {"toolId": "t1",
+                           "progress": {"current": 2, "total": 2},
+                           "input": {"q": "aiux protocol", "limit": 5}}),
+        ("tool.progress", {"toolId": "t1", "input": {
+            "q": "aiux protocol 0.2", "limit": 5}}),
+        ("tool.completed", {"toolId": "t1", "result": {"hits": 5}}),
+        ("run.completed", {"runId": "r1"}),
+    ])
+
+    write_v2("run-usage", "Run usage", [
+        ("run.completed", {"runId": "r1", "usage": {
+            "inputTokens": 1200, "outputTokens": 340, "reasoningTokens": 90,
+            "cachedTokens": 800, "totalTokens": 1540, "maxTokens": 200000,
+            "costUsd": 0.0125, "modelId": "example-large"}}),
+    ])
+
+    def upload(part_id, **attachment):
+        return {"type": "attachment", "id": part_id,
+                "attachment": {"name": f"{part_id}.pdf", **attachment}}
+
+    write_v2("attachment-upload", "Attachment upload", [
+        ("message.created", {"message": {
+            "id": "m1", "role": "user",
+            "parts": [
+                upload("p1", state="idle"),
+                upload("p2", state="uploading", progress=0.25),
+                upload("p3", state="processing", progress=1.0),
+                upload("p4", state="error", errorText="File is too large"),
+                {"type": "image", "id": "p5", "attachment": {
+                    "name": "shot.png", "mimeType": "image/png",
+                    "state": "uploading", "progress": 0.0}},
+            ]}}),
+        updated(upload("p2", state="done", progress=1.0,
+                       uri="aiux://files/p2")),
+        ("run.completed", {"runId": "r1"}),
+    ])
+
+
 if __name__ == "__main__":
     os.makedirs(FIXTURES, exist_ok=True)
     build_all()
+    build_v2()

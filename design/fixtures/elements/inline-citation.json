@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "single source",
+      "data": {
+        "text": "Edge functions limit request bodies to 1 MB.",
+        "sources": [
+          {
+            "id": "s1",
+            "url": "https://docs.example-runtime.dev/functions/limits",
+            "title": "Function limits",
+            "quote": "Request bodies larger than 1 MB are rejected with a 413 status."
+          }
+        ]
+      }
+    },
+    {
+      "name": "several sources",
+      "data": {
+        "text": "Retries with exponential backoff reduce load during outages, and jitter prevents clients from retrying in lockstep.",
+        "sources": [
+          {
+            "id": "s1",
+            "url": "https://aws.example-cloud.dev/architecture/backoff-and-jitter",
+            "title": "Backoff and jitter"
+          },
+          {
+            "id": "s2",
+            "url": "https://blog.example-eng.io/retries-at-scale",
+            "quote": "Without jitter, thousands of clients retry at the same instant and overload the service again."
+          },
+          {
+            "id": "s3",
+            "url": "https://guide.example-docs.fr/déploiement/relances",
+            "title": "Guide de relance des requêtes 重试指南"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no sentence",
+      "data": {
+        "sources": [
+          {
+            "id": "s1",
+            "url": "https://github.example-org.dev/acme/payments/issues/318",
+            "title": "Issue 318: duplicate charges on timeout"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no sources",
+      "data": {
+        "text": "This claim has no supporting source yet.",
+        "sources": []
+      }
+    }
+  ]
+}

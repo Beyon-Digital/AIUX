@@ -1,0 +1,22 @@
+[
+  {
+    "name": "rules and at-rules",
+    "language": "css",
+    "code": "/* card */\n@media (min-width: 600px) {\n  .card:hover > a#main { color: #fff; margin: -4px 0 !important; }\n}\n:root { --gap: calc(var(--s) * 2); }",
+    "tokens": [
+      [{"text": "/* card */", "kind": "comment"}],
+      [{"text": "@media", "kind": "keyword"}, {"text": " (min-width: ", "kind": "plain"}, {"text": "600px", "kind": "number"}, {"text": ") {", "kind": "plain"}],
+      [{"text": "  ", "kind": "plain"}, {"text": ".card:hover", "kind": "function"}, {"text": " > ", "kind": "plain"}, {"text": "a", "kind": "type"}, {"text": "#main", "kind": "function"}, {"text": " { ", "kind": "plain"}, {"text": "color", "kind": "keyword"}, {"text": ": ", "kind": "plain"}, {"text": "#fff", "kind": "number"}, {"text": "; ", "kind": "plain"}, {"text": "margin", "kind": "keyword"}, {"text": ": ", "kind": "plain"}, {"text": "-4px", "kind": "number"}, {"text": " ", "kind": "plain"}, {"text": "0", "kind": "number"}, {"text": " ", "kind": "plain"}, {"text": "!important", "kind": "keyword"}, {"text": "; }", "kind": "plain"}],
+      [{"text": "}", "kind": "plain"}],
+      [{"text": ":root", "kind": "function"}, {"text": " { ", "kind": "plain"}, {"text": "--gap", "kind": "keyword"}, {"text": ": ", "kind": "plain"}, {"text": "calc", "kind": "function"}, {"text": "(", "kind": "plain"}, {"text": "var", "kind": "function"}, {"text": "(--s) * ", "kind": "plain"}, {"text": "2", "kind": "number"}, {"text": "); }", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated comment",
+    "language": "css",
+    "code": "a { b: \"c } /* d",
+    "tokens": [
+      [{"text": "a", "kind": "type"}, {"text": " { ", "kind": "plain"}, {"text": "b", "kind": "keyword"}, {"text": ": ", "kind": "plain"}, {"text": "\"c } /* d", "kind": "string"}]
+    ]
+  }
+]

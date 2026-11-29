@@ -9,13 +9,13 @@
 use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 use crate::entities::{
     AiuxError, Approval, ApprovalResolution, Artifact, ArtifactPreview, ArtifactWorkspace,
     ContextEntity, Message, MessageRole, MessageStatus, Part, Progress, Run, Session, Surface,
-    Tool,
+    Tool, Usage,
 };
 use crate::PROTOCOL_VERSION;
 
@@ -261,6 +261,19 @@ pub struct RunCompleted {
     /// Optional run result.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Value>,
+    /// Token and cost accounting, stored on the run.
+    #[serde(
+        default,
+        deserialize_with = "recognised",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub usage: Option<Usage>,
+}
+
+/// `None` for a value of another shape: 0.1 ignored this field, whatever it
+/// held.
+fn recognised<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Usage>, D::Error> {
+    Ok(Usage::deserialize(Value::deserialize(deserializer)?).ok())
 }
 
 /// `run.failed`.
@@ -350,7 +363,8 @@ pub struct PartUpdated {
     pub part: Part,
 }
 
-/// `text.delta` — append a streaming delta to a `text` or `markdown` part.
+/// `text.delta` — append a streaming delta to a `text`, `markdown`,
+/// `reasoning` (`text`) or `terminal` (`output`) part.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TextDelta {
@@ -376,7 +390,7 @@ pub struct ToolStarted {
     pub tool: Tool,
 }
 
-/// `tool.progress`.
+/// `tool.progress` — at least one of `progress` and `input` must be present.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolProgress {
@@ -385,8 +399,12 @@ pub struct ToolProgress {
     pub protocol_version: String,
     /// Tool id.
     pub tool_id: String,
-    /// Latest progress.
-    pub progress: Progress,
+    /// Latest progress; absent leaves the tool's progress untouched.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub progress: Option<Progress>,
+    /// Replacement invocation input (e.g. as arguments stream in).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<Value>,
 }
 
 /// `tool.completed`.

@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.license        = 'MIT'
   s.author         = 'Beyon Digital'
   s.homepage       = 'https://github.com/Beyon-Digital/AIUX'
-  s.platforms      = { :ios => '16.0' }
+  s.platforms      = { :ios => '18.0' }
   s.swift_version  = '5.9'
   s.source         = { git: 'https://github.com/Beyon-Digital/AIUX.git', tag: "v#{package['version']}" }
   s.static_framework = true
@@ -24,7 +24,9 @@ Pod::Spec.new do |s|
   s.vendored_frameworks = 'vendor/AIUXCore.xcframework'
 
   # source_files must live under this pod root — prepare-ios.sh stages the
-  # renderer + generated UniFFI binding into vendor/staged/.
+  # element library, renderer and generated UniFFI binding into vendor/staged/.
+  # They share one Swift module, so file names must be unique and cross-module
+  # imports are guarded with `#if canImport`.
   s.source_files = [
     'Sources/**/*.swift',
     'vendor/staged/**/*.swift',

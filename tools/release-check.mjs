@@ -15,7 +15,7 @@ for (const dir of jsPackages) {
   assert.ok(existsSync(`${dir}/LICENSE`), dir);
   for (const script of ['build', 'test', 'typecheck']) assert.ok(pkg.scripts[script] && !pkg.scripts[script].startsWith('echo'), `${dir}: no placeholder ${script}`);
 }
-for (const file of ['Cargo.toml', 'bindings/dart/pubspec.yaml', 'renderers/flutter/pubspec.yaml', 'bridges/expo/android/build.gradle']) {
+for (const file of ['Cargo.toml', 'bindings/dart/pubspec.yaml', 'renderers/flutter/pubspec.yaml', 'bridges/expo/android/build.gradle', 'bindings/kotlin/build.gradle.kts', 'renderers/compose/build.gradle.kts', 'renderers/compose-elements/build.gradle.kts']) {
   assert.ok(readFileSync(file, 'utf8').includes(version), `${file}: version mismatch`);
 }
 assert.ok(readFileSync('LICENSE', 'utf8').startsWith('MIT License'));

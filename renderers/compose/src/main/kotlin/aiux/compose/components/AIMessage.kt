@@ -1,6 +1,5 @@
 package aiux.compose.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,21 +9,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -33,6 +30,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import aiux.compose.AIUX
+import aiux.compose.AIUXElementTheme
+import aiux.compose.mapping.aiuxChatData
+import aiux.compose.mapping.aiuxElementPart
+import aiux.elements.elements.AIEChatPart
+import aiux.elements.theme.AIESpace
 import aiux.compose.model.AIUXAction
 import aiux.compose.model.AIUXActions
 import aiux.compose.model.AIUXAttachment
@@ -48,8 +50,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * A message bubble + its typed parts. Pure rendering — all interactions emit
- * [AIUXAction]s upward; the host decides what to execute (plan §23).
+ * One message and its parts, drawn by the elements. Pure rendering — all
+ * interactions emit [AIUXAction]s upward; the host decides what to execute
+ * (plan §23).
  */
 @Composable
 fun AIMessage(
@@ -58,67 +61,25 @@ fun AIMessage(
     modifier: Modifier = Modifier,
     onAction: (AIUXAction) -> Unit = {},
 ) {
-    val theme = AIUX.theme
-    val isUser = message.role == AIRole.User
-    val isSystem = message.role == AIRole.System
-
-    val messageSemantics = Modifier.semantics {
-        contentDescription = buildString {
-            append(message.role.name.lowercase()).append(" message")
-            if (message.streaming) append(", streaming")
-        }
+    val data = remember(message, snapshot) {
+        // Mapped alone, so session usage and activity stay with the conversation.
+        aiuxChatData(snapshot.copy(messages = listOf(message), runs = emptyList()))
     }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = theme.spacing.lg, vertical = theme.spacing.xs),
-        horizontalAlignment = when {
-            isUser -> Alignment.End
-            isSystem -> Alignment.CenterHorizontally
-            else -> Alignment.Start
-        },
-    ) {
-        if (isUser || isSystem) {
-            // Bubbles are reserved for user/system — the assistant speaks flat.
-            Surface(
-                color = if (isUser) theme.colors.userSurface else theme.colors.muted,
-                shape = RoundedCornerShape(theme.radii.lg),
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .then(messageSemantics),
-            ) {
-                Column(modifier = Modifier.padding(theme.spacing.md)) {
-                    message.parts.forEach { part ->
-                        AIPart(part = part, message = message, snapshot = snapshot, onAction = onAction)
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .then(messageSemantics)
-                    .padding(vertical = theme.spacing.xs),
-            ) {
-                message.parts.forEach { part ->
-                    AIPart(part = part, message = message, snapshot = snapshot, onAction = onAction)
-                }
-                if (message.streaming) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .padding(top = theme.spacing.xs),
-                        strokeWidth = 2.dp,
-                        color = theme.colors.mutedForeground,
-                    )
-                }
-            }
-        }
+    AIUXElementTheme {
+        AIUXChatMessage(
+            data.chat.messages.single(),
+            data,
+            snapshot,
+            modifier.fillMaxWidth().padding(horizontal = AIESpace.s4),
+            onAction = onAction,
+        )
     }
 }
 
-/** Dispatch on part kind — every protocol part type renders (plan §3). */
+/**
+ * One protocol part on its own — every part type renders (plan §3). The
+ * conversation uses it for the kinds that have no element.
+ */
 @Composable
 fun AIPart(
     part: AIUXPart,
@@ -127,16 +88,23 @@ fun AIPart(
     onAction: (AIUXAction) -> Unit,
 ) {
     val theme = AIUX.theme
+    // Surfaces and artifacts keep their own payloads; the part's other actions say where they came from.
+    val partAction: (AIUXAction) -> Unit = { onAction(it.fromPart(message.id, part.id)) }
     when (part) {
         is AIUXPart.Text -> Text(
             text = part.text,
             style = theme.typography.body,
             color = theme.colors.foreground,
         )
-        is AIUXPart.Markdown -> AIMarkdown(
-            markdown = part.markdown,
-            onLink = { url -> onAction(AIUXAction(AIUXActions.CITATION_OPEN, buildJsonObject { put("uri", JsonPrimitive(url)) })) },
-        )
+        // Only the assistant writes markdown; other roles are shown as written.
+        is AIUXPart.Markdown -> if (message.role == AIRole.Assistant) {
+            AIMarkdown(
+                markdown = part.markdown,
+                onLink = { url -> partAction(AIUXAction(AIUXActions.LINK_OPEN, buildJsonObject { put("url", JsonPrimitive(url)) })) },
+            )
+        } else {
+            Text(part.markdown, style = theme.typography.body, color = theme.colors.foreground)
+        }
         is AIUXPart.Code -> AICodeBlock(code = part.code, language = part.language)
         is AIUXPart.Image -> AIAttachmentRow(part.attachment, isImage = true, onAction = onAction)
         is AIUXPart.Attachment -> AIAttachmentRow(part.attachment, isImage = false, onAction = onAction)
@@ -152,7 +120,11 @@ fun AIPart(
         is AIUXPart.ApprovalRef -> {
             val approval = snapshot.approvalById[part.approvalId]
             if (approval != null) {
-                AIApproval(approval = approval, onAction = onAction)
+                AIApproval(
+                    approval = approval,
+                    tool = approval.toolId?.let(snapshot.toolById::get),
+                    onAction = partAction,
+                )
             } else {
                 AIMissingRef("approval", part.approvalId)
             }
@@ -175,7 +147,18 @@ fun AIPart(
                 AIMissingRef("surface", part.surfaceId)
             }
         }
-        is AIUXPart.Error -> AIErrorRow(part.error, messageId = message.id, onAction = onAction)
+        is AIUXPart.Error -> AIErrorRow(part.error, messageId = message.id, onAction = partAction)
+        is AIUXPart.Reasoning,
+        is AIUXPart.Steps,
+        is AIUXPart.Checkpoint,
+        is AIUXPart.Suggestions,
+        is AIUXPart.FileTree,
+        is AIUXPart.StackTrace,
+        is AIUXPart.Terminal,
+        is AIUXPart.TestResults,
+        -> aiuxElementPart(part)?.let { element ->
+            AIUXElementTheme { AIEChatPart(element, onEvent = { partAction(it.toAction()) }) }
+        }
         is AIUXPart.Unknown -> AIUnknownPart(part)
     }
 }
@@ -287,8 +270,8 @@ private fun AICitationRow(citation: AIUXCitation, onAction: (AIUXAction) -> Unit
                     AIUXAction(
                         AIUXActions.CITATION_OPEN,
                         buildJsonObject {
-                            citation.uri?.let { put("uri", JsonPrimitive(it)) }
-                            citation.id?.let { put("citationId", JsonPrimitive(it)) }
+                            citation.uri?.let { put("url", JsonPrimitive(it)) }
+                            citation.id?.let { put("sourceId", JsonPrimitive(it)) }
                         },
                     ),
                 )

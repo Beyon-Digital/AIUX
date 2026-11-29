@@ -68,6 +68,12 @@ public final class DemoController: ObservableObject {
             sendPrompt(text)
         case AIUXAction.composerCancel:
             cancelActiveTurn()
+        case AIUXAction.composerChange:
+            break // draft keystrokes — nothing to record
+        case AIUXAction.suggestionSelect:
+            sendPrompt(action.payload["prompt"]?.stringValue ?? "")
+        case AIUXAction.checkpointRestore:
+            record("checkpoint restore: \(action.payload["checkpointId"]?.stringValue ?? "?")")
         case AIUXAction.approvalResolve:
             let decision = action.payload["decision"]?.stringValue ?? ""
             resolveApproval(approved: decision == "approved")
@@ -91,6 +97,7 @@ public final class DemoController: ObservableObject {
 
     /// User sent a prompt → echo the message, then stream the mocked turn.
     private func sendPrompt(_ text: String) {
+        guard !text.isEmpty else { return }
         guard runTask == nil else { record("busy — run already active"); return }
         turn += 1
         let turn = self.turn

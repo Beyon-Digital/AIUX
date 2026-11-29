@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "name": "running",
+      "data": {
+        "name": "researcher",
+        "status": "running",
+        "model": "Fast",
+        "task": "Find every call site of parseConfig and note which ones pass a partial config.",
+        "tools": ["grep", "read_file"],
+        "calls": [
+          { "id": "c1", "title": "Search for parseConfig", "status": "complete" },
+          { "id": "c2", "title": "Read config/loader.ts", "status": "running" }
+        ]
+      }
+    },
+    {
+      "name": "complete",
+      "data": {
+        "name": "reviewer",
+        "status": "complete",
+        "model": "Deep",
+        "durationMs": 65000,
+        "task": "Review the diff in the checkout module for error handling gaps.",
+        "tools": ["read_file", "run_tests"],
+        "calls": [
+          { "id": "c1", "title": "Read checkout/cart.ts", "status": "complete" },
+          { "id": "c2", "title": "Run the checkout test suite", "status": "complete" }
+        ],
+        "output": "No blocking issues found.\n\nTwo nits:\n- Rename `doCheckout2` to describe what it does.\n- The catch block in `submitOrder` swallows the network error."
+      }
+    },
+    {
+      "name": "failed",
+      "data": {
+        "name": "migrator",
+        "status": "error",
+        "model": "Deep",
+        "durationMs": 4800,
+        "task": "Apply the pending migrations to the staging database.",
+        "tools": ["run_shell"],
+        "calls": [
+          { "id": "c1", "title": "Run db migrate on staging", "status": "error" }
+        ],
+        "output": "Error: lock timeout on table orders after 3000 ms"
+      }
+    }
+  ]
+}

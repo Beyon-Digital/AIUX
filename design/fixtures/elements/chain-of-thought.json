@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "name": "running",
+      "data": {
+        "running": true,
+        "steps": [
+          {
+            "id": "s1",
+            "title": "Search the repository for the rate limiter",
+            "status": "complete",
+            "detail": "Matched 4 files under src/middleware.",
+            "results": ["src/middleware/rateLimit.ts", "src/config/limits.ts"]
+          },
+          {
+            "id": "s2",
+            "title": "Read the Redis client setup",
+            "status": "running",
+            "detail": "Checking how connections are pooled between workers."
+          },
+          {
+            "id": "s3",
+            "title": "Compare the sliding window and fixed window options",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done",
+      "data": {
+        "running": false,
+        "defaultOpen": false,
+        "steps": [
+          {
+            "id": "s1",
+            "title": "Read the failing CI log",
+            "status": "complete",
+            "detail": "The job failed on the lint step, not the tests."
+          },
+          {
+            "id": "s2",
+            "title": "Check the ESLint rule that changed",
+            "status": "complete",
+            "results": ["eslint-plugin-import", "eslint-config-next"]
+          },
+          {
+            "id": "s3",
+            "title": "Confirm the fix locally",
+            "status": "complete",
+            "detail": "Lint passes on all 212 files."
+          }
+        ]
+      }
+    },
+    {
+      "name": "error",
+      "data": {
+        "running": false,
+        "defaultOpen": true,
+        "steps": [
+          {
+            "id": "s1",
+            "title": "Fetch the vendor documentation",
+            "status": "complete",
+            "results": ["docs.example-vendor.dev"]
+          },
+          {
+            "id": "s2",
+            "title": "Look up the webhook signature format",
+            "status": "error",
+            "detail": "The fetch timed out after 30 seconds. No content was returned."
+          }
+        ]
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "running": true,
+        "steps": [
+          {
+            "id": "s1",
+            "title": "Résumé du schéma utilisateur 用户表结构",
+            "status": "complete",
+            "detail": "Table `users` has 14 columns and 3 indexes."
+          },
+          {
+            "id": "s2",
+            "title": "Compare cursor and offset pagination",
+            "status": "running",
+            "detail": "Cursor pagination keeps results stable under concurrent inserts."
+          }
+        ]
+      }
+    }
+  ]
+}

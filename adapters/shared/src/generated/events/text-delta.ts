@@ -38,7 +38,7 @@ export interface TextDeltaEvent {
   [k: string]: unknown | undefined;
 }
 /**
- * `text.delta` — append a streaming delta to a `text` or `markdown` part.
+ * `text.delta` — append a streaming delta to a `text`, `markdown`, `reasoning` (`text`) or `terminal` (`output`) part.
  */
 export interface TextDelta {
   /**

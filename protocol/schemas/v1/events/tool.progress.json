@@ -33,18 +33,24 @@
       "type": "object"
     },
     "ToolProgress": {
-      "description": "`tool.progress`.",
+      "description": "`tool.progress` — at least one of `progress` and `input` must be present.",
       "properties": {
+        "input": {
+          "description": "Replacement invocation input (e.g. as arguments stream in)."
+        },
         "progress": {
-          "allOf": [
+          "anyOf": [
             {
               "$ref": "#/definitions/Progress"
+            },
+            {
+              "type": "null"
             }
           ],
-          "description": "Latest progress."
+          "description": "Latest progress; absent leaves the tool's progress untouched."
         },
         "protocolVersion": {
-          "default": "0.1",
+          "default": "0.2",
           "description": "Protocol version carried by the payload.",
           "type": "string"
         },
@@ -54,7 +60,6 @@
         }
       },
       "required": [
-        "progress",
         "toolId"
       ],
       "type": "object"
@@ -75,7 +80,7 @@
       "description": "Type-specific payload."
     },
     "protocolVersion": {
-      "default": "0.1",
+      "default": "0.2",
       "description": "Protocol version of this event.",
       "type": "string"
     },

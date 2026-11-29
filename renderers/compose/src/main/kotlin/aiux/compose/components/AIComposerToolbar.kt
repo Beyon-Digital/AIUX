@@ -28,13 +28,18 @@ import androidx.compose.runtime.Composable
 data class AIComposerToolbar(
     /** Show the `+` attach control (emits `aiux.composer.attach`). */
     val attach: Boolean = true,
-    /** Show the accent-ringed tools toggle (emits `aiux.composer.tools`).
-     *  Opt-in — hidden by default (matches the current ChatGPT composer). */
+    /** Show the tools toggle (emits `aiux.composer.tools`).
+     *  Opt-in — hidden by default. */
     val tools: Boolean = false,
-    /** Show the outline mic (emits `aiux.composer.dictate`). */
+    /** Show the mic (emits `aiux.composer.dictate`). */
     val dictate: Boolean = true,
     /**
-     * Custom tools appended between the built-ins and the action circle.
+     * Show the voice-mode control (emits `aiux.composer.voice`) while the
+     * draft is empty and no run is active.
+     */
+    val voice: Boolean = true,
+    /**
+     * Custom tools appended between the built-ins and Send.
      * Tapping one emits `AIUXAction(id)` — the host owns the behavior.
      */
     val extra: List<AIComposerTool> = emptyList(),

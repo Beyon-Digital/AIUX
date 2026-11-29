@@ -5,8 +5,8 @@
   "description": "AIUX web example \u2014 replays every conformance fixture through the real aiux-wasm core and renders it with @beyond-digital/aiux-web.",
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @beyond-digital/aiux-core run build:wasm && vite",
-    "build": "pnpm --filter @beyond-digital/aiux-core run build:wasm && vite build",
+    "dev": "pnpm --filter @beyond-digital/aiux-core run build:wasm && pnpm --filter @beyond-digital/aiux-web run build && vite",
+    "build": "pnpm --filter @beyond-digital/aiux-core run build:wasm && pnpm --filter @beyond-digital/aiux-web run build && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:e2e": "playwright test"

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "mapping",
+    "language": "yaml",
+    "code": "---\n# config\nname: aiux\nversion: 1.2\nenabled: true\ntags: [a, \"b c\"]\nbase: &base\n  <<: *base\nsteps:\n  - run: |\n      echo \"hi: there\"\n    shell: bash\n  - name: 'x'\nurl: http://x.dev/#a",
+    "tokens": [
+      [{"text": "---", "kind": "keyword"}],
+      [{"text": "# config", "kind": "comment"}],
+      [{"text": "name", "kind": "function"}, {"text": ": aiux", "kind": "plain"}],
+      [{"text": "version", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "1.2", "kind": "number"}],
+      [{"text": "enabled", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "true", "kind": "keyword"}],
+      [{"text": "tags", "kind": "function"}, {"text": ": [a, ", "kind": "plain"}, {"text": "\"b c\"", "kind": "string"}, {"text": "]", "kind": "plain"}],
+      [{"text": "base", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "&base", "kind": "type"}],
+      [{"text": "  ", "kind": "plain"}, {"text": "<<", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "*base", "kind": "type"}],
+      [{"text": "steps", "kind": "function"}, {"text": ":", "kind": "plain"}],
+      [{"text": "  - ", "kind": "plain"}, {"text": "run", "kind": "function"}, {"text": ": |", "kind": "plain"}],
+      [{"text": "      echo \"hi: there\"", "kind": "string"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "shell", "kind": "function"}, {"text": ": bash", "kind": "plain"}],
+      [{"text": "  - ", "kind": "plain"}, {"text": "name", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "'x'", "kind": "string"}],
+      [{"text": "url", "kind": "function"}, {"text": ": http://x.dev/#a", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated quote",
+    "language": "yml",
+    "code": "a: \"open\nstill: here",
+    "tokens": [
+      [{"text": "a", "kind": "function"}, {"text": ": ", "kind": "plain"}, {"text": "\"open", "kind": "string"}],
+      [{"text": "still: here", "kind": "string"}]
+    ]
+  }
+]

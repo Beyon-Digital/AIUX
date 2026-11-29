@@ -22,9 +22,26 @@ export interface AiuxAction {
 /** Canonical action ids the renderer emits via `onAction`. The host resolves
  * them through its own policy; the renderer never executes them itself. */
 export const AIUX_ACTIONS = {
-  composerSubmit: "aiux.composer.submit",
+  composerSend: "aiux.composer.send",
+  composerCancel: "aiux.composer.cancel",
+  composerChange: "aiux.composer.change",
   composerAttach: "aiux.composer.attach",
+  composerAttachmentRemove: "aiux.composer.attachment.remove",
+  modelSelect: "aiux.model.select",
+  effortSelect: "aiux.effort.select",
   approvalResolve: "aiux.approval.resolve",
+  checkpointRestore: "aiux.checkpoint.restore",
+  suggestionSelect: "aiux.suggestion.select",
+  fileSelect: "aiux.file.select",
+  citationOpen: "aiux.citation.open",
+  linkOpen: "aiux.link.open",
+  attachmentOpen: "aiux.attachment.open",
+  messageCopy: "aiux.message.copy",
+  messageRetry: "aiux.message.retry",
+  messageEdit: "aiux.message.edit",
+  messageFeedback: "aiux.message.feedback",
+  stackTraceOpenFrame: "aiux.stacktrace.openFrame",
+  terminalClear: "aiux.terminal.clear",
   errorRetry: "aiux.error.retry",
   artifactOpen: "aiux.artifact.open",
   surfaceInput: "aiux.surface.input",
@@ -81,7 +98,18 @@ export interface Attachment {
   mimeType?: string;
   uri?: string;
   sizeBytes?: number;
+  state?: AttachmentState;
+  /** 0..1 while uploading. */
+  progress?: number;
+  errorText?: string;
 }
+
+export type AttachmentState =
+  | "idle"
+  | "uploading"
+  | "processing"
+  | "error"
+  | "done";
 
 export interface Citation {
   id?: string;
@@ -183,8 +211,22 @@ export interface Run {
   inputMessageId?: string;
   result?: unknown;
   error?: AiuxError;
+  /** Token and cost accounting (protocol 0.2). */
+  usage?: Usage;
   startedAt?: string;
   completedAt?: string;
+}
+
+export interface Usage {
+  inputTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  cachedTokens?: number;
+  totalTokens?: number;
+  /** Context window size. */
+  maxTokens?: number;
+  costUsd?: number;
+  modelId?: string;
 }
 
 export type StatusLevel = "info" | "success" | "warning" | "error";
@@ -259,6 +301,124 @@ export interface ErrorPart {
   error: AiuxError;
 }
 
+/* ── Protocol 0.2 parts (ADR 0008) ────────────────────────────────────── */
+
+export type ReasoningState = "streaming" | "done";
+export interface ReasoningPart {
+  type: "reasoning";
+  id: string;
+  text: string;
+  state?: ReasoningState;
+  durationMs?: number;
+}
+
+export type StepStatus = "pending" | "running" | "complete" | "error";
+export type StepsVariant =
+  | "chainOfThought"
+  | "plan"
+  | "task"
+  | "queue"
+  | "subagent";
+export interface StepItem {
+  id: string;
+  title: string;
+  status: StepStatus;
+  detail?: string;
+  results?: string[];
+  files?: string[];
+  /** Icon hint (`none`, `search`, `file`). */
+  icon?: string;
+  items?: StepItem[];
+}
+export interface StepsPart {
+  type: "steps";
+  id: string;
+  variant: StepsVariant;
+  items: StepItem[];
+  /** Title (a subagent's name). */
+  title?: string;
+  description?: string;
+  status?: StepStatus;
+  durationMs?: number;
+  model?: string;
+  task?: string;
+  tools?: string[];
+  output?: string;
+}
+
+export interface CheckpointPart {
+  type: "checkpoint";
+  id: string;
+  label: string;
+}
+
+export interface SuggestionItem {
+  id: string;
+  label: string;
+  prompt?: string;
+}
+export interface SuggestionsPart {
+  type: "suggestions";
+  id: string;
+  items: SuggestionItem[];
+}
+
+export interface FileTreeEntry {
+  path: string;
+  kind: "file" | "folder";
+}
+export interface FileTreePart {
+  type: "fileTree";
+  id: string;
+  entries: FileTreeEntry[];
+  selectedPath?: string;
+}
+
+export interface StackFrame {
+  functionName?: string;
+  file?: string;
+  line?: number;
+  column?: number;
+  internal?: boolean;
+}
+export interface StackTracePart {
+  type: "stackTrace";
+  id: string;
+  message: string;
+  frames: StackFrame[];
+  errorType?: string;
+  raw?: string;
+}
+
+export type TerminalStatus = "running" | "done" | "error";
+export interface TerminalPart {
+  type: "terminal";
+  id: string;
+  /** May contain ANSI SGR codes. */
+  output: string;
+  status: TerminalStatus;
+  command?: string;
+  exitCode?: number;
+}
+
+export interface TestCase {
+  name: string;
+  status: "passed" | "failed" | "skipped" | "running";
+  durationMs?: number;
+  errorMessage?: string;
+  errorStack?: string;
+}
+export interface TestSuite {
+  name: string;
+  tests: TestCase[];
+}
+export interface TestResultsPart {
+  type: "testResults";
+  id: string;
+  suites: TestSuite[];
+  durationMs?: number;
+}
+
 export type AiuxPart =
   | TextPart
   | MarkdownPart
@@ -272,7 +432,15 @@ export type AiuxPart =
   | StatusPart
   | ProgressPart
   | SurfacePart
-  | ErrorPart;
+  | ErrorPart
+  | ReasoningPart
+  | StepsPart
+  | CheckpointPart
+  | SuggestionsPart
+  | FileTreePart
+  | StackTracePart
+  | TerminalPart
+  | TestResultsPart;
 
 /* ── Surface Schema v1 (plan §6, ADR 0006) ────────────────────────────── */
 

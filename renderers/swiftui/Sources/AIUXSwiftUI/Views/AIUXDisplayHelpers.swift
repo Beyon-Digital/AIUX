@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -39,15 +42,9 @@ extension AIUXResolvedColors {
 /// it inherits the surrounding `font`/`foregroundStyle`.
 func aiuxMarkdownText(_ source: String) -> Text {
     if let attributed = try? AttributedString(markdown: source) {
-        return Text(attributed)
+        return Text(aieImagesAsLinks(attributed))
     }
     return Text(verbatim: source)
-}
-
-/// Human-readable byte count ("12 KB") for attachment rows.
-func aiuxByteCount(_ bytes: UInt64?) -> String? {
-    guard let bytes else { return nil }
-    return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
 }
 
 /// Compact JSON string for free-form payloads (tool input/result, metadata).
@@ -114,18 +111,6 @@ func aiuxDecodeDataImage(_ url: URL) -> Image? {
     #else
     return nil
     #endif
-}
-
-/// A small icon keyed to a semantic attachment `mimeType` prefix.
-func aiuxAttachmentIcon(mimeType: String?) -> String {
-    guard let mimeType else { return "paperclip" }
-    if mimeType.hasPrefix("image/") { return "photo" }
-    if mimeType.hasPrefix("audio/") { return "waveform" }
-    if mimeType.hasPrefix("video/") { return "film" }
-    if mimeType.contains("pdf") { return "doc.richtext" }
-    if mimeType.hasPrefix("text/") { return "doc.plaintext" }
-    if mimeType.contains("zip") || mimeType.contains("archive") { return "archivebox" }
-    return "paperclip"
 }
 
 /// A semantic icon name for a context entity `kind`.

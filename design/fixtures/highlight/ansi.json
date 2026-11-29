@@ -1,0 +1,20 @@
+[
+  {
+    "name": "colours and bold",
+    "language": "ansi",
+    "code": "\u001b[32m✓\u001b[0m 3 passed \u001b[1;31mFAIL\u001b[22m red\u001b[39m plain\n\u001b[90mgray\u001b[m \u001b[38;5;3myellow\u001b[0m \u001b[38;2;1;2;3mrgb\u001b[0m\r\nold\rnew\u001b[2K \u001b]0;title\u0007done",
+    "tokens": [
+      [{"text": "✓", "kind": "plain", "ansi": "green"}, {"text": " 3 passed ", "kind": "plain"}, {"text": "FAIL", "kind": "plain", "ansi": "red", "bold": true}, {"text": " red", "kind": "plain", "ansi": "red"}, {"text": " plain", "kind": "plain"}],
+      [{"text": "gray", "kind": "plain", "ansi": "gray"}, {"text": " ", "kind": "plain"}, {"text": "yellow", "kind": "plain", "ansi": "yellow"}, {"text": " rgb", "kind": "plain"}],
+      [{"text": "new done", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated escape",
+    "language": "ansi",
+    "code": "a \u001b[31",
+    "tokens": [
+      [{"text": "a ", "kind": "plain"}]
+    ]
+  }
+]

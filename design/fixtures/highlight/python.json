@@ -1,0 +1,25 @@
+[
+  {
+    "name": "definitions and strings",
+    "language": "python",
+    "code": "@app.route(\"/\")\ndef index(n: int = 3) -> str:\n    \"\"\"Doc\n    string.\"\"\"\n    # note\n    items = [f\"{i}\" for i in range(n) if i is not None]\n    return rb'x' + str(self.type) @ other",
+    "tokens": [
+      [{"text": "@app.route", "kind": "function"}, {"text": "(", "kind": "plain"}, {"text": "\"/\"", "kind": "string"}, {"text": ")", "kind": "plain"}],
+      [{"text": "def", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "index", "kind": "function"}, {"text": "(n: ", "kind": "plain"}, {"text": "int", "kind": "type"}, {"text": " = ", "kind": "plain"}, {"text": "3", "kind": "number"}, {"text": ") -> ", "kind": "plain"}, {"text": "str", "kind": "type"}, {"text": ":", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "\"\"\"Doc", "kind": "string"}],
+      [{"text": "    string.\"\"\"", "kind": "string"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "# note", "kind": "comment"}],
+      [{"text": "    items = [", "kind": "plain"}, {"text": "f\"{i}\"", "kind": "string"}, {"text": " ", "kind": "plain"}, {"text": "for", "kind": "keyword"}, {"text": " i ", "kind": "plain"}, {"text": "in", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "range", "kind": "function"}, {"text": "(n) ", "kind": "plain"}, {"text": "if", "kind": "keyword"}, {"text": " i ", "kind": "plain"}, {"text": "is", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "not", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "None", "kind": "keyword"}, {"text": "]", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "return", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "rb'x'", "kind": "string"}, {"text": " + ", "kind": "plain"}, {"text": "str", "kind": "type"}, {"text": "(self.type) @ other", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated triple quote",
+    "language": "py",
+    "code": "x = \"\"\"abc\ndef",
+    "tokens": [
+      [{"text": "x = ", "kind": "plain"}, {"text": "\"\"\"abc", "kind": "string"}],
+      [{"text": "def", "kind": "string"}]
+    ]
+  }
+]

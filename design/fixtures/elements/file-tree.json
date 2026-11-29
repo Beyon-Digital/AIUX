@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "default",
+      "data": {
+        "entries": [
+          { "path": "src", "kind": "folder" },
+          { "path": "src/index.ts", "kind": "file" },
+          { "path": "src/components", "kind": "folder" },
+          { "path": "src/components/Button.tsx", "kind": "file" },
+          { "path": "src/components/Button.test.tsx", "kind": "file" },
+          { "path": "src/lib", "kind": "folder" },
+          { "path": "src/lib/format-date.ts", "kind": "file" },
+          { "path": "docs", "kind": "folder" },
+          { "path": "docs/ux-notes.md", "kind": "file" },
+          { "path": "README.md", "kind": "file" },
+          { "path": "package.json", "kind": "file" }
+        ],
+        "selectedPath": "src/index.ts"
+      }
+    },
+    {
+      "name": "collapsed by default",
+      "data": {
+        "entries": [
+          { "path": "src", "kind": "folder" },
+          { "path": "src/components", "kind": "folder" },
+          { "path": "src/components/Card.tsx", "kind": "file" },
+          { "path": "src/components/Card.stories.tsx", "kind": "file" },
+          { "path": "src/lib", "kind": "folder" },
+          { "path": "src/lib/cache.ts", "kind": "file" },
+          { "path": "src/lib/tests", "kind": "folder" },
+          { "path": "src/lib/tests/cache.test.ts", "kind": "file" }
+        ],
+        "defaultExpanded": ["src", "src/components"]
+      }
+    },
+    {
+      "name": "missing parent folders",
+      "data": {
+        "entries": [
+          { "path": "src/api/client.ts", "kind": "file" },
+          { "path": "src/api/errors/retry.ts", "kind": "file" },
+          { "path": "src/data/données/utilisateurs.ts", "kind": "file" },
+          { "path": "docs/café-notes.md", "kind": "file" }
+        ],
+        "selectedPath": "src/api/errors/retry.ts"
+      }
+    },
+    {
+      "name": "empty",
+      "data": {
+        "entries": []
+      }
+    }
+  ]
+}

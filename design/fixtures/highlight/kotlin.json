@@ -1,0 +1,16 @@
+[
+  {
+    "name": "declarations",
+    "language": "kt",
+    "code": "@Composable\nfun Greeting(name: String, count: Int = 10) {\n    val s = \"\"\"raw\n$name\"\"\"\n    /* outer /* nested */ still */\n    for (i in 1..count) println(\"hi $name\" + 'c' + 10L + 1.5f)\n}",
+    "tokens": [
+      [{"text": "@Composable", "kind": "type"}],
+      [{"text": "fun", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "Greeting", "kind": "function"}, {"text": "(name: ", "kind": "plain"}, {"text": "String", "kind": "type"}, {"text": ", count: ", "kind": "plain"}, {"text": "Int", "kind": "type"}, {"text": " = ", "kind": "plain"}, {"text": "10", "kind": "number"}, {"text": ") {", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "val", "kind": "keyword"}, {"text": " s = ", "kind": "plain"}, {"text": "\"\"\"raw", "kind": "string"}],
+      [{"text": "$name\"\"\"", "kind": "string"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "/* outer /* nested */ still */", "kind": "comment"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "for", "kind": "keyword"}, {"text": " (i ", "kind": "plain"}, {"text": "in", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "1", "kind": "number"}, {"text": "..count) ", "kind": "plain"}, {"text": "println", "kind": "function"}, {"text": "(", "kind": "plain"}, {"text": "\"hi $name\"", "kind": "string"}, {"text": " + ", "kind": "plain"}, {"text": "'c'", "kind": "string"}, {"text": " + ", "kind": "plain"}, {"text": "10L", "kind": "number"}, {"text": " + ", "kind": "plain"}, {"text": "1.5f", "kind": "number"}, {"text": ")", "kind": "plain"}],
+      [{"text": "}", "kind": "plain"}]
+    ]
+  }
+]

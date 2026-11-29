@@ -27,6 +27,7 @@ jobs:
       expo: ${{ steps.d.outputs.expo }}
       flutter: ${{ steps.d.outputs.flutter }}
       conformance: ${{ steps.d.outputs.conformance }}
+      docs: ${{ steps.d.outputs.docs }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,6 +55,41 @@ jobs:
         # conformance fixture event — not just JSON.parse.
         run: node tools/validate-protocol.mjs
 
+  # Generated token, icon and wrapper files must match design/**, and the API
+  # reference must match element sources. Any edit to a generator, its inputs or
+  # its outputs lands in one of these four lanes.
+  generated:
+    name: Generated sources are current
+    needs: detect
+    if: >-
+      needs.detect.outputs.js == 'true' || needs.detect.outputs.swift == 'true' ||
+      needs.detect.outputs.kotlin == 'true' || needs.detect.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Design tokens (staleness + contrast)
+        run: node tools/gen-tokens.mjs --check
+      - name: Element API reference (staleness + completeness)
+        run: node tools/gen-api-docs.mjs --check
+      - name: Regenerate icons and Expo element wrappers
+        run: |
+          node tools/gen-icons.mjs
+          node tools/gen-expo-elements.mjs
+          changed=$(git status --porcelain)
+          if [ -n "$changed" ]; then
+            echo "Stale generated files; run the generators and commit the result:"
+            echo "$changed"
+            git diff
+            exit 1
+          fi
+
   rust:
     name: Rust fmt / clippy / test
     needs: detect
@@ -79,14 +115,23 @@ jobs:
   swift-bindings:
     name: Swift bindings + tests
     needs: detect
-    if: needs.detect.outputs.swift == 'true'
-    runs-on: macos-latest
+    if: needs.detect.outputs.swift == 'true' || needs.detect.outputs.docs == 'true'
+    # Pinned: tools 6.0, iOS 18 / macOS 15 and iOS 26 symbols behind #available.
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Swift element + renderer tests (no Rust core needed)
+        if: needs.detect.outputs.swift == 'true'
+        run: swift test --package-path renderers/swiftui
+      - name: Swift documentation examples
+        run: node tools/check-doc-examples.mjs --only=swift
       - uses: dtolnay/rust-toolchain@stable
+        if: needs.detect.outputs.swift == 'true'
       - uses: Swatinem/rust-cache@v2
+        if: needs.detect.outputs.swift == 'true'
       - name: Generate UniFFI Swift bindings
+        if: needs.detect.outputs.swift == 'true'
         run: |
           if [ -f bindings/swift/generate.sh ]; then
             bash bindings/swift/generate.sh
@@ -94,9 +139,10 @@ jobs:
             echo "No Swift binding generator yet — Phase 2 deliverable."
           fi
       - name: Swift package build + tests
+        if: needs.detect.outputs.swift == 'true'
         run: |
           set -e
-          for pkg in renderers/swiftui examples/ios-native bindings/swift; do
+          for pkg in examples/ios-native bindings/swift; do
             if [ -f "$pkg/Package.swift" ]; then
               echo "== swift build/test in $pkg"
               (cd "$pkg" && swift build && \
@@ -109,7 +155,7 @@ jobs:
   kotlin-bindings:
     name: Kotlin bindings + Gradle
     needs: detect
-    if: needs.detect.outputs.kotlin == 'true'
+    if: needs.detect.outputs.kotlin == 'true' || needs.detect.outputs.docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -119,18 +165,27 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: dtolnay/rust-toolchain@stable
+        if: needs.detect.outputs.kotlin == 'true'
       - uses: Swatinem/rust-cache@v2
+        if: needs.detect.outputs.kotlin == 'true'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Compose element tests (no Rust core needed)
+        if: needs.detect.outputs.kotlin == 'true'
+        run: ./gradlew :renderers:compose-elements:testDebugUnitTest --no-daemon
+      - name: Kotlin documentation examples
+        run: node tools/check-doc-examples.mjs --only=kotlin
       - name: UniFFI Kotlin binding generation + native libs
+        if: needs.detect.outputs.kotlin == 'true'
         run: bash bindings/kotlin/generate.sh
       - name: Gradle build
+        if: needs.detect.outputs.kotlin == 'true'
         run: |
           if [ -x ./gradlew ]; then ./gradlew build --no-daemon; else echo "No gradlew yet — skipping."; fi
 
   js:
     name: JS typecheck + test
     needs: detect
-    if: needs.detect.outputs.js == 'true'
+    if: needs.detect.outputs.js == 'true' || needs.detect.outputs.docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -141,11 +196,19 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The example check reads sources, so a docs-only change needs no build.
+      - name: TypeScript documentation examples
+        run: node tools/check-doc-examples.mjs --only=ts
       - run: pnpm -r --filter '!@beyond-digital/aiux-example-*' --if-present build
+        if: needs.detect.outputs.js == 'true'
       - run: node tools/release-check.mjs
-      - run: node --test tools/publish-js.test.mjs tools/assemble-release.test.mjs tools/complete-release.test.mjs tools/release-manifest.test.mjs tools/ci-changes.test.mjs
+        if: needs.detect.outputs.js == 'true'
+      - run: node --test tools/publish-js.test.mjs tools/assemble-release.test.mjs tools/complete-release.test.mjs tools/release-manifest.test.mjs tools/ci-changes.test.mjs tools/gen-api-docs.test.mjs tools/check-doc-examples.test.mjs
+        if: needs.detect.outputs.js == 'true'
       - run: pnpm run typecheck
+        if: needs.detect.outputs.js == 'true'
       - run: pnpm run test
+        if: needs.detect.outputs.js == 'true'
 
   web-build:
     name: Web renderer build
@@ -220,7 +283,7 @@ jobs:
     name: Expo iOS compile
     needs: detect
     if: needs.detect.outputs.expo == 'true' || needs.detect.outputs.swift == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4

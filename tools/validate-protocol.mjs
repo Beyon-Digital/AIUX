@@ -23,6 +23,7 @@ ajv.addFormat("uint64", { type: "number", validate: (n) => Number.isSafeInteger(
 ajv.addFormat("uint32", { type: "number", validate: (n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff });
 ajv.addFormat("uint8", { type: "number", validate: (n) => Number.isInteger(n) && n >= 0 && n <= 0xff });
 ajv.addFormat("double", { type: "number", validate: (n) => typeof n === "number" });
+ajv.addFormat("int32", { type: "number", validate: (n) => Number.isInteger(n) && n >= -0x80000000 && n <= 0x7fffffff });
 
 let failures = 0;
 const fail = (msg) => {

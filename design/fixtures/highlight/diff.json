@@ -1,0 +1,17 @@
+[
+  {
+    "name": "unified diff",
+    "language": "diff",
+    "code": "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n context\n--- removed dashes\n+added",
+    "tokens": [
+      [{"text": "diff --git a/x b/x", "kind": "comment"}],
+      [{"text": "index 1..2 100644", "kind": "comment"}],
+      [{"text": "--- a/x", "kind": "comment"}],
+      [{"text": "+++ b/x", "kind": "comment"}],
+      [{"text": "@@ -1,2 +1,2 @@", "kind": "function"}],
+      [{"text": " context", "kind": "plain"}],
+      [{"text": "--- removed dashes", "kind": "keyword"}],
+      [{"text": "+added", "kind": "string"}]
+    ]
+  }
+]

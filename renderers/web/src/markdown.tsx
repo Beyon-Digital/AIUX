@@ -1,6 +1,11 @@
-import { memo } from "react";
+import { createContext, memo, useContext } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { AiuxRenderContext } from "./context.js";
+import { AIUX_ACTIONS } from "./types.js";
+import { safeUrl } from "./urls.js";
+
+export { safeImageSrc, safeUrl } from "./urls.js";
 
 /**
  * Safe markdown rendering (docs/PLAN.md §23): markdown parses to an AST which
@@ -9,25 +14,39 @@ import remarkGfm from "remark-gfm";
  * by default; we additionally keep `skipHtml` explicit).
  */
 
-// `aiux:` is the protocol's own host-mediated scheme (attachments, context
-// chips); everything script-capable (`javascript:`, `data:`, `vbscript:`) drops.
-const SAFE_URL = /^(aiux:|https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i;
+type LinkTarget = { messageId: string; partId: string };
 
-/** Drop non-web / script-capable URL schemes (`javascript:`, `data:`, `vbscript:`). */
-export function safeUrl(url: string): string {
-  const trimmed = url.trim();
-  return SAFE_URL.test(trimmed) ? trimmed : "";
-}
+const TargetContext = createContext<LinkTarget | undefined>(undefined);
+/** True inside a link, where another control cannot nest. */
+const InLinkContext = createContext(false);
 
-/** Image sources: same allowlist plus inline `data:image/*` and
- * host-mediated `aiux:` URIs (attachment fixtures use them). */
-const SAFE_IMG = /^(aiux:|data:image\/|https?:|#|\/|\.\/|\.\.\/)/i;
-export function safeImageSrc(url: string): string {
-  const trimmed = url.trim();
-  return SAFE_IMG.test(trimmed) ? trimmed : "";
+/** Images are never loaded: the alt text is a link that only emits `aiux.link.open`. */
+function MarkdownImage({ src, alt }: React.ComponentProps<"img">) {
+  const onAction = useContext(AiuxRenderContext)?.onAction;
+  const target = useContext(TargetContext);
+  const inLink = useContext(InLinkContext);
+  const label = alt?.trim() || "Image";
+
+  if (inLink || typeof src !== "string" || !src) return <span>{label}</span>;
+  return (
+    <button
+      type="button"
+      role="link"
+      className="aiux-btn aiux-btn--ghost"
+      onClick={() =>
+        onAction?.({
+          id: AIUX_ACTIONS.linkOpen,
+          payload: { url: src, ...target },
+        })
+      }
+    >
+      {label}
+    </button>
+  );
 }
 
 const COMPONENTS = {
+  img: MarkdownImage,
   a: ({ href, children, ...rest }: React.ComponentProps<"a">) => {
     const safe = href ? safeUrl(href) : "";
     if (!safe) {
@@ -41,7 +60,7 @@ const COMPONENTS = {
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         {...rest}
       >
-        {children}
+        <InLinkContext.Provider value>{children}</InLinkContext.Provider>
       </a>
     );
   },
@@ -50,17 +69,22 @@ const COMPONENTS = {
 /** Protocol-safe markdown → React elements. Memoized on source text. */
 export const AiuxMarkdown = memo(function AiuxMarkdown({
   source,
+  target,
 }: {
   source: string;
+  /** The message part the markdown belongs to, added to its events. */
+  target?: LinkTarget | undefined;
 }) {
   return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      skipHtml
-      urlTransform={safeUrl}
-      components={COMPONENTS}
-    >
-      {source}
-    </ReactMarkdown>
+    <TargetContext.Provider value={target}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        skipHtml
+        urlTransform={safeUrl}
+        components={COMPONENTS}
+      >
+        {source}
+      </ReactMarkdown>
+    </TargetContext.Provider>
   );
 });

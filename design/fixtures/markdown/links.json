@@ -1,0 +1,22 @@
+[
+  {"url": "https://example.com", "tappable": true},
+  {"url": "HTTP://example.com/a?b=1#c", "tappable": true},
+  {"url": "mailto:a@example.com", "tappable": true},
+  {"url": "aiux-cite:s1", "tappable": true},
+  {"url": "javascript:alert(1)", "tappable": false},
+  {"url": "JavaScript:alert(1)", "tappable": false},
+  {"url": "data:text/html,x", "tappable": false},
+  {"url": "file:///etc/hosts", "tappable": false},
+  {"url": "tel:123", "tappable": false},
+  {"url": "intent://x", "tappable": false},
+  {"url": "content://x", "tappable": false},
+  {"url": "aiux:attachment/1", "tappable": false},
+  {"url": "/relative", "tappable": false},
+  {"url": "#anchor", "tappable": false},
+  {"url": "//example.com", "tappable": false},
+  {"url": "https:", "tappable": false},
+  {"url": "aiux-cite:", "tappable": false},
+  {"url": "ht tp://x", "tappable": false},
+  {"url": "java\tscript:alert(1)", "tappable": false},
+  {"url": "", "tappable": false}
+]

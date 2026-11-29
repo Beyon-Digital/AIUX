@@ -30,8 +30,8 @@ export interface AiSdkAdapterOptions {
   factory?: EventFactory;
   /**
    * Called for parts this adapter doesn't map (`start`, `start-step`,
-   * `finish-step`, `text-start`, `text-end`, `reasoning-*`, `source-*`,
-   * `file`, `data-*`, `finish` variants it already handles excluded).
+   * `finish-step`, `text-start`, `text-end`, `source-document`, `file`,
+   * `data-*`) and for reasoning/source parts it has to drop.
    */
   onIssue?: (issue: AdapterIssue) => void;
 }
@@ -54,9 +54,58 @@ const asError = (v: unknown, fallback: string): AiuxError => {
 const toolIdOf = (part: AiSdkStreamPart, fallbackSeq: number): string =>
   firstString(part["toolCallId"], part["toolId"], part["id"]) ?? `tool-${fallbackSeq}`;
 
+/** What a stream must remember between parts. */
+interface StreamState {
+  /** Reasoning blocks still streaming, keyed by message + AI SDK block id. */
+  reasoning: Map<string, { messageId: string; partId: string; text: string }>;
+  /** Part ids already minted — the reducer rejects a repeat within a message. */
+  partIds: Set<string>;
+  /** Sources already cited, keyed by message + source id + url. */
+  sources: Set<string>;
+}
+
+// Keyed by factory so standalone `mapAiSdkPart` callers keep state across
+// calls without having to thread it through themselves.
+const streamStates = new WeakMap<EventFactory, StreamState>();
+
+const stateOf = (factory: EventFactory): StreamState => {
+  let state = streamStates.get(factory);
+  if (state === undefined) {
+    state = { reasoning: new Map(), partIds: new Set(), sources: new Set() };
+    streamStates.set(factory, state);
+  }
+  return state;
+};
+
+const keyOf = (...segments: string[]): string => JSON.stringify(segments);
+
+/** `base`, suffixed if needed — block ids restart on every AI SDK step. */
+const freshPartId = (state: StreamState, messageId: string, base: string): string => {
+  let id = base;
+  for (let n = 2; state.partIds.has(keyOf(messageId, id)); n += 1) id = `${base}-${n}`;
+  state.partIds.add(keyOf(messageId, id));
+  return id;
+};
+
+/** Mark every open reasoning part done — a stream can end mid-block. */
+const sealReasoning = (factory: EventFactory): AiuxEvent[] => {
+  const state = stateOf(factory);
+  const events = [...state.reasoning.values()].map(({ messageId, partId, text }) =>
+    factory.partUpdated(messageId, partId, {
+      type: "reasoning",
+      id: partId,
+      text,
+      state: "done",
+    }),
+  );
+  state.reasoning.clear();
+  return events;
+};
+
 /**
  * Map one AI SDK stream part → AIUX events. Returns [] for parts the
- * protocol has no lifecycle event for (they're reported via `onIssue`).
+ * protocol has no event for (they're reported via `onIssue`). Reasoning and
+ * source parts are tracked per `factory`.
  */
 export function mapAiSdkPart(
   part: AiSdkStreamPart,
@@ -69,7 +118,75 @@ export function mapAiSdkPart(
     return [];
   };
 
+  /** The open reasoning block for `part`, opening one if necessary. */
+  const openReasoning = (events: AiuxEvent[]) => {
+    const state = stateOf(factory);
+    const blockId = firstString(part["id"]) ?? "0";
+    const key = keyOf(target.messageId, blockId);
+    let open = state.reasoning.get(key);
+    if (open === undefined) {
+      const partId = freshPartId(state, target.messageId, `reasoning-${blockId}`);
+      open = { messageId: target.messageId, partId, text: "" };
+      state.reasoning.set(key, open);
+      events.push(
+        factory.partAdded(target.messageId, {
+          type: "reasoning",
+          id: partId,
+          text: "",
+          state: "streaming",
+        }),
+      );
+    }
+    return open;
+  };
+
   switch (part.type) {
+    case "reasoning-start": {
+      const events: AiuxEvent[] = [];
+      openReasoning(events);
+      return events.length > 0 ? events : skip("duplicate-reasoning-start");
+    }
+    case "reasoning-delta": {
+      const delta = firstString(part["delta"], part["textDelta"], part["text"]);
+      if (delta === undefined) return skip("missing-delta");
+      const events: AiuxEvent[] = [];
+      const open = openReasoning(events);
+      open.text += delta;
+      events.push(factory.textDelta(open.messageId, open.partId, delta));
+      return events;
+    }
+    case "reasoning-end": {
+      const state = stateOf(factory);
+      const key = keyOf(target.messageId, firstString(part["id"]) ?? "0");
+      const open = state.reasoning.get(key);
+      if (open === undefined) return skip("unknown-reasoning");
+      state.reasoning.delete(key);
+      return [
+        factory.partUpdated(open.messageId, open.partId, {
+          type: "reasoning",
+          id: open.partId,
+          text: open.text,
+          state: "done",
+        }),
+      ];
+    }
+    case "source-url": {
+      const url = firstString(part["url"]);
+      if (url === undefined) return skip("missing-url");
+      const state = stateOf(factory);
+      const sourceId = firstString(part["sourceId"], part["id"]) ?? url;
+      const key = keyOf(target.messageId, sourceId, url);
+      if (state.sources.has(key)) return skip("duplicate-source");
+      state.sources.add(key);
+      const title = firstString(part["title"]);
+      return [
+        factory.partAdded(target.messageId, {
+          type: "citation",
+          id: freshPartId(state, target.messageId, `source-${sourceId}`),
+          citation: { id: sourceId, uri: url, ...(title !== undefined && { title }) },
+        }),
+      ];
+    }
     case "text-delta": {
       const delta = firstString(part["delta"], part["textDelta"], part["text"]);
       if (delta === undefined) return skip("missing-delta");
@@ -110,6 +227,7 @@ export function mapAiSdkPart(
     // Run lifecycle.
     case "finish":
       return [
+        ...sealReasoning(factory),
         factory.runCompleted(target.runId, {
           ...(part["finishReason"] !== undefined && { finishReason: part["finishReason"] }),
           ...(part["usage"] !== undefined && { usage: part["usage"] }),
@@ -122,6 +240,7 @@ export function mapAiSdkPart(
         (raw instanceof Error ? raw.message : undefined) ??
         (typeof raw === "string" ? raw : "ai-sdk stream error");
       return [
+        ...sealReasoning(factory),
         factory.runFailed(target.runId, {
           code: "stream_error",
           message,
@@ -130,7 +249,10 @@ export function mapAiSdkPart(
       ];
     }
     case "abort":
-      return [factory.runCancelled(target.runId, firstString(part["reason"]))];
+      return [
+        ...sealReasoning(factory),
+        factory.runCancelled(target.runId, firstString(part["reason"])),
+      ];
     // Lifecycle/structural parts the protocol doesn't model — informational.
     case "start":
     case "start-step":
@@ -213,6 +335,8 @@ export function createAiSdkAdapter(
       if (events.some(isTerminalEvent)) return;
     }
     yield* flush();
+    const sealed = sealReasoning(factory);
+    if (sealed.length > 0) yield sealed;
   }
 
   let iterator: AsyncGenerator<AiuxEvent[]> | undefined;

@@ -5,12 +5,14 @@
   ],
   "apple": {
     "modules": [
-      "AIUXExpoModule"
+      "AIUXExpoModule",
+      "AIUXElementModule"
     ]
   },
   "android": {
     "modules": [
-      "aiux.expo.AIUXExpoModule"
+      "aiux.expo.AIUXExpoModule",
+      "aiux.expo.AIUXElementModule"
     ]
   }
 }

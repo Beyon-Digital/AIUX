@@ -1,8 +1,28 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": true,
+  "definitions": {
+    "AttachmentState": {
+      "description": "Upload/processing state of an attachment.",
+      "enum": [
+        "idle",
+        "uploading",
+        "processing",
+        "error",
+        "done"
+      ],
+      "type": "string"
+    }
+  },
   "description": "A file/media reference carried by parts or messages.",
   "properties": {
+    "errorText": {
+      "description": "Why the upload or processing failed.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "id": {
       "description": "Stable identifier.",
       "type": [
@@ -24,6 +44,14 @@
         "null"
       ]
     },
+    "progress": {
+      "description": "Upload progress, `0.0..=1.0` (enforced by the reducer on parts).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
     "sizeBytes": {
       "description": "Size in bytes.",
       "format": "uint64",
@@ -32,6 +60,17 @@
         "integer",
         "null"
       ]
+    },
+    "state": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/AttachmentState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Upload/processing state."
     },
     "uri": {
       "description": "Resource URI (host-mediated).",

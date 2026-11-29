@@ -40,12 +40,16 @@ dependencies {
   if (file('vendor/maven').exists()) {
     implementation 'in.beyondigital.aiux:compose:0.2.0-rc.1'
     implementation 'in.beyondigital.aiux:bindings:0.2.0-rc.1'
+    implementation 'in.beyondigital.aiux:elements:0.2.0-rc.1'
   } else {
     // Source checkout development uses the example's composite build.
     implementation 'aiux:compose:0.2.0-rc.1'
     implementation 'aiux:bindings:0.2.0-rc.1'
+    implementation 'aiux:elements:0.2.0-rc.1'
   }
 
+  // `ExpoView.stateWrapper` is a React Native type.
+  implementation 'com.facebook.react:react-android'
   implementation platform('androidx.compose:compose-bom:2024.12.01')
   implementation 'androidx.compose.ui:ui'
   implementation 'androidx.compose.foundation:foundation'

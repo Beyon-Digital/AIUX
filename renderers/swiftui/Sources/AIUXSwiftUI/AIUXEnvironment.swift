@@ -91,11 +91,13 @@ private struct AIUXRenderModelKey: EnvironmentKey {
 /// Hosts install a stricter policy (e.g. a CDN allowlist) via
 /// `.aiuxRemoteURLPolicy(_:)`.
 private struct AIUXRemoteURLPolicyKey: EnvironmentKey {
-    static let defaultValue: AIUXRemoteURLPolicy = { url in
-        guard let scheme = url.scheme?.lowercased() else { return url.host == nil }
-        if scheme == "https" || scheme == "aiux" { return true }
-        return url.absoluteString.lowercased().hasPrefix("data:image/")
-    }
+    static let defaultValue: AIUXRemoteURLPolicy = aiuxDefaultRemoteURLPolicy
+}
+
+let aiuxDefaultRemoteURLPolicy: AIUXRemoteURLPolicy = { url in
+    guard let scheme = url.scheme?.lowercased() else { return url.host == nil }
+    if scheme == "https" || scheme == "aiux" { return true }
+    return url.absoluteString.lowercased().hasPrefix("data:image/")
 }
 
 extension EnvironmentValues {

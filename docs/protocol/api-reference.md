@@ -96,6 +96,8 @@ Primary exports:
 - `mapAiSdkPart(part, ctx)` helper
 - `AiSdkAdapterOptions`:
   `sessionId`, `target`, `factory`, `onIssue`
+- `reasoning-start`/`-delta`/`-end` become a `reasoning` part fed by
+  `text.delta`; `source-url` becomes a `citation` part.
 
 ## `@beyond-digital/aiux-expo`
 

@@ -40,7 +40,7 @@ void main() {
     addTearDown(session.close);
 
     final snapshot = jsonDecode(session.snapshot()) as Map<String, dynamic>;
-    expect(snapshot['protocolVersion'], '0.1');
+    expect(snapshot['protocolVersion'], '0.2');
     expect(snapshot['sessionId'], 's-dart');
 
     final serialized = session.serialize();

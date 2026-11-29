@@ -519,7 +519,7 @@ fn snapshot_projects_render_state_without_bookkeeping() {
     dispatch_all(&mut s, &base_events());
     let snap: serde_json::Value = serde_json::from_str(&s.snapshot().unwrap()).unwrap();
     assert_eq!(snap["sessionId"], SID);
-    assert_eq!(snap["protocolVersion"], "0.1");
+    assert_eq!(snap["protocolVersion"], "0.2");
     assert!(snap["seenEventIds"].is_null());
     assert!(snap["nextExpectedSequence"].is_null());
     assert_eq!(snap["messages"].as_array().unwrap().len(), 2);

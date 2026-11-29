@@ -10,18 +10,21 @@ import SwiftUI
 //     adapter in the host app; this package stays toolchain-free.
 //   - `AIUXSessionStore` — the `ObservableObject` owning a backend; ingests
 //     events and publishes decoded snapshots as `AIUXRenderModel`.
-//   - `AIConversation` — the root view (fullscreen / embedded, §14).
-//   - `AIMessage`/`AIPartView` — all 13 protocol part kinds.
+//   - `AIUXChatMapping` — pure snapshot -> element data (`AIEChatData`).
+//   - `AIConversation` — the root view (fullscreen / embedded, §14), drawn
+//     with the `AIUXElements` library.
+//   - `AIMessage`/`AIPartView` — all 21 protocol part kinds.
 //   - `AIToolStatus`, `AIApproval`, `AIArtifactPreview`, `AISurface` (all 26
 //     §6 primitives), `AIContextBar`, `AIComposer`.
-//   - `AIUXTheme` — the §7 role contract; every visual resolves through it.
+//   - `AIUXTheme` — the §7 role contract; its color roles drive the element
+//     palette (`elementTheme`).
 //
 // Actions flow up via `.onAIUXAction(_:)`; views never execute (§23).
 
 /// Package marker + protocol version the renderer was built against.
 public enum AIUXSwiftUI {
     /// The protocol version this renderer targets.
-    public static let protocolVersion = "0.1"
+    public static let protocolVersion = "0.2"
 }
 
 // MARK: - Fixture player

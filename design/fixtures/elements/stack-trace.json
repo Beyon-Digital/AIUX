@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "node error",
+      "data": {
+        "errorType": "TypeError",
+        "message": "Cannot read properties of undefined (reading 'id')",
+        "frames": [
+          { "functionName": "loadOrder", "file": "src/orders/service.ts", "line": 88, "column": 21 },
+          { "functionName": "handleRequest", "file": "src/api/routes.ts", "line": 40, "column": 9 },
+          { "functionName": "processTicksAndRejections", "file": "node:internal/process/task_queues", "line": 95, "internal": true }
+        ],
+        "raw": "TypeError: Cannot read properties of undefined (reading 'id')\n    at loadOrder (src/orders/service.ts:88:21)\n    at handleRequest (src/api/routes.ts:40:9)\n    at processTicksAndRejections (node:internal/process/task_queues:95:5)"
+      }
+    },
+    {
+      "name": "timeout without frames",
+      "data": {
+        "message": "Request timed out after 30 seconds",
+        "frames": []
+      }
+    },
+    {
+      "name": "unicode message",
+      "data": {
+        "errorType": "KeyError",
+        "message": "Clé introuvable : données utilisateur 找不到键",
+        "frames": [
+          { "functionName": "lire_profil", "file": "app/profils.py", "line": 17 },
+          { "functionName": "wsgi_app", "file": "venv/lib/site-packages/flask/app.py", "line": 1511, "internal": true }
+        ],
+        "defaultOpen": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "cases": [
+    {
+      "name": "empty",
+      "data": {
+        "messages": [],
+        "status": "ready",
+        "emptyTitle": "Start a conversation",
+        "emptyDescription": "Ask about your code, tests or deployments.",
+        "input": {
+          "placeholder": "Send a message",
+          "status": "ready",
+          "canAttach": true
+        }
+      }
+    },
+    {
+      "name": "streaming",
+      "data": {
+        "status": "streaming",
+        "messages": [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Add a retry to the webhook sender."
+          },
+          {
+            "id": "m2",
+            "role": "assistant",
+            "streaming": true,
+            "parts": []
+          }
+        ],
+        "input": {
+          "value": "",
+          "status": "streaming",
+          "placeholder": "Send a message"
+        }
+      }
+    },
+    {
+      "name": "conversation",
+      "data": {
+        "status": "ready",
+        "messages": [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Why does the nightly export job skip rows with a null `customer_id`?",
+            "actions": ["copy", "edit"]
+          },
+          {
+            "id": "m2",
+            "role": "assistant",
+            "streaming": false,
+            "actions": ["copy", "retry", "good", "bad"],
+            "feedback": "good",
+            "parts": [
+              {
+                "type": "tool",
+                "id": "tool-1",
+                "name": "read_file",
+                "state": "output-available",
+                "input": { "path": "jobs/export.ts" },
+                "output": { "lines": 120 }
+              },
+              {
+                "type": "reasoning",
+                "id": "r1",
+                "text": "The inner join drops any row where the customer is missing, so the filter runs before the left join is applied.",
+                "streaming": false,
+                "durationMs": 4200
+              },
+              {
+                "type": "text",
+                "id": "t1",
+                "text": "The export query uses an **inner join** on `customers`, so rows with a null `customer_id` never reach the output. Switch to a `LEFT JOIN` and keep the rows with a `customer_id` of `NULL`."
+              }
+            ]
+          }
+        ],
+        "input": {
+          "placeholder": "Send a message",
+          "status": "ready"
+        }
+      }
+    },
+    {
+      "name": "error",
+      "data": {
+        "status": "error",
+        "messages": [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Summarise the open pull requests for the payments team."
+          },
+          {
+            "id": "m2",
+            "role": "assistant",
+            "text": "",
+            "errorText": "The model request failed. Check your connection and try again.",
+            "actions": ["retry"]
+          }
+        ],
+        "input": {
+          "value": "Summarise the open pull requests for the payments team.",
+          "status": "error"
+        }
+      }
+    },
+    {
+      "name": "unicode",
+      "data": {
+        "status": "ready",
+        "messages": [
+          {
+            "id": "m1",
+            "role": "user",
+            "text": "Peux-tu résumer les changements de la PR 42 ? 请用中文回复。"
+          },
+          {
+            "id": "m2",
+            "role": "assistant",
+            "text": "Bien sûr. La PR 42 renomme `formatDate` en `formatDateTime` et ajoute le fuseau horaire. 变更已经通过了全部 318 个测试。",
+            "actions": ["copy", "good", "bad"],
+            "footer": "14:32"
+          }
+        ],
+        "input": {
+          "placeholder": "Envoyer un message",
+          "status": "ready"
+        }
+      }
+    }
+  ]
+}

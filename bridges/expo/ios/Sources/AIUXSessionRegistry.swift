@@ -22,7 +22,7 @@ final class AIUXSessionRegistry {
             return store
         }
         let config = """
-            {"protocolVersion":"0.1","sessionId":"\(sessionId)"}
+            {"protocolVersion":"0.2","sessionId":"\(sessionId)"}
             """
         let session = try! AiuxSession.create(configJson: config)
         let store = AIUXSessionStore(backend: UniFFIBackend(session: session))

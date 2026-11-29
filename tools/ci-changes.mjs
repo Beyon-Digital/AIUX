@@ -17,6 +17,9 @@ const notice = msg => console.log(`::notice ::${msg.replace(/%/g, '%25').replace
 const WORKFLOWS = '.github/workflows/**';
 const CARGO = ['Cargo.toml', 'Cargo.lock', 'clippy.toml', 'rustfmt.toml'];
 const PNPM = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json'];
+// Element contract, tokens and shared fixtures: generator inputs and test data
+// for every element library.
+const DESIGN = 'design/**';
 
 // Lane → pathspecs. Patterns are either exact paths or `<dir>/**` prefixes.
 // `core/` + Cargo manifests feed every lane that builds or binds Rust code.
@@ -42,6 +45,7 @@ export const LANES = {
     'bindings/uniffi/**',
     'renderers/swiftui/**',
     'examples/ios-native/**',
+    DESIGN,
     'core/**',
     ...CARGO,
     WORKFLOWS,
@@ -50,8 +54,11 @@ export const LANES = {
     'bindings/kotlin/**',
     'bindings/uniffi/**',
     'renderers/compose/**',
+    'renderers/compose-elements/**',
     'gradle/**',
     'examples/android-native/**',
+    'examples/android-gallery/**',
+    DESIGN,
     'build.gradle.kts',
     'settings.gradle.kts',
     'gradle.properties',
@@ -69,6 +76,7 @@ export const LANES = {
     'bridges/**',
     'examples/**',
     'tools/**',
+    DESIGN,
     'Cargo.toml', // release-check asserts Cargo version == package.json version
     ...PNPM,
     WORKFLOWS,
@@ -77,6 +85,7 @@ export const LANES = {
     'bindings/wasm/**',
     'renderers/web/**',
     'examples/web/**',
+    DESIGN,
     'core/**',
     ...CARGO,
     ...PNPM,
@@ -86,7 +95,9 @@ export const LANES = {
     'bridges/expo/**',
     'examples/expo/**',
     'renderers/compose/**',
+    'renderers/compose-elements/**',
     'renderers/swiftui/**',
+    DESIGN,
     'core/**',
     ...CARGO,
     ...PNPM,
@@ -106,6 +117,14 @@ export const LANES = {
     'protocol/**',
     'core/**',
     ...CARGO,
+    WORKFLOWS,
+  ],
+  // Element docs: staleness of the generated reference, and compile checks of
+  // their examples in the JS, Swift and Kotlin jobs. Kept apart from those
+  // lanes so a docs-only change skips builds and tests it cannot break.
+  docs: [
+    'docs/elements/**',
+    'tools/check-doc-examples.mjs',
     WORKFLOWS,
   ],
 };

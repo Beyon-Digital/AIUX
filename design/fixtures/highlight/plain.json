@@ -1,0 +1,20 @@
+[
+  {
+    "name": "unknown language is plain",
+    "language": "unknown",
+    "code": "const a = 1\n\nb",
+    "tokens": [
+      [{"text": "const a = 1", "kind": "plain"}],
+      [],
+      [{"text": "b", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "empty input",
+    "language": "javascript",
+    "code": "",
+    "tokens": [
+      []
+    ]
+  }
+]

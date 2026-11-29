@@ -23,6 +23,8 @@ cp -R "$REPO_ROOT/bindings/swift/build/xcframework/AIUXCore.xcframework" \
   "$BRIDGE_DIR/ios/vendor/AIUXCore.xcframework"
 
 # Renderer + generated UniFFI binding compile into the pod target.
+cp -R "$REPO_ROOT/renderers/swiftui/Sources/AIUXElements" \
+  "$BRIDGE_DIR/ios/vendor/staged/AIUXElements"
 cp -R "$REPO_ROOT/renderers/swiftui/Sources/AIUXSwiftUI" \
   "$BRIDGE_DIR/ios/vendor/staged/AIUXSwiftUI"
 cp -R "$REPO_ROOT/bindings/swift/Sources/AIUXCore" \

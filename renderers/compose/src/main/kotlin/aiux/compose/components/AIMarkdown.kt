@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -23,7 +24,8 @@ import aiux.compose.AIUXTheme
 /**
  * Compose markdown path for `markdown` parts/nodes: headings, bold/italic/
  * strikethrough, inline code, fenced code blocks, bullet/ordered lists, and
- * links (link taps emit upward — never navigated implicitly, §23).
+ * links (link taps emit upward — never navigated implicitly, §23). Images are
+ * never loaded: their alt text is a link.
  */
 @Composable
 fun AIMarkdown(
@@ -32,13 +34,13 @@ fun AIMarkdown(
     onLink: (String) -> Unit = {},
 ) {
     val theme = AIUX.theme
-    val blocks = MarkdownParser.parse(markdown)
+    val blocks = remember(markdown) { MarkdownParser.parse(markdown) }
     Column(modifier = modifier) {
         blocks.forEach { block ->
             when (block) {
                 is MarkdownBlock.Code -> AICodeBlock(code = block.code, language = block.language)
                 is MarkdownBlock.Heading -> {
-                    val annotated = MarkdownParser.inline(block.text, theme)
+                    val annotated = remember(block.text, theme) { MarkdownParser.inline(block.text, theme) }
                     ClickableText(
                         text = annotated,
                         style = when (block.level) {
@@ -55,7 +57,7 @@ fun AIMarkdown(
                 is MarkdownBlock.BulletItem -> MarkdownListItem("•", block.text, theme, onLink)
                 is MarkdownBlock.OrderedItem -> MarkdownListItem("${block.index}.", block.text, theme, onLink)
                 is MarkdownBlock.Paragraph -> {
-                    val annotated = MarkdownParser.inline(block.text, theme)
+                    val annotated = remember(block.text, theme) { MarkdownParser.inline(block.text, theme) }
                     ClickableText(
                         text = annotated,
                         style = theme.typography.body.copy(color = theme.colors.foreground),
@@ -85,7 +87,7 @@ private fun MarkdownListItem(
             color = theme.colors.mutedForeground,
             modifier = Modifier.padding(end = theme.spacing.sm),
         )
-        val annotated = MarkdownParser.inline(text, theme)
+        val annotated = remember(text, theme) { MarkdownParser.inline(text, theme) }
         ClickableText(
             text = annotated,
             style = style.copy(color = theme.colors.foreground),
@@ -157,10 +159,10 @@ object MarkdownParser {
         return blocks
     }
 
-    /** Inline spans: `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `[text](url)`. */
+    /** Inline spans: `**bold**`, `*italic*`, `~~strike~~`, `` `code` ``, `[text](url)`, `![alt](url)`. */
     fun inline(text: String, theme: AIUXTheme): AnnotatedString = buildAnnotatedString {
         var rest = text
-        val token = Regex("(\\*\\*|__|~~|\\*|_|`)|\\[([^\\]]+)]\\(([^)]+)\\)")
+        val token = Regex("(\\*\\*|__|~~|\\*|_|`)|!?\\[([^\\]]*)]\\(([^)]+)\\)")
         var m = token.find(rest)
         while (m != null) {
             val match = checkNotNull(m)
@@ -175,7 +177,7 @@ object MarkdownParser {
                         color = theme.colors.accent,
                         textDecoration = TextDecoration.Underline,
                     ),
-                ) { append(label) }
+                ) { append(label.ifEmpty { "Image" }) }
                 pop()
                 rest = rest.substring(match.range.last + 1)
             } else {

@@ -1,14 +1,20 @@
 import SwiftUI
+#if canImport(AIUXElements)
+import AIUXElements
+#endif
 
 // MARK: - Conversation (plan §8, §14)
 //
-// `AIConversation` is the root renderer view: a scrollable stream of
-// messages and their parts, auto-scrolling with streaming output. Two
-// presentation modes (§14):
+// `AIConversation` is the root renderer view: the session snapshot mapped to
+// element data, shown in `AIEMessageScroller` (follows streaming output only
+// while the reader is at the end; the user's message settles near the top).
+// Two presentation modes (§14):
 //   - `.fullscreen` — takes over the surface: context bar, message stream,
-//     composer pinned at the bottom.
-//   - `.embedded`   — just the message stream for embedding in host chrome
-//                     (the host may place its own `AIComposer`).
+//     suggestions and composer pinned at the bottom (on iOS 26 a glass
+//     composer that the stream scrolls under; `.aieComposerStyle(.solid)`
+//     turns it off).
+//   - `.embedded`   — message stream and suggestions for embedding in host
+//                     chrome (the host may place its own `AIComposer`).
 //
 // The view is driven by an `AIUXSessionStore` and emits actions via the
 // `aiuxAction` environment — it holds no business logic.
@@ -27,7 +33,8 @@ public struct AIConversation: View {
 
     @Environment(\.aiuxTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.aiuxAction) private var emit
+    @Environment(\.aiuxRemoteURLPolicy) private var remoteURLPolicy
 
     public var mode: AIUXConversationMode
     /// Optional override for the composer's placeholder text.
@@ -52,72 +59,93 @@ public struct AIConversation: View {
     }
 
     public var body: some View {
-        let colors = theme.colors(for: colorScheme)
+        let elementTheme = theme.elementTheme
+        let palette = colorScheme == .dark ? elementTheme.dark : elementTheme.light
+        let model = AIUXChatMapping.chatModel(from: store.snapshot, allowsImageURL: remoteURLPolicy)
+        let presentation = AIUXConversationPresentation(model: model)
+
+        let composer = mode == .fullscreen && showsComposer
+
         VStack(spacing: 0) {
             if mode == .fullscreen, !store.snapshot.context.isEmpty {
                 AIContextBar(entities: store.snapshot.context)
             }
 
-            messageStream
-                .background(colors.background)
-
-            if mode == .fullscreen && showsComposer {
-                AIComposer(
-                    runActive: store.snapshot.activeRunId != nil,
-                    placeholder: composerPlaceholder,
-                    toolbar: composerToolbar
-                )
+            Group {
+                if store.snapshot.messages.isEmpty, let error = store.lastError {
+                    centered { errorState(error) }
+                } else if presentation.isEmpty {
+                    centered { emptyState }
+                } else {
+                    AIEMessageScroller(
+                        items: presentation.rows,
+                        configuration: AIEScrollerConfiguration(defaultPosition: .lastAnchor),
+                        isAnchor: { $0.isAnchor }
+                    ) { row in
+                        AIUXConversationRowView(row: row, model: model)
+                    }
+                    // Another session opens with fresh scroll state.
+                    .id(ObjectIdentifier(store))
+                    .scrollDismissesKeyboard(.interactively)
+                }
             }
+            .aieComposerDock {
+                if composer { footer(presentation, model: model) }
+            }
+
+            if !composer { footer(presentation, model: model) }
         }
-        .background(colors.background)
+        .background(palette.background)
+        .foregroundStyle(palette.foreground)
+        .aieTheme(elementTheme)
         // Republish the resolved entity index to every child view.
         .environment(\.aiuxRenderModel, store.renderModel)
-        .scrollDismissesKeyboard(.interactively)
     }
 
-    // MARK: - Message stream
+    // MARK: - Footer
 
-    private var messageStream: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: theme.space(.md)) {
-                    if store.snapshot.messages.isEmpty {
-                        if let error = store.lastError {
-                            errorState(error)
-                        } else {
-                            emptyState
+    @ViewBuilder
+    private func footer(_ presentation: AIUXConversationPresentation, model: AIUXChatModel) -> some View {
+        let composer = mode == .fullscreen && showsComposer
+        if composer || !presentation.suggestions.isEmpty {
+            VStack(spacing: 0) {
+                if !presentation.suggestions.isEmpty {
+                    AIESuggestionView(
+                        data: AIESuggestionData(suggestions: presentation.suggestions),
+                        onEvent: {
+                            let event = model.chat.messages.last?.aieTaggingSuggestion($0) ?? $0
+                            emit(AIUXAction(event: event, snapshot: store.snapshot))
                         }
-                    }
-                    ForEach(store.snapshot.messages) { message in
-                        AIMessage(message: message)
-                            .id(message.id)
-                    }
-                    // Bottom anchor for auto-scroll.
-                    Color.clear
-                        .frame(height: 1)
-                        .id(scrollAnchorID)
+                    )
+                    .padding(.horizontal, AIESpace.s4)
+                    .padding(.top, AIESpace.s2)
                 }
-                .padding(.horizontal, theme.space(.md))
-                .padding(.vertical, theme.space(.sm))
+                if composer {
+                    liveComposer(model)
+                }
             }
-            .onAppear {
-                scrollToBottom(proxy, animated: false)
-            }
-            .onChange(of: store.renderModel) { _ in
-                scrollToBottom(proxy, animated: true)
-            }
+            .frame(maxWidth: AIESize.column)
+            .frame(maxWidth: .infinity)
         }
     }
 
-    private var scrollAnchorID: String { "aiux-scroll-bottom" }
+    private func liveComposer(_ model: AIUXChatModel) -> AIComposer {
+        var composer = AIComposer(
+            runActive: model.chat.status == .streaming,
+            placeholder: composerPlaceholder,
+            toolbar: composerToolbar
+        )
+        composer.canAttach = model.chat.input?.canAttach ?? true
+        return composer
+    }
 
-    private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {
-        let perform = { proxy.scrollTo(scrollAnchorID, anchor: .bottom) }
-        if animated, !reduceMotion {
-            withAnimation(theme.motion.standard, perform)
-        } else {
-            perform()
-        }
+    // MARK: - Empty and error states
+
+    private func centered(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(spacing: AIESpace.s2, content: content)
+            .multilineTextAlignment(.center)
+            .padding(AIESpace.s6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// Backend/dispatch failure with nothing rendered — surface it instead
@@ -125,37 +153,28 @@ public struct AIConversation: View {
     /// decide on recovery).
     private func errorState(_ error: AIUXStoreError) -> some View {
         let colors = theme.colors(for: colorScheme)
-        return VStack(spacing: theme.space(.sm)) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(theme.typography.title)
+        return VStack(spacing: AIESpace.s2) {
+            AIEIcon(.circleAlert, size: AIESize.iconLg)
                 .foregroundStyle(colors.destructive)
             Text("Couldn't load the conversation")
-                .font(theme.typography.heading)
+                .aieText(.xl, weight: .semibold)
             Text(error.localizedDescription)
-                .font(theme.typography.caption)
+                .aieText(.sm)
                 .foregroundStyle(colors.muted)
-                .multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity)
-        .padding(theme.space(.xl))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Conversation error: \(error.localizedDescription)")
     }
 
     private var emptyState: some View {
         let colors = theme.colors(for: colorScheme)
-        return VStack(spacing: theme.space(.sm)) {
-            Image(systemName: "sparkles")
-                .font(theme.typography.title)
-                .foregroundStyle(colors.accent)
-            Text(store.snapshot.session?.title ?? "How can I help?")
-                .font(theme.typography.heading)
-            Text("Send a message to start the conversation.")
-                .font(theme.typography.caption)
+        return VStack(spacing: AIESpace.s2) {
+            Text(store.snapshot.session?.title ?? "Start a conversation")
+                .aieText(.xl, weight: .semibold)
+            Text("Send a message to begin.")
+                .aieText(.sm)
                 .foregroundStyle(colors.muted)
         }
-        .frame(maxWidth: .infinity)
-        .padding(theme.space(.xl))
         .accessibilityElement(children: .combine)
     }
 }

@@ -4,7 +4,7 @@
 /* eslint-disable */
 
 /**
- * A typed part within a message (all 13 protocol part kinds; plan §3). Serialized internally tagged: `{"type": "text", "text": "..."}`.
+ * A typed part within a message (all 21 protocol part kinds; plan §3, ADR 0008). Serialized internally tagged: `{"type": "text", "text": "..."}`.
  */
 export type Part =
   | {
@@ -170,16 +170,220 @@ export type Part =
       id: string;
       type: "error";
       [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Time spent reasoning, in milliseconds.
+       */
+      durationMs?: number | null;
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Streaming state.
+       */
+      state?: ReasoningState | null;
+      /**
+       * Reasoning text; `text.delta` events append here.
+       */
+      text: string;
+      type: "reasoning";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Longer description.
+       */
+      description?: string | null;
+      /**
+       * Elapsed time in milliseconds.
+       */
+      durationMs?: number | null;
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Ordered steps.
+       */
+      items: StepItem[];
+      /**
+       * Model running a subagent.
+       */
+      model?: string | null;
+      /**
+       * Subagent output text.
+       */
+      output?: string | null;
+      /**
+       * Overall status.
+       */
+      status?: StepStatus | null;
+      /**
+       * Subagent task description.
+       */
+      task?: string | null;
+      /**
+       * Title (a subagent's name).
+       */
+      title?: string | null;
+      /**
+       * Tools available to a subagent.
+       */
+      tools?: string[];
+      type: "steps";
+      /**
+       * Presentation variant.
+       */
+      variant: StepsVariant;
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Checkpoint label.
+       */
+      label: string;
+      type: "checkpoint";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Ordered suggestions.
+       */
+      items: SuggestionItem[];
+      type: "suggestions";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Entries in display order.
+       */
+      entries: FileTreeEntry[];
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Selected path.
+       */
+      selectedPath?: string | null;
+      type: "fileTree";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Error class name.
+       */
+      errorType?: string | null;
+      /**
+       * Frames, innermost first as the producer reports them.
+       */
+      frames: StackFrame[];
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Error message.
+       */
+      message: string;
+      /**
+       * Unparsed trace text.
+       */
+      raw?: string | null;
+      type: "stackTrace";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Command line.
+       */
+      command?: string | null;
+      /**
+       * Process exit code.
+       */
+      exitCode?: number | null;
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Output, possibly with ANSI SGR codes; `text.delta` events append here.
+       */
+      output: string;
+      /**
+       * Command status.
+       */
+      status: TerminalStatus;
+      type: "terminal";
+      [k: string]: unknown | undefined;
+    }
+  | {
+      /**
+       * Total run time in milliseconds.
+       */
+      durationMs?: number | null;
+      /**
+       * Stable part identifier within its message.
+       */
+      id: string;
+      /**
+       * Suites in run order.
+       */
+      suites: TestSuite[];
+      type: "testResults";
+      [k: string]: unknown | undefined;
     };
+/**
+ * Upload/processing state of an attachment.
+ */
+export type AttachmentState = "idle" | "uploading" | "processing" | "error" | "done";
 /**
  * Severity for `status` parts.
  */
 export type StatusLevel = "info" | "success" | "warning" | "error";
+/**
+ * Streaming state of a `reasoning` part.
+ */
+export type ReasoningState = "streaming" | "done";
+/**
+ * Progress of a step, plan, task or subagent.
+ */
+export type StepStatus = "pending" | "running" | "complete" | "error";
+/**
+ * Presentation of a `steps` part.
+ */
+export type StepsVariant = "chainOfThought" | "plan" | "task" | "queue" | "subagent";
+/**
+ * Kind of a file tree entry.
+ */
+export type FileTreeEntryKind = "file" | "folder";
+/**
+ * Lifecycle status of a `terminal` part.
+ */
+export type TerminalStatus = "running" | "done" | "error";
+/**
+ * Outcome of one test case.
+ */
+export type TestStatus = "passed" | "failed" | "skipped" | "running";
 
 /**
  * A file/media reference carried by parts or messages.
  */
 export interface Attachment {
+  /**
+   * Why the upload or processing failed.
+   */
+  errorText?: string | null;
   /**
    * Stable identifier.
    */
@@ -193,9 +397,17 @@ export interface Attachment {
    */
   name?: string | null;
   /**
+   * Upload progress, `0.0..=1.0` (enforced by the reducer on parts).
+   */
+  progress?: number | null;
+  /**
    * Size in bytes.
    */
   sizeBytes?: number | null;
+  /**
+   * Upload/processing state.
+   */
+  state?: AttachmentState | null;
   /**
    * Resource URI (host-mediated).
    */
@@ -266,5 +478,141 @@ export interface AiuxError {
    * Whether the operation may be retried.
    */
   retryable?: boolean | null;
+  [k: string]: unknown | undefined;
+}
+/**
+ * One entry of a `steps` part; may nest further steps.
+ */
+export interface StepItem {
+  /**
+   * Longer description.
+   */
+  detail?: string | null;
+  /**
+   * Files the step touched.
+   */
+  files?: string[];
+  /**
+   * Icon hint (`none`, `search`, `file`).
+   */
+  icon?: string | null;
+  /**
+   * Stable identifier.
+   */
+  id: string;
+  /**
+   * Nested steps.
+   */
+  items?: StepItem[];
+  /**
+   * Result labels, e.g. host names.
+   */
+  results?: string[];
+  /**
+   * Step status.
+   */
+  status: StepStatus;
+  /**
+   * Step title.
+   */
+  title: string;
+  [k: string]: unknown | undefined;
+}
+/**
+ * One suggested follow-up.
+ */
+export interface SuggestionItem {
+  /**
+   * Stable identifier.
+   */
+  id: string;
+  /**
+   * Display label.
+   */
+  label: string;
+  /**
+   * Prompt to send; the renderer falls back to `label`.
+   */
+  prompt?: string | null;
+  [k: string]: unknown | undefined;
+}
+/**
+ * One path in a `fileTree` part.
+ */
+export interface FileTreeEntry {
+  /**
+   * File or folder.
+   */
+  kind: FileTreeEntryKind;
+  /**
+   * Slash-separated path.
+   */
+  path: string;
+  [k: string]: unknown | undefined;
+}
+/**
+ * One frame of a `stackTrace` part.
+ */
+export interface StackFrame {
+  /**
+   * Column number.
+   */
+  column?: number | null;
+  /**
+   * Source file.
+   */
+  file?: string | null;
+  /**
+   * Function name.
+   */
+  functionName?: string | null;
+  /**
+   * Framework or dependency frame.
+   */
+  internal?: boolean | null;
+  /**
+   * Line number.
+   */
+  line?: number | null;
+  [k: string]: unknown | undefined;
+}
+/**
+ * A named group of test cases.
+ */
+export interface TestSuite {
+  /**
+   * Suite name.
+   */
+  name: string;
+  /**
+   * Test cases.
+   */
+  tests: TestCase[];
+  [k: string]: unknown | undefined;
+}
+/**
+ * One test case.
+ */
+export interface TestCase {
+  /**
+   * Run time in milliseconds.
+   */
+  durationMs?: number | null;
+  /**
+   * Failure message.
+   */
+  errorMessage?: string | null;
+  /**
+   * Failure stack.
+   */
+  errorStack?: string | null;
+  /**
+   * Test name.
+   */
+  name: string;
+  /**
+   * Outcome.
+   */
+  status: TestStatus;
   [k: string]: unknown | undefined;
 }

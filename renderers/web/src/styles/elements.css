@@ -1,0 +1,240 @@
+/*
+ * Tailwind v4 source for AIUX elements: design tokens, theme mapping, shadcn
+ * utilities and a reset scoped to `.aie` (element roots and portals). There is
+ * deliberately no global preflight.
+ */
+@import "./tokens.css";
+@import "tw-animate-css";
+@import "./shadcn.css";
+
+/* Matches tokens.css: `.dark`, or the system preference unless `.light`. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *):where(:not(.light, .light *)) {
+      @slot;
+    }
+  }
+}
+
+/* Classes Streamdown sets on its own root and streaming caret. */
+@source inline("space-y-4 whitespace-normal [&>*:first-child]:mt-0 [&>*:last-child]:mb-0");
+@source inline("[&>*:last-child:not([data-sd-caret-hidden])]:after:inline [&>*:last-child:not([data-sd-caret-hidden])]:after:align-baseline [&>*:last-child:not([data-sd-caret-hidden])]:after:content-[var(--streamdown-caret)]");
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-syntax-keyword: var(--syntax-keyword);
+  --color-syntax-string: var(--syntax-string);
+  --color-syntax-comment: var(--syntax-comment);
+  --color-syntax-number: var(--syntax-number);
+  --color-syntax-function: var(--syntax-function);
+  --color-syntax-type: var(--syntax-type);
+  /* Modal scrim only. */
+  --color-black: oklch(0 0 0);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  :where(.aie, .aie *),
+  :where(.aie, .aie *)::before,
+  :where(.aie, .aie *)::after,
+  :where(.aie, .aie *)::backdrop,
+  :where(.aie, .aie *)::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+    border-color: var(--border);
+  }
+
+  /* Outermost root only, so nested roots inherit from coloured containers. */
+  :where(.aie:not(.aie *)) {
+    color: var(--foreground);
+    font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(.aie, .aie *):where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  :where(.aie, .aie *):where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  :where(.aie, .aie *):where(button, input, select, optgroup, textarea),
+  :where(.aie, .aie *)::file-selector-button {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  :where(.aie, .aie *):where(button, input[type="button"], input[type="reset"], input[type="submit"]),
+  :where(.aie, .aie *)::file-selector-button {
+    appearance: button;
+  }
+
+  :where(.aie, .aie *):where(textarea) {
+    resize: vertical;
+  }
+
+  :where(.aie, .aie *)::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+
+  :where(.aie, .aie *):where(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :where(.aie, .aie *):where(img, svg, video, canvas, audio, iframe, embed, object) {
+    display: block;
+    vertical-align: middle;
+  }
+
+  :where(.aie, .aie *):where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :where(.aie, .aie *):where(table) {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  :where(.aie, .aie *):where(code, kbd, samp, pre) {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 1em;
+  }
+
+  :where(.aie, .aie *):where([hidden]:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+
+/* Unlayered on purpose: `outline-none` utilities must not remove focus. */
+:where(.aie, .aie *):focus-visible:not(
+    [data-slot="input-group-control"],
+    [role^="menuitem"],
+    [data-slot="dialog-content"],
+    [data-slot="sheet-content"],
+    [data-slot="popover-content"],
+    [data-slot="hover-card-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"]
+  ) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.aie [data-slot="code-block-content"]:focus-visible,
+.aie [data-slot="message-scroller-viewport"]:focus-visible {
+  outline-offset: -2px;
+}
+
+:where(.aie, .aie *)[data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.aie, .aie *),
+  :where(.aie, .aie *)::before,
+  :where(.aie, .aie *)::after {
+    animation-delay: 0ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Collapsible motion (design/elements/SPEC.md). Height runs between 0 and the
+ * Radix-measured content height, with opacity. Durations and easing come from
+ * tokens.css; setting them to 0ms turns motion off. Only content marked with
+ * data-motion animates, which Collapsible sets after its first open or close.
+ */
+@keyframes aie-collapse-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes aie-collapse-up {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+    visibility: visible;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* Closed content stays clipped, hidden and unfocusable; keepMounted content rests here. */
+[data-collapsible-content][data-state="closed"] {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Clip while it moves, and while it grows or shrinks inside an armed collapsible. */
+[data-collapsible-content][data-motion] {
+  overflow: hidden;
+}
+
+[data-collapsible-content][data-motion][data-state="open"] {
+  animation: aie-collapse-down var(--aie-collapse-open) var(--aie-collapse-easing);
+}
+
+[data-collapsible-content][data-motion][data-state="closed"] {
+  animation: aie-collapse-up var(--aie-collapse-close) var(--aie-collapse-easing) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-collapsible-content] {
+    animation: none !important;
+  }
+}

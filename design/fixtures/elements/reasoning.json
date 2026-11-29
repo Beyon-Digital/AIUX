@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "name": "streaming with text",
+      "data": {
+        "text": "Comparing the two cache strategies. Write-through keeps the cache and the database in step on every save, but it slows each write. Write-behind is faster, though a crash can lose recent updates.",
+        "streaming": true
+      }
+    },
+    {
+      "name": "done",
+      "data": {
+        "text": "The failing test uses a fixed date of 2024-02-29. The expiry check compares against `Date.now()`, so the test only passes on the day it was written.",
+        "streaming": false,
+        "durationMs": 7300
+      }
+    },
+    {
+      "name": "short",
+      "data": {
+        "text": "The import path is wrong after the move to `src/lib`.",
+        "streaming": false,
+        "durationMs": 400,
+        "defaultOpen": false
+      }
+    },
+    {
+      "name": "no text yet",
+      "data": {
+        "text": "",
+        "streaming": true
+      }
+    }
+  ]
+}

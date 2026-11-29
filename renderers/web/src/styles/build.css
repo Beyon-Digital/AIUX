@@ -1,0 +1,7 @@
+/* Entry for the precompiled dist/styles.css. Not published. No preflight. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+/* Off-token colour classes must not compile in our own build. */
+@import "./no-default-palette.css";
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./tailwind.css";

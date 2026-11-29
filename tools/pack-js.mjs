@@ -16,10 +16,13 @@ for (const dir of jsPackages.filter(p => !process.argv.includes('--js-only') || 
   for (const target of targets) if (!list.includes('package/' + target.replace(/^\.\//, ''))) throw new Error(`${pkg.name}: missing ${target}`);
   const packed = JSON.parse(execFileSync('tar', ['-xOzf', resolve(output, filename), 'package/package.json'], { encoding: 'utf8' }));
   if (JSON.stringify(packed).includes('workspace:')) throw new Error(`${pkg.name}: unresolved workspace dependency`);
-  if (['bindings/wasm/js','bridges/expo'].includes(dir) && !list.includes('package/LICENSES/manifest.json')) throw new Error(`${pkg.name}: missing third-party notices`);
+  if (['bindings/wasm/js','renderers/web','bridges/expo'].includes(dir) && !list.includes('package/LICENSES/manifest.json')) throw new Error(`${pkg.name}: missing third-party notices`);
   if (!list.includes('package/LICENSE')) throw new Error(`${pkg.name}: missing license`);
-  if (dir === 'bridges/expo') for (const target of ['ios/vendor/AIUXCore.xcframework/Info.plist', 'ios/vendor/staged/AIUXCore/AIUXCore.swift', 'android/vendor/maven/in/beyondigital/aiux/bindings/' + pkg.version + '/bindings-' + pkg.version + '.aar', 'android/vendor/maven/in/beyondigital/aiux/compose/' + pkg.version + '/compose-' + pkg.version + '.pom']) {
-    if (!list.includes('package/' + target)) throw new Error(`Expo native asset missing: ${target}`);
+  if (dir === 'bridges/expo') {
+    const maven = (artifact, ext) => `android/vendor/maven/in/beyondigital/aiux/${artifact}/${pkg.version}/${artifact}-${pkg.version}.${ext}`;
+    for (const target of ['ios/vendor/AIUXCore.xcframework/Info.plist', 'ios/vendor/staged/AIUXCore/AIUXCore.swift', 'ios/vendor/staged/AIUXElements/Generated/AIETokens.swift', maven('bindings', 'aar'), maven('compose', 'pom'), maven('elements', 'aar'), maven('elements', 'pom')]) {
+      if (!list.includes('package/' + target)) throw new Error(`Expo native asset missing: ${target}`);
+    }
   }
   manifest.push({ name: pkg.name, version: pkg.version, filename });
 }

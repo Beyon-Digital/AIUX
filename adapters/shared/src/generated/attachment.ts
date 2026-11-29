@@ -4,9 +4,18 @@
 /* eslint-disable */
 
 /**
+ * Upload/processing state of an attachment.
+ */
+export type AttachmentState = "idle" | "uploading" | "processing" | "error" | "done";
+
+/**
  * A file/media reference carried by parts or messages.
  */
 export interface Attachment {
+  /**
+   * Why the upload or processing failed.
+   */
+  errorText?: string | null;
   /**
    * Stable identifier.
    */
@@ -20,9 +29,17 @@ export interface Attachment {
    */
   name?: string | null;
   /**
+   * Upload progress, `0.0..=1.0` (enforced by the reducer on parts).
+   */
+  progress?: number | null;
+  /**
    * Size in bytes.
    */
   sizeBytes?: number | null;
+  /**
+   * Upload/processing state.
+   */
+  state?: AttachmentState | null;
   /**
    * Resource URI (host-mediated).
    */

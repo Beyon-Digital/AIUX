@@ -3,39 +3,54 @@ package aiux.compose.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import aiux.compose.AIUX
-import aiux.compose.model.AIRunStatus
+import aiux.compose.AIUXElementTheme
+import aiux.compose.mapping.AIUXChatData
+import aiux.compose.mapping.AIUXChatLayout
+import aiux.compose.mapping.AIUXChatRow
+import aiux.compose.mapping.aiuxChatData
+import aiux.compose.mapping.aiuxChatLayout
 import aiux.compose.model.AIUXAction
 import aiux.compose.model.AIUXSnapshot
+import aiux.elements.elements.AIEChatEmpty
+import aiux.elements.elements.AIEChatThinking
+import aiux.elements.elements.AIESuggestionView
+import aiux.elements.elements.aieChatSuggestionEvent
+import aiux.elements.model.AIEChatStatus
+import aiux.elements.model.AIESuggestionData
+import aiux.elements.scroller.AIEMessageScroller
+import aiux.elements.scroller.AIEScrollPosition
+import aiux.elements.theme.AIE
+import aiux.elements.theme.AIESize
+import aiux.elements.theme.AIESpace
 
 /** Presentation modes (plan §14); `Sheet`/`Sidecar`/`Headless` land later. */
 enum class AIConversationMode { Fullscreen, Embedded }
 
 /**
  * The complete AI conversation surface: context bar + message stream +
- * composer. `fullscreen` wraps it in a Scaffold with a title bar; `embedded`
- * is just the stream + composer for embedding inside host chrome.
+ * composer, drawn with the element library. `fullscreen` wraps it in a
+ * Scaffold with a title bar; `embedded` is just the stream + composer for
+ * embedding inside host chrome. Give it a bounded height.
  *
  * All interaction flows upward via [onAction]; the host executes (§23).
  */
@@ -49,10 +64,29 @@ fun AIConversation(
     composerToolbar: AIComposerToolbar = AIComposerToolbar.Default,
     onAction: (AIUXAction) -> Unit = {},
 ) {
-    val running = snapshot.activeRun?.status == AIRunStatus.Running
-    when (mode) {
-        AIConversationMode.Fullscreen -> FullscreenConversation(snapshot, running, showComposer, showContextBar, composerToolbar, modifier, onAction)
-        AIConversationMode.Embedded -> EmbeddedConversation(snapshot, running, showComposer, showContextBar, composerToolbar, modifier, onAction)
+    val data = remember(snapshot) { aiuxChatData(snapshot) }
+    val layout = remember(data) { aiuxChatLayout(data) }
+    AIUXElementTheme {
+        val footer: @Composable () -> Unit = {
+            ConversationFooter(data, layout, showComposer, composerToolbar, onAction)
+        }
+        val body: @Composable (Modifier) -> Unit = { bodyModifier ->
+            Column(bodyModifier) {
+                if (showContextBar) {
+                    AIContextBar(context = snapshot.allContext, onAction = onAction)
+                }
+                MessageList(snapshot, data, layout.rows, Modifier.weight(1f).fillMaxWidth(), onAction)
+            }
+        }
+        when (mode) {
+            AIConversationMode.Fullscreen -> FullscreenConversation(snapshot, modifier, body, footer)
+            AIConversationMode.Embedded -> Column(modifier.fillMaxSize().imePadding()) {
+                CompositionLocalProvider(LocalContentColor provides AIE.colors.foreground) {
+                    body(Modifier.weight(1f))
+                    footer()
+                }
+            }
+        }
     }
 }
 
@@ -60,66 +94,70 @@ fun AIConversation(
 @Composable
 private fun FullscreenConversation(
     snapshot: AIUXSnapshot,
-    running: Boolean,
-    showComposer: Boolean,
-    showContextBar: Boolean,
-    composerToolbar: AIComposerToolbar,
     modifier: Modifier,
-    onAction: (AIUXAction) -> Unit,
+    body: @Composable (Modifier) -> Unit,
+    footer: @Composable () -> Unit,
 ) {
     val theme = AIUX.theme
+    val foreground = AIE.colors.foreground
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = theme.colors.background,
+        containerColor = AIE.colors.background,
+        contentColor = foreground,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         snapshot.session?.title ?: "AIUX",
                         style = theme.typography.title,
-                        color = theme.colors.foreground,
+                        color = foreground,
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = theme.colors.surface,
-                    titleContentColor = theme.colors.foreground,
+                    containerColor = AIE.colors.background,
+                    titleContentColor = foreground,
                 ),
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.imePadding().navigationBarsPadding()) {
-                if (showComposer) {
-                    AIComposer(running = running, toolbar = composerToolbar, onAction = onAction)
-                }
+            CompositionLocalProvider(LocalContentColor provides foreground) {
+                Box(Modifier.imePadding().navigationBarsPadding()) { footer() }
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-            if (showContextBar) {
-                AIContextBar(context = snapshot.allContext, onAction = onAction)
-            }
-            MessageList(snapshot, Modifier.weight(1f), onAction)
-        }
+        body(Modifier.padding(padding).fillMaxSize())
     }
 }
 
+/** Suggestions and the composer, in the reading column. */
 @Composable
-private fun EmbeddedConversation(
-    snapshot: AIUXSnapshot,
-    running: Boolean,
+private fun ConversationFooter(
+    data: AIUXChatData,
+    layout: AIUXChatLayout,
     showComposer: Boolean,
-    showContextBar: Boolean,
-    composerToolbar: AIComposerToolbar,
-    modifier: Modifier,
+    toolbar: AIComposerToolbar,
     onAction: (AIUXAction) -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxSize().imePadding()) {
-        if (showContextBar) {
-            AIContextBar(context = snapshot.allContext, onAction = onAction)
-        }
-        MessageList(snapshot, Modifier.weight(1f), onAction)
-        if (showComposer) {
-            AIComposer(running = running, toolbar = composerToolbar, onAction = onAction)
+    // Suggestions send a prompt, so they go with the composer.
+    if (!showComposer) return
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = AIESize.column).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(AIESpace.s2),
+        ) {
+            AIESuggestionView(
+                data = AIESuggestionData(layout.suggestions),
+                onEvent = {
+                    onAction(aieChatSuggestionEvent(it, data.chat.messages.lastOrNull()).toAction())
+                },
+                modifier = Modifier.padding(horizontal = AIESpace.s4),
+            )
+            AIComposer(
+                running = data.chat.status == AIEChatStatus.STREAMING,
+                // Attaching is gated by the session's `files.upload` capability.
+                toolbar = toolbar.copy(attach = toolbar.attach && data.chat.input?.canAttach != false),
+                onAction = onAction,
+            )
         }
     }
 }
@@ -127,50 +165,46 @@ private fun EmbeddedConversation(
 @Composable
 private fun MessageList(
     snapshot: AIUXSnapshot,
+    data: AIUXChatData,
+    rows: List<AIUXChatRow>,
     modifier: Modifier,
     onAction: (AIUXAction) -> Unit,
 ) {
-    val theme = AIUX.theme
-    val listState = rememberLazyListState()
-
-    // Auto-scroll to newest content while streaming/new messages arrive. The
-    // parts' content hash keeps text.delta growth scrolling the view —
-    // deltas target a part by id, not position, so every part's content is
-    // folded into the key, not just the tail.
-    val lastMessageKey = snapshot.messages.lastOrNull()
-        ?.let { "${it.id}:${it.streaming}:${it.parts.hashCode()}" }
-    LaunchedEffect(lastMessageKey, snapshot.messages.size) {
-        if (snapshot.messages.isNotEmpty()) {
-            listState.animateScrollToItem(snapshot.messages.size - 1)
-        }
-    }
-
-    if (snapshot.messages.isEmpty()) {
-        Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                "Start the conversation",
-                style = theme.typography.caption,
-                color = theme.colors.mutedForeground,
-                modifier = Modifier.semantics { contentDescription = "empty conversation" },
+    if (rows.isEmpty()) {
+        Box(modifier, contentAlignment = Alignment.TopCenter) {
+            AIEChatEmpty(
+                title = "Start a conversation",
+                description = "Send a message to begin.",
+                modifier = Modifier.widthIn(max = AIESize.column),
             )
         }
         return
     }
 
-    LazyColumn(
-        state = listState,
+    // Full width, so a drag in the margins of a wide screen scrolls too.
+    AIEMessageScroller(
+        items = rows,
+        key = { it.key },
         modifier = modifier
-            .fillMaxWidth()
+            .padding(top = AIESpace.s2)
             .semantics { contentDescription = "conversation messages" },
-        contentPadding = PaddingValues(vertical = theme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(theme.spacing.xs),
-    ) {
-        items(
-            items = snapshot.messages,
-            key = { it.id },
-            contentType = { it.role },
-        ) { message ->
-            AIMessage(message = message, snapshot = snapshot, onAction = onAction)
+        autoScroll = true,
+        defaultPosition = AIEScrollPosition.LastAnchor,
+        isAnchor = { it.anchor },
+    ) { row ->
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val column = Modifier
+                .widthIn(max = AIESize.column)
+                .fillMaxWidth()
+                .padding(horizontal = AIESpace.s4)
+            val message = row.message
+            when {
+                message != null ->
+                    AIUXChatMessage(message, data, snapshot, column, row.thinking, onAction)
+                row.activity.isNotEmpty() ->
+                    AIUXChatActivity(row.activity, data, snapshot, column, onAction)
+                else -> AIEChatThinking(column)
+            }
         }
     }
 }

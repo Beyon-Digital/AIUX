@@ -1,0 +1,135 @@
+{
+  "events": [
+    {
+      "eventId": "attachment-upload-0",
+      "payload": {
+        "protocolVersion": "0.2",
+        "session": {
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": "s1",
+          "title": "Attachment upload"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 0,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:00Z",
+      "type": "session.created"
+    },
+    {
+      "eventId": "attachment-upload-1",
+      "payload": {
+        "protocolVersion": "0.2",
+        "run": {
+          "id": "r1",
+          "startedAt": "2026-01-01T00:00:01Z",
+          "status": "running"
+        }
+      },
+      "protocolVersion": "0.2",
+      "sequence": 1,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:01Z",
+      "type": "run.started"
+    },
+    {
+      "eventId": "attachment-upload-2",
+      "payload": {
+        "message": {
+          "id": "m1",
+          "parts": [
+            {
+              "attachment": {
+                "name": "p1.pdf",
+                "state": "idle"
+              },
+              "id": "p1",
+              "type": "attachment"
+            },
+            {
+              "attachment": {
+                "name": "p2.pdf",
+                "progress": 0.25,
+                "state": "uploading"
+              },
+              "id": "p2",
+              "type": "attachment"
+            },
+            {
+              "attachment": {
+                "name": "p3.pdf",
+                "progress": 1.0,
+                "state": "processing"
+              },
+              "id": "p3",
+              "type": "attachment"
+            },
+            {
+              "attachment": {
+                "errorText": "File is too large",
+                "name": "p4.pdf",
+                "state": "error"
+              },
+              "id": "p4",
+              "type": "attachment"
+            },
+            {
+              "attachment": {
+                "mimeType": "image/png",
+                "name": "shot.png",
+                "progress": 0.0,
+                "state": "uploading"
+              },
+              "id": "p5",
+              "type": "image"
+            }
+          ],
+          "role": "user"
+        },
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 2,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:02Z",
+      "type": "message.created"
+    },
+    {
+      "eventId": "attachment-upload-3",
+      "payload": {
+        "messageId": "m1",
+        "part": {
+          "attachment": {
+            "name": "p2.pdf",
+            "progress": 1.0,
+            "state": "done",
+            "uri": "aiux://files/p2"
+          },
+          "id": "p2",
+          "type": "attachment"
+        },
+        "partId": "p2",
+        "protocolVersion": "0.2"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 3,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:03Z",
+      "type": "part.updated"
+    },
+    {
+      "eventId": "attachment-upload-4",
+      "payload": {
+        "protocolVersion": "0.2",
+        "runId": "r1"
+      },
+      "protocolVersion": "0.2",
+      "sequence": 4,
+      "sessionId": "s1",
+      "timestamp": "2026-01-01T00:00:04Z",
+      "type": "run.completed"
+    }
+  ],
+  "name": "attachment-upload",
+  "protocolVersion": "0.2"
+}

@@ -5,7 +5,20 @@ export {
 } from "./AIConversation.jsx";
 export { AIComposer, type AIComposerProps } from "./AIComposer.jsx";
 export { AIContextBar } from "./AIContextBar.jsx";
-export { AIMessage } from "./AIMessage.jsx";
+export { AIMessage, type AIMessageProps } from "./AIMessage.jsx";
+export {
+  toChatData,
+  toChatMessage,
+  toElementPart,
+  createMappingContext,
+  isPassthroughPart,
+  type AiuxChatData,
+  type AiuxChatMessageData,
+  type AiuxChatPartData,
+  type AiuxPassthroughPartData,
+  type MappingContext,
+  type ToChatDataOptions,
+} from "./mapping.js";
 export { AIToolStatus } from "./AIToolStatus.jsx";
 export { AIApproval } from "./AIApproval.jsx";
 export { AIArtifactPreview } from "./AIArtifactPreview.jsx";
@@ -28,6 +41,7 @@ export {
 export {
   resolveTheme,
   themeCssVars,
+  themeShadcnVars,
   LIGHT_COLORS,
   DARK_COLORS,
   type AiuxTheme,
@@ -59,6 +73,26 @@ export {
   type Progress,
   type AiuxError,
   type Run,
+  type Usage,
+  type AttachmentState,
+  type ReasoningPart,
+  type ReasoningState,
+  type StepsPart,
+  type StepsVariant,
+  type StepItem,
+  type StepStatus,
+  type CheckpointPart,
+  type SuggestionsPart,
+  type SuggestionItem,
+  type FileTreePart,
+  type FileTreeEntry,
+  type StackTracePart,
+  type StackFrame,
+  type TerminalPart,
+  type TerminalStatus,
+  type TestResultsPart,
+  type TestSuite,
+  type TestCase,
   type SurfaceTree,
   type SurfaceNode,
   type MenuItem,

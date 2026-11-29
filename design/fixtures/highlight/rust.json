@@ -1,0 +1,25 @@
+[
+  {
+    "name": "lifetimes and macros",
+    "language": "rs",
+    "code": "#[derive(Debug)]\npub struct P<'a> { name: &'a str }\nfn main() -> u32 {\n    let r = r#\"raw \"q\"\"#; let c = 'x'; let e = '\\n';\n    println!(\"{} {}\", r, 0xffu32); if a != b {}\n    1_000\n}",
+    "tokens": [
+      [{"text": "#[", "kind": "plain"}, {"text": "derive", "kind": "function"}, {"text": "(", "kind": "plain"}, {"text": "Debug", "kind": "type"}, {"text": ")]", "kind": "plain"}],
+      [{"text": "pub", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "struct", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "P", "kind": "type"}, {"text": "<", "kind": "plain"}, {"text": "'a", "kind": "type"}, {"text": "> { name: &", "kind": "plain"}, {"text": "'a", "kind": "type"}, {"text": " ", "kind": "plain"}, {"text": "str", "kind": "type"}, {"text": " }", "kind": "plain"}],
+      [{"text": "fn", "kind": "keyword"}, {"text": " ", "kind": "plain"}, {"text": "main", "kind": "function"}, {"text": "() -> ", "kind": "plain"}, {"text": "u32", "kind": "type"}, {"text": " {", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "let", "kind": "keyword"}, {"text": " r = ", "kind": "plain"}, {"text": "r#\"raw \"q\"\"#", "kind": "string"}, {"text": "; ", "kind": "plain"}, {"text": "let", "kind": "keyword"}, {"text": " c = ", "kind": "plain"}, {"text": "'x'", "kind": "string"}, {"text": "; ", "kind": "plain"}, {"text": "let", "kind": "keyword"}, {"text": " e = ", "kind": "plain"}, {"text": "'\\n'", "kind": "string"}, {"text": ";", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "println!", "kind": "function"}, {"text": "(", "kind": "plain"}, {"text": "\"{} {}\"", "kind": "string"}, {"text": ", r, ", "kind": "plain"}, {"text": "0xffu32", "kind": "number"}, {"text": "); ", "kind": "plain"}, {"text": "if", "kind": "keyword"}, {"text": " a != b {}", "kind": "plain"}],
+      [{"text": "    ", "kind": "plain"}, {"text": "1_000", "kind": "number"}],
+      [{"text": "}", "kind": "plain"}]
+    ]
+  },
+  {
+    "name": "unterminated raw string",
+    "language": "rust",
+    "code": "let s = r##\"abc\"#\nmore",
+    "tokens": [
+      [{"text": "let", "kind": "keyword"}, {"text": " s = ", "kind": "plain"}, {"text": "r##\"abc\"#", "kind": "string"}],
+      [{"text": "more", "kind": "string"}]
+    ]
+  }
+]

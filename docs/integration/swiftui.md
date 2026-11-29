@@ -60,4 +60,4 @@ AIConversation(store: store, mode: .fullscreen)   // or .embedded
   library executes nothing (§23).
 - Theme via `AIUXTheme` (light/dark pairs per color role); `.aiuxTheme` is
   the single entry point (see `docs/renderers/theme-contract.md`).
-- Minimum targets: iOS 16 / macOS 13 (see compatibility matrix).
+- Minimum targets: iOS 18 / macOS 15 (see compatibility matrix).
