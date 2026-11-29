@@ -86,6 +86,15 @@ if (tagName === "v0.1.1") {
   console.log("");
   console.log("Install: `npm install @beyond-digital/aiux-web@0.3.0 @beyond-digital/aiux-core@0.3.0` or `npx expo install @beyond-digital/aiux-expo@0.3.0`. See [all consumer commands](https://github.com/Beyon-Digital/AIUX/blob/v0.3.0/docs/integration/install.md).");
   console.log("");
+} else if (tagName === "v0.3.1") {
+  console.log("Fixes for 0.3.0: blank Android rows in clipped lists, slow iOS list mounting, remounted row heights, Android image thumbnails, web design tokens overwriting host CSS variables, composer defects, and an iOS privacy manifest and dSYM. The iOS Expo package now links with React Native built from source, and Expo SDK 58 is accepted.");
+  console.log("");
+  console.log(`**Check before upgrading** ([changes in 0.3.1](https://github.com/Beyon-Digital/AIUX/blob/v0.3.1/docs/elements/migration-0.3.md#changes-in-031)): web design tokens moved off \`:root\`; on iOS Expo element heights are applied through the component style; Android now fetches web image attachments.`);
+  console.log("");
+  console.log("Physical devices and screen readers were not checked. CI validates package contents, clean JS/WASM installs and native consumer compilation; compilation does not establish manual accessibility coverage.");
+  console.log("");
+  console.log("Install: `npm install @beyond-digital/aiux-web@0.3.1 @beyond-digital/aiux-core@0.3.1` or `npx expo install @beyond-digital/aiux-expo@0.3.1`. See [all consumer commands](https://github.com/Beyon-Digital/AIUX/blob/v0.3.1/docs/integration/install.md).");
+  console.log("");
 } else if (tagName.includes("-")) {
   const v = tagName.slice(1);
   console.log(`Release candidate ${v}: published to the npm \`next\` dist-tag and marked as a GitHub prerelease. This is not a stable release — npm \`latest\` continues to resolve the most recent stable version. Every versioned manifest on this tag carries ${v}; verify integrity via \`release-manifest.json\` and \`SHA256SUMS\`.`);

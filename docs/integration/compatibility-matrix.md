@@ -1,4 +1,4 @@
-# Compatibility Matrix — v0.3.0
+# Compatibility Matrix — v0.3.1
 
 Protocol versions × renderer versions × platform minimums. Policy rules:
 `docs/integration/compatibility-policy.md`.
@@ -7,19 +7,20 @@ Protocol versions × renderer versions × platform minimums. Policy rules:
 
 | Protocol | Rust core | SwiftUI | Compose | Expo | Web | Flutter | Dart bindings |
 |----------|-----------|---------|---------|------|-----|---------|---------------|
+| `0.1`, `0.2` | `0.3.1` | `0.3.1` | `0.3.1` | `0.3.1` (SDK 57, 58) | `0.3.1` | `0.3.1` | `0.3.1` |
 | `0.1`, `0.2` | `0.3.0` | `0.3.0` | `0.3.0` | `0.3.0` (SDK 57) | `0.3.0` | `0.3.0` | `0.3.0` |
 | `0.1` | `0.2.0-rc.1` | `0.2.0-rc.1` | `0.2.0-rc.1` | `0.2.0-rc.1` (SDK 57) | `0.2.0-rc.1` | `0.2.0-rc.1` | `0.2.0-rc.1` |
 | `0.1` | `0.1.1` | `0.1.1` | `0.1.1` | `0.1.1` (SDK 57) | `0.1.1` | `0.1.1` | `0.1.1` |
 
-`0.3.0` is the current stable release (npm `latest`, GitHub release `v0.3.0`);
-`0.2.0-rc.1` and `0.1.1` are earlier releases. `v0.1.0` exists only as an
+`0.3.1` is the current stable release (npm `latest`, GitHub release `v0.3.1`);
+`0.3.0`, `0.2.0-rc.1` and `0.1.1` are earlier releases. `v0.1.0` exists only as an
 immutable tag/draft — it was
 never published to a registry and must not be installed.
 
 Every component reports its target (`AIUXSwiftUI.protocolVersion`,
-`aiuxProtocolVersion`, JS `aiux-core` version). The `0.3.0` core accepts
+`aiuxProtocolVersion`, JS `aiux-core` version). The `0.3.1` core accepts
 protocol `0.1` and `0.2`; earlier cores reject `0.2`
-([ADR 0008](../adr/0008-protocol-0.2-elements.md)). Flutter `0.3.0` shows the
+([ADR 0008](../adr/0008-protocol-0.2-elements.md)). Flutter `0.3.1` shows the
 new `0.2` part kinds as unsupported. Additive producer↔renderer skew is
 tolerated per the policy doc.
 

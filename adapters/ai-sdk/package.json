@@ -1,6 +1,6 @@
 {
   "name": "@beyond-digital/aiux-adapter-ai-sdk",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Adapter: Vercel AI SDK streams \u2192 AIUXEvent[].",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

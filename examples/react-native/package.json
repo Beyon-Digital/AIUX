@@ -1,6 +1,6 @@
 {
   "name": "aiux-example-react-native",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Example bare-RN app mounting AIConversation.",
   "main": "src/index.ts",
