@@ -119,8 +119,9 @@ the [migration guide](elements/migration-0.3.md#approval-actions).
 [SwiftUI elements](elements/swiftui.md).
 
 **Expo element views on native builds**
-Not yet verified: native builds and physical devices have not been tested. Use
-the gallery on a simulator or emulator first. See [Expo elements](elements/expo.md).
+Element views have been run on a simulator and an emulator, not on physical
+devices. Check the gallery on a simulator or emulator first. See
+[Expo elements](elements/expo.md).
 
 ## Both simulators
 

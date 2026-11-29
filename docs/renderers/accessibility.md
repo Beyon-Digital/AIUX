@@ -83,3 +83,8 @@ Expo view's own chrome (the JS-side wrapper adds no semantics).
 > and Android simulators. This overrides the original manual-row tag gate for
 > this release. It does not certify individual rows, physical-device testing,
 > Flutter testing or specific screen-reader results. Those cells remain open.
+
+> Release exception (2026-11-29): the owner explicitly approved v0.3.0 on npm
+> `latest` as a regular GitHub release with these checks still open for the new
+> element libraries: physical devices, iPad, an iOS 18 runtime, VoiceOver and
+> TalkBack. No new manual accessibility result is claimed for this release.

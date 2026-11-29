@@ -1,8 +1,7 @@
 # Migration to 0.3: element libraries and protocol 0.2
 
-This guide lists what changed when the element libraries landed. The workspace
-packages in this tree are at `0.2.0-rc.1`; the 0.3 name is the release that
-ships them. Check your release notes for the final version number.
+This guide lists what changed when the element libraries landed. These changes
+ship in release `0.3.0`.
 
 Summary of the breaking changes:
 

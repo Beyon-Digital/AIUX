@@ -1,15 +1,15 @@
 # Getting started
 
 This guide gets one element screen running on each platform. Read
-[the index](../README.md) for what exists and what is not released yet.
+[the index](../README.md) for what exists and how it is distributed.
 
 ## Pick a platform
 
 | Platform | Install | Minimum | First view |
 | --- | --- | --- | --- |
 | Web | `@beyond-digital/aiux-web` | React 19 | `ChatView` |
-| SwiftUI | `AIUXElements` product, source checkout | iOS 18, macOS 15 | `AIEChatView` |
-| Compose | `:renderers:compose-elements` module, source checkout | `minSdk` 24 | `AIEChatView` |
+| SwiftUI | `AIUXElements` product | iOS 18, macOS 15 | `AIEChatView` |
+| Compose | `in.beyondigital.aiux:elements` | `minSdk` 24 | `AIEChatView` |
 | Expo | `@beyond-digital/aiux-expo` | Expo SDK 57, React Native 0.86 | `AIChat` |
 
 Every first screen below renders a short conversation with a composer. The
@@ -20,7 +20,7 @@ host code sends the message somewhere; no backend is included.
 Install the renderer and React 19:
 
 ```sh
-pnpm add @beyond-digital/aiux-web@0.2.0-rc.1 react@19 react-dom@19
+pnpm add @beyond-digital/aiux-web@0.3.0 react@19 react-dom@19
 ```
 
 Import the stylesheet once, then the element views. The parent of `ChatView`
@@ -64,18 +64,20 @@ and replace it when something changes. See
 
 ## SwiftUI
 
-Add the package from a source checkout and link the `AIUXElements` product. The
+Download `aiux-swift-package.tar.gz` from the
+[release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.0), extract it
+into `Vendor/AIUX`, and link the `AIUXElements` product. The
 element library has no dependency on the Rust core, so you do not need
 `AIUXSwiftUI` unless you use the session-driven `AIConversation`.
 
 ```swift
 // Package.swift
 dependencies: [
-    .package(path: "path/to/AIUX/renderers/swiftui"),
+    .package(path: "Vendor/AIUX"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [
-        .product(name: "AIUXElements", package: "swiftui"),
+        .product(name: "AIUXElements", package: "AIUX"),
     ]),
 ]
 ```
@@ -125,15 +127,18 @@ the draft do not carry over.
 
 ## Compose
 
-Add the module from a source checkout. The module brings its own Compose BOM and
-`kotlinx-serialization-json`.
+Download `aiux-android-maven.tar.gz` from the
+[release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.0), extract it
+into `Vendor/AIUX`, and add `maven { url = uri("Vendor/AIUX/maven") }` to your
+repositories alongside Google and Maven Central. The library brings its own
+Compose BOM and `kotlinx-serialization-json`.
 
 ```kotlin
-// From a source checkout
-implementation(project(":renderers:compose-elements"))
+implementation("in.beyondigital.aiux:elements:0.3.0")
 ```
 
-Maven coordinates (`in.beyondigital.aiux:elements`) are not published yet.
+From a source checkout, use `implementation(project(":renderers:compose-elements"))`
+instead.
 
 The first screen decodes the protocol JSON with kotlinx serialization. Unknown
 keys are ignored, so newer producers do not break older screens.
@@ -165,13 +170,12 @@ fun FirstScreen() {
 Install the bridge and let Expo align the versions:
 
 ```sh
-npx expo install @beyond-digital/aiux-expo@0.2.0-rc.1
+npx expo install @beyond-digital/aiux-expo@0.3.0
 npx expo prebuild
 ```
 
 Element views are native. Expo Go cannot load them, so run a development build
-(`npx expo run:ios` or `npx expo run:android`). Native builds are not yet
-verified; see [Expo](../expo.md).
+(`npx expo run:ios` or `npx expo run:android`). See [Expo](../expo.md).
 
 The first screen uses the `AIChat` element view, which fills its parent. Give the
 parent a height, and key it by conversation.

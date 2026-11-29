@@ -72,12 +72,13 @@ emits and the platform names.
 
 ## Status and release
 
-- Packages are at `0.2.0-rc.1` in this tree. Web and Expo are published to npm
-  under the `@beyond-digital` scope on the `next` tag.
-- SwiftUI and Compose are used from a source checkout. **Maven publishing of
-  `in.beyondigital.aiux:elements` and Swift Package Manager distribution of the
-  element products are not released yet.** The Gradle module publishes only to a
-  local repository under `dist/maven` for now.
+- The elements ship in release `0.3.0`. Web and Expo are published to npm under
+  the `@beyond-digital` scope on the `latest` tag.
+- SwiftUI and Compose ship as bundles on the
+  [GitHub release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.0):
+  a local Swift package and a local Maven repository. They are not on Maven
+  Central or a Swift package registry. See
+  [installation](../integration/install.md).
 - Expo iOS and Android apps were built and run on a simulator and an emulator.
   Element views have not been run on physical devices, and screen readers have
   not been checked.

@@ -37,14 +37,14 @@ Host transport → AIUXEvent[] → Rust Core → AIUXSnapshot → Renderer
 
 Native and web element libraries for AI interfaces (chat, messages, tools,
 reasoning, plans, terminals, and more) ship for web, SwiftUI, Compose and Expo.
-See the [element overview](docs/elements/README.md). Expo native builds and physical
-devices are not yet verified.
+See the [element overview](docs/elements/README.md). The element libraries have
+not been run on physical devices or checked with screen readers.
 
 ## Install and availability
 
 See [consumer installation](docs/integration/install.md) for versioned commands,
 native prerequisites, and the availability of each client. The existing v0.1.0
-draft is not a registry release. v0.1.1 is the first installable release, published through the gated release workflow.
+draft is not a registry release. The current stable release is 0.3.0, published through the gated release workflow.
 
 ## Build from source
 
