@@ -17,11 +17,13 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
 
-  # The vendored core: `AiuxSession` (UniFFI) + `AIUXCoreFFI` Rust static lib,
-  # staged by `scripts/prepare-ios.sh` into ios/vendor/. The SwiftUI renderer
-  # and generated UniFFI binding compile into this pod so the module boundary
-  # stays JSON-only end to end (plan §10, ADR 0005).
-  s.vendored_frameworks = 'vendor/AIUXCore.xcframework'
+  # The vendored core: `AiuxSession` (UniFFI) + the Rust core as a dynamic
+  # `AIUXCoreFFI.framework` (so its unwinding routine stays out of the app
+  # binary), staged by `scripts/prepare-ios.sh` into ios/vendor/. CocoaPods
+  # needs the xcframework and framework names to match. The SwiftUI renderer and
+  # generated UniFFI binding compile into this pod so the module boundary stays
+  # JSON-only end to end (plan §10, ADR 0005).
+  s.vendored_frameworks = 'vendor/AIUXCoreFFI.xcframework'
 
   # source_files must live under this pod root — prepare-ios.sh stages the
   # element library, renderer and generated UniFFI binding into vendor/staged/.

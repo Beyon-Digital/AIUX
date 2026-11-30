@@ -14,7 +14,9 @@ preserved; 0.1.1 is the first installable release. See [consumer installation](i
 - Build WASM on CI, then `node bindings/wasm/js/scripts/copy-wasm.mjs` copies
   generated JS, declarations and WASM into the package's declared exports.
 - CI builds Apple/Android artifacts from the same commit. `stage-native.mjs`
-  assembles Expo's complete native payload. The Android Maven repository includes
+  assembles Expo's complete native payload; its iOS core comes from
+  `AIUXCoreFFI.xcframework.zip` (dynamic frameworks), not the static
+  `AIUXCore.xcframework.zip`. The Android Maven repository includes
   dependency POMs; the Swift distribution uses a binary target without unsafe
   repo-relative linker flags.
 - `pnpm release:pack` creates actual npm `.tgz` packages with `pnpm pack`, checks
@@ -56,7 +58,7 @@ fails otherwise. Prereleases publish to npm **`next`** and GitHub
    explicitly labelled prerelease tag (`vX.Y.Z-<suffix>` → npm `next` +
    GitHub prerelease) if those manual gates remain incomplete, unless
    the owner approves a release exception and its evidence limits are recorded.
-5. Merge the reviewed PR through the normal GitHub process. Create `v0.3.0`
+5. Merge the reviewed PR through the normal GitHub process. Create `v0.3.1`
    at the exact green commit; tag-triggered Release builds every artifact and
    creates a draft GitHub Release with notes, `manifest.json`,
    `release-manifest.json` and SHA256SUMS.
@@ -108,7 +110,7 @@ bytes and writes checksums using the actual downloadable filenames.
 Prefer CI recovery to avoid downloading large archives locally:
 
 ```sh
-gh workflow run recover-release.yml -f original_run=<original-tagged-run-id> -f release_tag=v0.3.0
+gh workflow run recover-release.yml -f original_run=<original-tagged-run-id> -f release_tag=v0.3.1
 ```
 
 CI verifies every original build/consumer gate and the tag SHA before completing
@@ -118,7 +120,7 @@ run's artifacts; never rebuild or move the tag to replace uploaded bytes:
 ```sh
 gh run download <original-tagged-run-id> -D original-artifacts
 node tools/assemble-release.mjs original-artifacts release-assets
-node tools/complete-release.mjs v0.3.0 release-assets
+node tools/complete-release.mjs v0.3.1 release-assets
 gh run rerun <original-tagged-run-id> --failed
 ```
 
@@ -136,7 +138,7 @@ If all versions were accepted but an older immutable tag's verifier fails,
 complete the release without republishing:
 
 ```sh
-gh workflow run recover-release.yml -f original_run=<original-tagged-run-id> -f release_tag=v0.3.0 -f finalize_publication=true
+gh workflow run recover-release.yml -f original_run=<original-tagged-run-id> -f release_tag=v0.3.1 -f finalize_publication=true
 ```
 
 This path has no npm publication credentials, requires every existing registry

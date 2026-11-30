@@ -1,6 +1,6 @@
 {
   "name": "@beyond-digital/aiux-expo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Expo SDK 57 bridge \u2014 the complete AIUX surface behind one native boundary (plan \u00a710).",
   "keywords": [
     "aiux",
@@ -25,10 +25,10 @@
   },
   "peerDependencies": {
     "@beyond-digital/aiux-web": "workspace:*",
-    "expo": ">=57.0.0 <58",
+    "expo": ">=57.0.0 <59",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
-    "react-native": ">=0.86.0 <0.87"
+    "react-native": ">=0.86.0 <0.87 || >=0.88.0 <0.89"
   },
   "peerDependenciesMeta": {
     "@beyond-digital/aiux-web": {

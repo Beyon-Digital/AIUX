@@ -8,7 +8,9 @@ if (!apple || !android) throw new Error('Expected Apple and Android artifact dir
 const ios = 'bridges/expo/ios/vendor';
 rmSync(ios, { recursive: true, force: true });
 mkdirSync(`${ios}/staged/AIUXCore`, { recursive: true });
-execFileSync('unzip', ['-q', `${apple}/AIUXCore.xcframework.zip`, '-d', ios]);
+// The Expo package takes the dynamic frameworks; the static AIUXCore.xcframework.zip
+// would put the Rust unwinding routine into the app binary and break its link.
+execFileSync('unzip', ['-q', `${apple}/AIUXCoreFFI.xcframework.zip`, '-d', ios]);
 execFileSync('tar', ['-xzf', `${apple}/aiux-swift-bindings.tar.gz`, '-C', ios]);
 cpSync(`${ios}/Sources/AIUXCore/AIUXCore.swift`, `${ios}/staged/AIUXCore/AIUXCore.swift`);
 rmSync(`${ios}/Sources`, { recursive: true });

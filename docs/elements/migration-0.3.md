@@ -3,6 +3,8 @@
 This guide lists what changed when the element libraries landed. These changes
 ship in release `0.3.0`.
 
+Upgrading from 0.3.0: read [Changes in 0.3.1](#changes-in-031).
+
 Summary of the breaking changes:
 
 | Area | Before | Now |
@@ -148,3 +150,62 @@ The wire schemas are in [the protocol API reference](../protocol/api-reference.m
 6. Upgrade the core and every event producer to protocol `"0.2"` together.
 7. Run the gallery for your platform to check the elements you use (see the
    [overview](README.md#run-the-galleries)).
+
+## Changes in 0.3.1
+
+Fixes to 0.3.0. Check the web and Expo notes before upgrading: some change what a
+host sees.
+
+### Web: design tokens
+
+The stylesheet no longer declares `--background`, `--primary` and the other
+tokens on `:root` and `.dark`, so it no longer overwrites your page's variables.
+Defaults are declared as `--aie-default-*` on element roots, portals (`.aie`) and
+conversations (`.aiux`), and read as `var(--background,
+var(--aie-default-background))`. See [theming](guides/theming.md#web).
+
+- A property you set on `:root` or a container still applies, now whatever the
+  load order. It also wins over AIUX's dark defaults: set it for `.dark` too.
+- Elements now pick up same-named properties your app defines anywhere above
+  them. They must be complete colours.
+- Your own CSS cannot read AIUX's values from these names outside AIUX any more.
+  Define them yourself.
+- Parts from `@beyond-digital/aiux-web/ui` used on their own need an ancestor
+  with the `aie` class.
+- The stylesheet no longer declares Tailwind's theme variables (`--spacing`,
+  `--text-sm`, `--font-sans` and so on) on `:root`. Utilities read your values if
+  you define them, and the Tailwind defaults otherwise.
+- In a shadow root, add the stylesheet as it is. Rewriting `:root` to `:host` is
+  no longer needed.
+
+### Expo
+
+- iOS: an element's height is now applied through the component's style, from the
+  `onContentSize` event, instead of a synchronous native write. Long lists mount
+  without one commit per element. The height arrives one event later, and a
+  `height` in `style` now overrides the measured one.
+- A remounted element starts from the last height measured for the same data and
+  theme.
+- Expo web: forcing `colorScheme: "dark"` now sets the dark tokens inline, as
+  forcing light already did.
+- Expo SDK 58 with React Native 0.88 is an accepted peer.
+
+### Android
+
+- Element views in lists with clipped subviews no longer stay blank.
+- Expo views React drops are now freed. They stayed in memory as long as their
+  screen or activity did, so a long list of elements could run out of memory.
+- `AIEAttachment` shows images with `file:`, `content:`, `data:`, `http:` and
+  `https:` URLs. Web addresses are now fetched from the device, as on web and
+  SwiftUI; this needs the app's internet permission.
+- The composer's focus ring is drawn inside its edge.
+- The bindings AAR ships the R8 keep rules it needs.
+
+### iOS
+
+- The Expo package ships the Rust core as a dynamic `AIUXCoreFFI.framework`,
+  which fixes a link failure with React Native built from source.
+- The framework has a privacy manifest (file timestamps, `C617.1`), and its
+  device dSYM ships in `AIUXCoreFFI.dSYMs/`.
+- A composer at its maximum height no longer shows half of the next line.
+

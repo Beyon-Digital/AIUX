@@ -94,8 +94,12 @@ may be flat or `{ light, dark }` scoped. `spacing`, `radius`, `motion`
   `bindings:kotlin` and `renderers:compose-elements` via the consuming
   app's `includeBuild` + `dependencySubstitution` (see `examples/expo/android`).
 - **iOS** (18+): the pod compiles `renderers/swiftui` + the generated UniFFI binding
-  and vendors `AIUXCore.xcframework`, staged by `scripts/prepare-ios.sh`
-  (`pnpm --filter @beyond-digital/aiux-expo prepare:ios`, macOS only).
+  and vendors `AIUXCoreFFI.xcframework`, staged by `scripts/prepare-ios.sh`
+  (`pnpm --filter @beyond-digital/aiux-expo prepare:ios`, macOS only). It holds
+  the Rust core as a dynamic `AIUXCoreFFI.framework` (device and simulator),
+  embedded in the app by CocoaPods. The framework carries its privacy manifest
+  (file timestamps, for `fstat`), and its device dSYM ships beside it in
+  `AIUXCoreFFI.dSYMs/`.
 - **Local builds** can limit the Rust slices: `AIUX_APPLE_TARGETS="aarch64-apple-ios-sim"`
   for iOS, and `AIUX_ANDROID_ABIS="arm64-v8a" AIUX_SKIP_HOST_DEBUG=1` for Android
   (also pass `-PreactNativeArchitectures=arm64-v8a`). Release packaging sets none.

@@ -61,7 +61,7 @@ class AIUXElementView(context: Context, appContext: AppContext) :
     }
 
     /** Called when React drops the view; the activity may live much longer. */
-    fun dispose() = composeView.disposeComposition()
+    fun dispose() = composeView.release()
 
     // A ComposeView cannot be measured before it is attached to a window.
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -78,6 +78,15 @@ class AIUXElementView(context: Context, appContext: AppContext) :
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         if (!isAttachedToWindow) return
         super.onLayout(changed, l, t, r, b)
+    }
+
+    // React Native also lays out detached views (rows a list has clipped), and
+    // nothing lays them out again when they come back, so the passes skipped
+    // above are redone here. Posted by `requestLayout`: the children are not
+    // attached yet.
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        requestLayout()
     }
 
     @Composable

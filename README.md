@@ -44,7 +44,7 @@ not been run on physical devices or checked with screen readers.
 
 See [consumer installation](docs/integration/install.md) for versioned commands,
 native prerequisites, and the availability of each client. The existing v0.1.0
-draft is not a registry release. The current stable release is 0.3.0, published through the gated release workflow.
+draft is not a registry release. The current stable release is 0.3.1, published through the gated release workflow.
 
 ## Build from source
 

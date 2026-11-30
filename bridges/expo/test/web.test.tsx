@@ -52,6 +52,16 @@ describe("resolveWebTheme", () => {
     expect(vars["--foreground"]).toBeDefined();
   });
 
+  it("sets dark tokens when dark is forced, over any host variables", () => {
+    const { className, vars } = resolveWebTheme(
+      { colorScheme: "dark", colors: { accent: "#123456" } },
+      false,
+    );
+    expect(className).toBe("dark");
+    expect(vars["--primary"]).toBe("#123456");
+    expect(vars["--background"]).toBe("oklch(0.145 0 0)");
+  });
+
   it("picks the scoped palette for the active scheme", () => {
     const theme = JSON.stringify({
       colors: {

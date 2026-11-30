@@ -64,6 +64,10 @@ class AIUXExpoModule : Module() {
                 view.applyComposerToolbarJson(toolbar)
             }
             Events("onAction", "onError", "onSnapshot")
+
+            OnViewDestroys { view: AIConversationView ->
+                view.dispose()
+            }
         }
     }
 }

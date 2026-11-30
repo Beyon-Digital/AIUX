@@ -295,7 +295,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: pnpm install --frozen-lockfile
-      - name: Stage UniFFI Swift bindings + AIUXCore.xcframework
+      - name: Stage UniFFI Swift bindings + AIUXCoreFFI.xcframework
         run: bash bridges/expo/scripts/prepare-ios.sh
       - name: Pods
         run: cd examples/expo/ios && pod install
