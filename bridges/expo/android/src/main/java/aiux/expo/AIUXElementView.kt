@@ -61,7 +61,7 @@ class AIUXElementView(context: Context, appContext: AppContext) :
     }
 
     /** Called when React drops the view; the activity may live much longer. */
-    fun dispose() = composeView.disposeComposition()
+    fun dispose() = composeView.release()
 
     // A ComposeView cannot be measured before it is attached to a window.
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

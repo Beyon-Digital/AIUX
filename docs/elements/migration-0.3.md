@@ -193,6 +193,8 @@ var(--aie-default-background))`. See [theming](guides/theming.md#web).
 ### Android
 
 - Element views in lists with clipped subviews no longer stay blank.
+- Expo views React drops are now freed. They stayed in memory as long as their
+  screen or activity did, so a long list of elements could run out of memory.
 - `AIEAttachment` shows images with `file:`, `content:`, `data:`, `http:` and
   `https:` URLs. Web addresses are now fetched from the device, as on web and
   SwiftUI; this needs the app's internet permission.

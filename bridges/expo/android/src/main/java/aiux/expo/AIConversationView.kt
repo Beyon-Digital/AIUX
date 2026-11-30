@@ -57,6 +57,9 @@ class AIConversationView(context: Context, appContext: AppContext) :
         )
     }
 
+    /** Called when React drops the view; the activity may live much longer. */
+    fun dispose() = composeView.release()
+
     fun applySessionId(value: String) {
         sessionId = value
     }
