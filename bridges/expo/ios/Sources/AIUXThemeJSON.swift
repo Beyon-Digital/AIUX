@@ -123,7 +123,14 @@ enum AIUXThemeJSON {
             "border", "destructive", "success", "warning", "inputSurface",
             "codeSurface", "codeForeground",
         ] {
-            let (light, dark) = roleColor(role)
+            var (light, dark) = roleColor(role)
+            if role == "muted" {
+                // The renderer draws secondary text with `muted`, so the payload's
+                // text role wins; payloads that only name `muted` keep working.
+                let text = roleColor("mutedForeground")
+                light = text.light ?? light
+                dark = text.dark ?? dark
+            }
             guard light != nil || dark != nil else { continue }
             let color = AIUXColor(
                 light: parseColor(light ?? dark!) ?? Color.primary,

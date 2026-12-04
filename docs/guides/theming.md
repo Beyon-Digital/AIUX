@@ -27,6 +27,9 @@ All renderers share ~17 color roles:
 | `inputSurface` | Text input fill |
 | `codeSurface` / `codeForeground` | Code blocks |
 
+On iOS, `muted` still colours secondary text when a theme names no
+`mutedForeground`, so name both.
+
 Beyond colors: `typography` (body/caption/label/heading/title/code),
 `spacing` (xs→xl), `radius` (sm/md/lg/full), `motion` (durations, reduced
 motion), `density` (compact/regular/spacious).
