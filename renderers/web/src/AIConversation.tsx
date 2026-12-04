@@ -74,6 +74,25 @@ export interface AIConversationProps {
   customNodes?: Readonly<Record<string, AiuxCustomNodeComponent>> | undefined;
   /** Presentation mode (plan §14): `fullscreen` fills its container. */
   mode?: AIConversationMode | undefined;
+  /** What the empty composer says. */
+  composerPlaceholder?: string | undefined;
+  /** Text this session's composer starts with. See `AIComposer.defaultDraft`. */
+  defaultDraft?: string | undefined;
+  /** Show the title bar (default true). Turn it off under a host header. */
+  showHeader?: boolean | undefined;
+}
+
+const sessionKeys = new WeakMap<object, number>();
+let lastSessionKey = 0;
+
+/** A stable key per session object, so another session starts with fresh view state. */
+function sessionKey(session: object): number {
+  let key = sessionKeys.get(session);
+  if (key === undefined) {
+    key = ++lastSessionKey;
+    sessionKeys.set(session, key);
+  }
+  return key;
 }
 
 const ARTICLE_SELECTOR = ".aiux-msg";
@@ -102,6 +121,9 @@ export function AIConversation({
   onAction,
   customNodes,
   mode = "fullscreen",
+  composerPlaceholder,
+  defaultDraft,
+  showHeader = true,
 }: AIConversationProps): JSX.Element {
   // `useAiuxSession` must run unconditionally — it is a hook.
   const resolvedById = useAiuxSession(sessionId);
@@ -113,6 +135,7 @@ export function AIConversation({
   }
   return (
     <AIConversationLive
+      key={sessionKey(resolvedSession)}
       session={resolvedSession}
       theme={themeProp}
       context={context}
@@ -120,6 +143,9 @@ export function AIConversation({
       onAction={onAction}
       customNodes={customNodes}
       mode={mode}
+      composerPlaceholder={composerPlaceholder}
+      defaultDraft={defaultDraft}
+      showHeader={showHeader}
     />
   );
 }
@@ -157,6 +183,9 @@ function AIConversationLive({
   onAction,
   customNodes,
   mode,
+  composerPlaceholder,
+  defaultDraft,
+  showHeader,
 }: {
   session: AiuxSessionLike;
 } & Omit<AIConversationProps, "session" | "sessionId">): JSX.Element {
@@ -222,14 +251,16 @@ function AIConversationLive({
           style={style}
           {...drop.props}
         >
-          <header className="aiux-header">
-            <h2 className="aiux-header__title">{title}</h2>
-            {snapshot.activeRunId !== undefined ? (
-              <span className="aiux-header__status" role="status">
-                Working…
-              </span>
-            ) : null}
-          </header>
+          {showHeader === false ? null : (
+            <header className="aiux-header">
+              <h2 className="aiux-header__title">{title}</h2>
+              {snapshot.activeRunId !== undefined ? (
+                <span className="aiux-header__status" role="status">
+                  Working…
+                </span>
+              ) : null}
+            </header>
+          )}
 
           <AIContextBar entities={contextEntities} />
 
@@ -237,6 +268,8 @@ function AIConversationLive({
             snapshot={snapshot}
             data={data}
             attachmentsEnabled={attachmentsEnabled}
+            composerPlaceholder={composerPlaceholder}
+            defaultDraft={defaultDraft}
           />
 
           {drop.active ? (
@@ -269,10 +302,14 @@ function ConversationBody({
   snapshot,
   data,
   attachmentsEnabled,
+  composerPlaceholder,
+  defaultDraft,
 }: {
   snapshot: AiuxSnapshot;
   data: AiuxChatData;
   attachmentsEnabled: boolean;
+  composerPlaceholder?: string | undefined;
+  defaultDraft?: string | undefined;
 }) {
   const { onAction } = useAiuxRenderContext();
   const onEvent = useElementEvents();
@@ -384,6 +421,8 @@ function ConversationBody({
         />
         <AIComposer
           onAction={onAction}
+          placeholder={composerPlaceholder}
+          defaultDraft={defaultDraft}
           attachmentsEnabled={attachmentsEnabled}
           status={data.status}
         />

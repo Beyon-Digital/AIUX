@@ -42,6 +42,7 @@ private struct AIETextModifier: ViewModifier {
     private let style: AIETextStyle
     private let weight: Font.Weight
     private let monospaced: Bool
+    @Environment(\.aieTheme) private var theme
 
     init(style: AIETextStyle, weight: Font.Weight, monospaced: Bool) {
         _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.relativeTo)
@@ -52,7 +53,7 @@ private struct AIETextModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: size, weight: weight, design: monospaced ? .monospaced : .default))
+            .font(theme.fonts.font(style, size: size, weight: weight, monospaced: monospaced))
             .lineSpacing(max(0, (style.lineHeight - style.size * 1.2) * size / style.size))
     }
 }

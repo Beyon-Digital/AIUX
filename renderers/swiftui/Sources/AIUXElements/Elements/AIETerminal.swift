@@ -147,6 +147,7 @@ private struct AIETerminalOutput: View {
     let output: String
     let running: Bool
 
+    @Environment(\.aieTheme) private var theme
     @AIEColors private var colors
     @State private var contentHeight: CGFloat?
     @State private var buffer = AIETerminalBuffer()
@@ -180,7 +181,10 @@ private struct AIETerminalOutput: View {
                 var run = AttributedString(token.text)
                 run.foregroundColor = color(of: token)
                 if token.bold {
-                    run.font = .system(.caption, design: .monospaced, weight: .semibold)
+                    // Dynamic Type's caption without a custom face.
+                    run.font = theme.fonts.mono == nil
+                        ? .system(.caption, design: .monospaced, weight: .semibold)
+                        : theme.fonts.font(.xs, size: 12, weight: .semibold, monospaced: true)
                 }
                 result.append(run)
             }

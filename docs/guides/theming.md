@@ -66,6 +66,29 @@ role. Pass a preset name string (`"dark"`) or a partial object; unspecified
 roles fall back to native defaults. The example passes an **empty** object —
 native ChatGPT defaults stay (see [`examples/expo/src/theme.ts`](../../examples/expo/src/theme.ts)).
 
+### Custom fonts
+
+Name fonts your app has already registered (for example with `expo-font`). One
+name is the regular face; list a file per weight where weights ship separately,
+and a missing weight is synthesized. `heading` falls back to `sans`.
+
+```tsx
+<AIConversation
+  sessionId="s1"
+  theme={{
+    fonts: {
+      sans: { regular: "DMSans_400Regular", semibold: "DMSans_600SemiBold" },
+      heading: "InstrumentSerif_400Regular",
+      mono: "JetBrainsMono_400Regular",
+    },
+  }}
+/>
+```
+
+On web each name is used as a CSS family, so only `regular` applies and the
+browser synthesizes weights. SwiftUI takes `theme.fonts = AIEFonts(...)` and
+Compose `AIUXTheme.light().withFonts(AIEFonts(...))`.
+
 ## SwiftUI — `AIUXTheme`
 
 ```swift

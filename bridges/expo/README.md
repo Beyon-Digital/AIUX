@@ -21,8 +21,11 @@ import { AIConversation } from "@beyond-digital/aiux-expo";
 ## JS surface (kept minimal for the future `@beyond-digital/aiux-react-native`)
 
 - `<AIConversation/>` — native view. Props: `sessionId`, `theme`
-  (`AIUXThemeInput` object or JSON string), `mode`, `showComposer`, and the
-  optional bootstrap props `context`/`capabilities`/`title`. Events:
+  (`AIUXThemeInput` object or JSON string, including custom `fonts`), `mode`,
+  `showComposer`, `composerToolbar`, `composerPlaceholder`, `defaultDraft`
+  (read once per session), `composerStyle` (`"solid"` turns Liquid Glass off),
+  `showHeader` (Android and web), and the optional bootstrap props
+  `context`/`capabilities`/`title`. Events:
   `onAction`, `onError`, `onSnapshot` (throttled native-side ~150 ms).
 - `createAIUXSession({ sessionId, title?, context?, capabilities? })` —
   creates the native session and optionally seeds a `session.created` event

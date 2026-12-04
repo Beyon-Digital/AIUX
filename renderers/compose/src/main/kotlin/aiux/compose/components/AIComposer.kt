@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import aiux.compose.AIUXElementTheme
 import aiux.compose.model.AIUXAction
@@ -59,6 +60,10 @@ internal fun aiuxComposerSendAction(draft: String): AIUXAction = AIUXAction(
     },
 )
 
+/** The draft a composer opens with, cursor at its end. */
+internal fun aiuxStartingDraft(text: String?): TextFieldValue =
+    TextFieldValue(text.orEmpty(), TextRange(text.orEmpty().length))
+
 /**
  * Prompt composer (§23): the element prompt input with the toolbar's controls
  * — `+` attach at the start; tools, dictate and custom tools before Send,
@@ -74,10 +79,12 @@ fun AIComposer(
     running: Boolean = false,
     placeholder: String = "Send a message",
     toolbar: AIComposerToolbar = AIComposerToolbar.Default,
+    defaultDraft: String? = null,
     onAction: (AIUXAction) -> Unit = {},
 ) {
+    // Read once: a host may store drafts from `aiux.composer.change` and pass them back.
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(TextFieldValue(""))
+        mutableStateOf(aiuxStartingDraft(defaultDraft))
     }
     val canSend = enabled && !running && draft.text.isNotBlank()
 

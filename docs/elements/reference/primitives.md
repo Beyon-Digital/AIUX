@@ -2142,6 +2142,55 @@ Source: [`renderers/swiftui/Sources/AIUXElements/Foundation/AIEEvent.swift`](../
 public typealias AIEEventHandler = (AIEEvent) -> Void
 ```
 
+#### `AIEFontFamily`
+
+Source: [`renderers/swiftui/Sources/AIUXElements/Foundation/AIEFonts.swift`](../../../renderers/swiftui/Sources/AIUXElements/Foundation/AIEFonts.swift).
+
+A font family the host has registered, by PostScript or family name.
+`regular` is enough; list a file per weight where weights ship separately.
+
+```swift
+public struct AIEFontFamily: Equatable, Sendable {
+    public var regular: String
+    public var medium: String?
+    public var semibold: String?
+    public var bold: String?
+
+    public init(_ regular: String, medium: String? = nil, semibold: String? = nil, bold: String? = nil)
+}
+```
+
+#### `AIEFonts`
+
+Source: [`renderers/swiftui/Sources/AIUXElements/Foundation/AIEFonts.swift`](../../../renderers/swiftui/Sources/AIUXElements/Foundation/AIEFonts.swift).
+
+Custom fonts for the elements. A missing family keeps the system font.
+
+    AIEThemeValues(fonts: AIEFonts(sans: AIEFontFamily("DMSans-Regular")))
+
+```swift
+public struct AIEFonts: Equatable, Sendable {
+    /** Body text, labels and the composer. */
+    public var sans: AIEFontFamily?
+
+    /** The two heading sizes; falls back to `sans`. */
+    public var heading: AIEFontFamily?
+
+    /** Code and other fixed-width text. */
+    public var mono: AIEFontFamily?
+
+    public init(sans: AIEFontFamily? = nil, heading: AIEFontFamily? = nil, mono: AIEFontFamily? = nil)
+
+    /** The font for a style at an already scaled size. */
+    public func font(
+        _ style: AIETextStyle,
+        size: CGFloat,
+        weight: Font.Weight = .regular,
+        monospaced: Bool = false
+    ) -> Font
+}
+```
+
 #### `AIEIcon`
 
 Source: [`renderers/swiftui/Sources/AIUXElements/Foundation/AIEIcon.swift`](../../../renderers/swiftui/Sources/AIUXElements/Foundation/AIEIcon.swift).
@@ -2239,8 +2288,9 @@ Light and dark palettes. Apps re-theme with `.aieTheme(_:)`.
 public struct AIEThemeValues: Sendable {
     public var light: AIEPalette
     public var dark: AIEPalette
+    public var fonts: AIEFonts
 
-    public init(light: AIEPalette = .light, dark: AIEPalette = .dark)
+    public init(light: AIEPalette = .light, dark: AIEPalette = .dark, fonts: AIEFonts = AIEFonts())
 }
 ```
 
@@ -4517,22 +4567,40 @@ enum class AIEScrollPosition {
 
 ### Compose: theme
 
+#### `AIEFonts`
+
+Source: [`renderers/compose-elements/src/main/kotlin/aiux/elements/theme/AIEFonts.kt`](../../../renderers/compose-elements/src/main/kotlin/aiux/elements/theme/AIEFonts.kt).
+
+Custom fonts for the elements. A missing family keeps the system font.
+
+```kotlin
+@Immutable
+data class AIEFonts(
+    /** Body text, labels and the composer. */
+    val sans: FontFamily? = null,
+    /** The two heading sizes; falls back to [sans]. */
+    val heading: FontFamily? = null,
+    /** Code and other fixed-width text. */
+    val mono: FontFamily? = null,
+)
+```
+
 #### `AIEType`
 
 Source: [`renderers/compose-elements/src/main/kotlin/aiux/elements/theme/AIETextStyles.kt`](../../../renderers/compose-elements/src/main/kotlin/aiux/elements/theme/AIETextStyles.kt).
 
-Type scale from the design tokens. Sizes are sp, so they follow font scaling.
+Type scale from the design tokens, in the theme's fonts. Sizes are sp, so they follow font scaling.
 
 ```kotlin
 object AIEType {
-    val xs = TextStyle(fontSize = AIEText.xsSize, lineHeight = AIEText.xsLine)
-    val sm = TextStyle(fontSize = AIEText.smSize, lineHeight = AIEText.smLine)
-    val base = TextStyle(fontSize = AIEText.baseSize, lineHeight = AIEText.baseLine)
-    val lg = TextStyle(fontSize = AIEText.lgSize, lineHeight = AIEText.lgLine, fontWeight = FontWeight.Medium)
-    val xl = TextStyle(fontSize = AIEText.xlSize, lineHeight = AIEText.xlLine, fontWeight = FontWeight.SemiBold)
-    val xl2 = …
-    val mono = sm.copy(fontFamily = FontFamily.Monospace)
-    val monoXs = xs.copy(fontFamily = FontFamily.Monospace)
+    val xs: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.xs, AIEFontRole.Sans)
+    val sm: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.sm, AIEFontRole.Sans)
+    val base: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.base, AIEFontRole.Sans)
+    val lg: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.lg, AIEFontRole.Sans)
+    val xl: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.xl, AIEFontRole.Heading)
+    val xl2: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.xl2, AIEFontRole.Heading)
+    val mono: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.sm, AIEFontRole.Mono)
+    val monoXs: TextStyle @Composable @ReadOnlyComposable get() = themed(AIEBaseType.xs, AIEFontRole.Mono)
 }
 ```
 
@@ -4549,6 +4617,7 @@ fun AIETheme(
     light: AIEPalette = AIEPalette.Light,
     dark: AIEPalette = AIEPalette.Dark,
     motion: AIEMotionSettings = AIEMotionSettings.Default,
+    fonts: AIEFonts = AIE.fonts,
     content: @Composable () -> Unit,
 )
 ```
@@ -4559,6 +4628,9 @@ Source: [`renderers/compose-elements/src/main/kotlin/aiux/elements/theme/AIEThem
 
 ```kotlin
 object AIE {
+    /** The active custom fonts; empty for the system fonts. */
+    val fonts: AIEFonts // getter: @Composable @ReadOnlyComposable
+
     /** The active palette: `AIE.colors.mutedForeground`. */
     val colors: AIEPalette // getter: @Composable @ReadOnlyComposable
 
@@ -4760,12 +4832,10 @@ export type AIUXColorRoles = Partial<Record<AIUXColorRole, AIUXColorValue>>;
 
 ### `AIUXThemeInput`
 
-Theme roles supplied by the host (plan §7 — roles, not component styling).
-`colors` may be flat (same palette for both appearances) or keyed by
-`light`/`dark`.
-
 ```ts
 export interface AIUXThemeInput {
+  /** Custom fonts; the system fonts are used where one is missing. */
+  fonts?: AIUXFonts;
   colors?: AIUXColorRoles | { light?: AIUXColorRoles; dark?: AIUXColorRoles };
   spacing?: Partial<Record<"xs" | "sm" | "md" | "lg" | "xl", number>>;
   radius?: Partial<Record<"sm" | "md" | "lg" | "full", number>>;

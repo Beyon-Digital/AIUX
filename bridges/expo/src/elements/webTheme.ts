@@ -1,3 +1,4 @@
+import { cssFonts } from "../fonts.js";
 import type { AIUXColorRole, AIUXColorRoles, AIUXThemeInput } from "../types.js";
 import { DARK_TOKEN_VARS, LIGHT_TOKEN_VARS } from "./schemeTokens.js";
 
@@ -78,5 +79,8 @@ export function resolveWebTheme(
       for (const name of names) vars[name] = value;
     }
   }
+  const fonts = cssFonts(input?.fonts);
+  if (fonts.sans) vars["--font-sans"] = fonts.sans;
+  if (fonts.mono) vars["--font-mono"] = fonts.mono;
   return { className: forced, vars };
 }

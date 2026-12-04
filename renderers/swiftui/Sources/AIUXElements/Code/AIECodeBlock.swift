@@ -28,6 +28,7 @@ public struct AIECodeBlock<Actions: View>: View {
     private let showCopy: Bool
     private let actions: Actions
 
+    @Environment(\.aieTheme) private var theme
     @AIEColors private var colors
     @ScaledMetric private var fontScale: CGFloat = 1
     @State private var contentHeight: CGFloat?
@@ -233,7 +234,8 @@ public struct AIECodeBlock<Actions: View>: View {
             var run = AttributedString(token.text)
             run.foregroundColor = color(for: token)
             if token.bold {
-                run.font = .system(size: size.textStyle.size * fontScale, weight: .semibold, design: .monospaced)
+                run.font = theme.fonts.font(
+                    size.textStyle, size: size.textStyle.size * fontScale, weight: .semibold, monospaced: true)
             }
             result.append(run)
         }

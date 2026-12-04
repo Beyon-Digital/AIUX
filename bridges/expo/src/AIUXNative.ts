@@ -3,6 +3,7 @@ import type { NativeSyntheticEvent } from "react-native";
 
 import type {
   AIConversationMode,
+  AIUXComposerStyle,
   AIUXDispatchReport,
 } from "./types";
 
@@ -18,6 +19,10 @@ export interface NativeViewProps {
   showComposer?: boolean | undefined;
   /** `AIUXComposerToolbarSpec` serialized to JSON. */
   composerToolbar?: string | undefined;
+  composerPlaceholder?: string | undefined;
+  defaultDraft?: string | undefined;
+  composerStyle?: AIUXComposerStyle | undefined;
+  showHeader?: boolean | undefined;
   style?: unknown;
   children?: unknown;
 }

@@ -40,6 +40,8 @@ struct AIUXElementTheme {
             }
         }
 
+        values.fonts = AIUXFontsJSON.parse(root["fonts"])
+
         guard let colors = root["colors"] as? [String: Any] else { return }
         let scoped = colors["light"] is [String: Any] || colors["dark"] is [String: Any]
         Self.apply(scoped ? colors["light"] : colors, to: &values.light)
