@@ -1,6 +1,7 @@
 /** `AIUXThemeInput` (the native theme roles) → the web renderer's theme. */
 import type { AiuxTheme, AiuxThemeColors } from "@beyond-digital/aiux-web";
 
+import { cssFonts } from "./fonts";
 import type { AIUXColorRole, AIUXColorRoles, AIUXThemeInput } from "./types";
 
 /** Web renderer colour → native role. Native `muted` is a fill, not text. */
@@ -67,9 +68,24 @@ export function toWebTheme(
   }
 
   const motion = input?.motion;
+  const fonts = cssFonts(input?.fonts);
+  const roles = {
+    body: fonts.sans,
+    caption: fonts.sans,
+    label: fonts.sans,
+    heading: fonts.heading,
+    title: fonts.heading,
+    code: fonts.mono,
+  };
+  const typography = Object.fromEntries(
+    Object.entries(roles)
+      .filter(([, family]) => family !== undefined)
+      .map(([role, family]) => [role, { fontFamily: family as string }]),
+  );
   return {
     colorScheme: scheme,
     colors,
+    ...(Object.keys(typography).length ? { typography } : {}),
     spacing: px(input?.spacing),
     radius: px(input?.radius),
     ...(motion === "reduced"

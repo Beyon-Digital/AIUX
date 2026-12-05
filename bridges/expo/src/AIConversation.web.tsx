@@ -35,7 +35,8 @@ function attachHidden(
 
 /**
  * The web `AIConversation`: `@beyond-digital/aiux-web` over the wasm session
- * bound to `sessionId`. Of `composerToolbar`, web supports `attach` only.
+ * bound to `sessionId`. Of `composerToolbar`, web supports `attach` only. The
+ * web composer is always solid, so `composerStyle` has nothing to change.
  */
 export function AIConversation(props: AIConversationProps) {
   const {
@@ -47,6 +48,9 @@ export function AIConversation(props: AIConversationProps) {
     mode = "fullscreen",
     showComposer = true,
     composerToolbar,
+    composerPlaceholder,
+    defaultDraft,
+    showHeader = true,
     onAction,
     onError,
     onSnapshot,
@@ -148,6 +152,9 @@ export function AIConversation(props: AIConversationProps) {
           theme={webTheme}
           mode={mode}
           capabilities={rendererCapabilities}
+          composerPlaceholder={composerPlaceholder}
+          defaultDraft={defaultDraft}
+          showHeader={showHeader}
           onAction={(action: AiuxAction) =>
             onAction?.({ id: action.id, payload: { ...action.payload } })
           }

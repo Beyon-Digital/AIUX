@@ -1,5 +1,6 @@
 package aiux.expo
 
+import androidx.compose.ui.platform.LocalContext
 import aiux.elements.foundation.AIEEvent
 import aiux.elements.theme.AIETheme
 import android.content.Context
@@ -100,7 +101,9 @@ class AIUXElementView(context: Context, appContext: AppContext) :
         // Chat scrolls its own content, so it never sizes to it.
         val fills = fill || element == "chat"
 
-        AIETheme(darkTheme = theme.dark, light = theme.light, dark = theme.darkPalette) {
+        val context = LocalContext.current
+        val fonts = remember(themeJson) { AIUXFontsJson.parse(themeJson, context) }
+        AIETheme(darkTheme = theme.dark, light = theme.light, dark = theme.darkPalette, fonts = fonts) {
             Box(if (fills) Modifier.fillMaxSize() else Modifier.intrinsicHeight()) {
                 // Local state (open, draft) never carries over to another element.
                 key(element) {

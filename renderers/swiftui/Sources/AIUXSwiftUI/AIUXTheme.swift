@@ -76,6 +76,26 @@ public struct AIUXTypography {
     public var heading: Font
     public var title: Font
     public var code: Font
+
+    /// These roles in the host's families, still scaling with Dynamic Type.
+    func using(_ fonts: AIEFonts) -> AIUXTypography {
+        func custom(_ family: AIEFontFamily?, _ size: CGFloat, _ style: Font.TextStyle,
+                    _ weight: Font.Weight, or fallback: Font) -> Font {
+            guard let family else { return fallback }
+            let name = weight == .semibold ? family.semibold : weight == .medium ? family.medium : family.regular
+            let font = Font.custom(name ?? family.regular, size: size, relativeTo: style)
+            return name == nil ? font.weight(weight) : font
+        }
+        let heading = fonts.heading ?? fonts.sans
+        return AIUXTypography(
+            body: custom(fonts.sans, 17, .body, .regular, or: body),
+            caption: custom(fonts.sans, 12, .caption, .regular, or: caption),
+            label: custom(fonts.sans, 16, .callout, .medium, or: label),
+            heading: custom(heading, 17, .headline, .semibold, or: self.heading),
+            title: custom(heading, 20, .title3, .semibold, or: title),
+            code: custom(fonts.mono, 16, .callout, .regular, or: code)
+        )
+    }
 }
 
 /// The §7 spacing scale. Semantic tokens only — host supplies point values.
@@ -166,6 +186,10 @@ public struct AIUXTheme {
     public var radius: AIUXRadiusTokens
     public var motion: AIUXMotion
     public var density: AIUXDensity
+    /// Custom fonts, for the elements and for the typography roles above.
+    public var fonts = AIEFonts() {
+        didSet { typography = typography.using(fonts) }
+    }
 
     /// The palette for a given appearance.
     public func colors(for scheme: ColorScheme) -> AIUXResolvedColors {
@@ -272,7 +296,8 @@ extension AIUXTheme {
     public var elementTheme: AIEThemeValues {
         AIEThemeValues(
             light: elementPalette(base: .light, scheme: .light),
-            dark: elementPalette(base: .dark, scheme: .dark)
+            dark: elementPalette(base: .dark, scheme: .dark),
+            fonts: fonts
         )
     }
 

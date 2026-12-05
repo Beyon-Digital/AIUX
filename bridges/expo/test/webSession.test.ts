@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createSessionApi } from "../src/sessionApi";
 import { createTransport } from "../src/transportApi";
+import { resolveWebTheme } from "../src/elements/webTheme";
 import { toWebTheme } from "../src/webConversationTheme";
 import { createWebModule } from "../src/webModule";
 
@@ -111,6 +112,35 @@ describe.skipIf(!existsSync(new URL("aiux_wasm_bg.wasm", wasmDir)))(
     });
   },
 );
+
+describe("host fonts on web", () => {
+  const fonts = {
+    sans: { regular: "DMSans_400Regular", semibold: "DMSans_600SemiBold" },
+    heading: "InstrumentSerif_400Regular",
+    mono: "Menlo, monospace",
+  };
+
+  it("sets the conversation's type roles", () => {
+    const typography = toWebTheme({ fonts }, false).typography;
+    expect(typography?.body?.fontFamily).toMatch(/^"DMSans_400Regular", /);
+    expect(typography?.label?.fontFamily).toBe(typography?.body?.fontFamily);
+    expect(typography?.heading?.fontFamily).toMatch(/^"InstrumentSerif_400Regular", /);
+    expect(typography?.title?.fontFamily).toBe(typography?.heading?.fontFamily);
+    // A CSS list is passed through as written.
+    expect(typography?.code?.fontFamily).toBe("Menlo, monospace");
+  });
+
+  it("sets the element views' font variables", () => {
+    const { vars } = resolveWebTheme({ fonts }, false);
+    expect(vars["--font-sans"]).toMatch(/^"DMSans_400Regular", /);
+    expect(vars["--font-mono"]).toBe("Menlo, monospace");
+  });
+
+  it("changes nothing without fonts", () => {
+    expect(toWebTheme({}, false).typography).toBeUndefined();
+    expect(resolveWebTheme({}, false).vars["--font-sans"]).toBeUndefined();
+  });
+});
 
 describe("toWebTheme", () => {
   it("maps native roles for the active scheme", () => {

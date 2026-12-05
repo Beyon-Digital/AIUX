@@ -42,6 +42,9 @@ class AIConversationView(context: Context, appContext: AppContext) :
     private var mode by mutableStateOf(AIConversationMode.Fullscreen)
     private var showComposer by mutableStateOf(true)
     private var composerToolbarJson by mutableStateOf<String?>(null)
+    private var composerPlaceholder by mutableStateOf<String?>(null)
+    private var defaultDraft by mutableStateOf<String?>(null)
+    private var showHeader by mutableStateOf(true)
 
     private val composeView = ComposeView(context).apply {
         setViewCompositionStrategy(
@@ -83,6 +86,18 @@ class AIConversationView(context: Context, appContext: AppContext) :
         composerToolbarJson = value
     }
 
+    fun applyComposerPlaceholder(value: String?) {
+        composerPlaceholder = value
+    }
+
+    fun applyDefaultDraft(value: String?) {
+        defaultDraft = value
+    }
+
+    fun applyShowHeader(value: Boolean) {
+        showHeader = value
+    }
+
     @Composable
     private fun AIConversationContent() {
         val id = sessionId ?: return
@@ -95,8 +110,9 @@ class AIConversationView(context: Context, appContext: AppContext) :
         }
         val snapshot by store.snapshot.collectAsStateWithLifecycle()
         val dark = isSystemInDarkTheme()
+        val context = androidx.compose.ui.platform.LocalContext.current
         val theme = androidx.compose.runtime.remember(themeJson, dark) {
-            AIUXThemeJson.parse(themeJson, dark)
+            AIUXThemeJson.parse(themeJson, dark)?.withFonts(AIUXFontsJson.parse(themeJson, context))
         }
         val composerToolbar = androidx.compose.runtime.remember(composerToolbarJson) {
             parseComposerToolbar(composerToolbarJson)
@@ -109,6 +125,9 @@ class AIConversationView(context: Context, appContext: AppContext) :
                 mode = mode,
                 showComposer = showComposer,
                 composerToolbar = composerToolbar,
+                composerPlaceholder = composerPlaceholder ?: "Send a message",
+                defaultDraft = defaultDraft,
+                showHeader = showHeader,
                 onAction = { action ->
                     onAction(
                         mapOf(

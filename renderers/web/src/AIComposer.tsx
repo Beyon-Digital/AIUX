@@ -2,7 +2,7 @@ import type {
   ChatStatus,
   ElementEvent,
 } from "@beyond-digital/aiux-protocol-types/elements";
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import {
   PromptInput,
   PromptInputAttachButton,
@@ -21,6 +21,11 @@ export interface AIComposerProps {
   /** Disable input. */
   disabled?: boolean | undefined;
   placeholder?: string | undefined;
+  /**
+   * Text the composer starts with. Read once: later values are ignored, so a
+   * host may store drafts from `aiux.composer.change` and pass them back.
+   */
+  defaultDraft?: string | undefined;
   /** `streaming` turns Send into Stop, which emits `aiux.composer.cancel`. */
   status?: ChatStatus | undefined;
 }
@@ -35,8 +40,10 @@ export function AIComposer({
   attachmentsEnabled = true,
   disabled = false,
   placeholder,
+  defaultDraft,
   status,
 }: AIComposerProps): JSX.Element {
+  const [initialDraft] = useState(() => defaultDraft);
   const picker = useFilePicker((files) =>
     onAction?.({ id: AIUX_ACTIONS.composerAttach, payload: { files } }),
   );
@@ -50,6 +57,7 @@ export function AIComposer({
   return (
     <div className="aiux-composer">
       <PromptInput
+        value={initialDraft}
         status={status}
         disabled={disabled}
         onEvent={onEvent}

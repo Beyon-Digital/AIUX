@@ -4,10 +4,12 @@ import SwiftUI
 public struct AIEThemeValues: Sendable {
     public var light: AIEPalette
     public var dark: AIEPalette
+    public var fonts: AIEFonts
 
-    public init(light: AIEPalette = .light, dark: AIEPalette = .dark) {
+    public init(light: AIEPalette = .light, dark: AIEPalette = .dark, fonts: AIEFonts = AIEFonts()) {
         self.light = light
         self.dark = dark
+        self.fonts = fonts
     }
 }
 

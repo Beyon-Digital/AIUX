@@ -60,6 +60,9 @@ enum AIUXThemeJSON {
         else { return nil }
 
         var theme = AIUXTheme.default
+        if let root = try? JSONSerialization.jsonObject(with: Data(themeJson.utf8)) as? [String: Any] {
+            theme.fonts = AIUXFontsJSON.parse(root["fonts"])
+        }
         theme.colors = mergeColors(base: theme.colors, colors: payload.colors)
         theme.spacing = mergeSpacing(base: theme.spacing, values: payload.spacing)
         theme.radius = mergeRadius(base: theme.radius, values: payload.radius)
@@ -120,7 +123,14 @@ enum AIUXThemeJSON {
             "border", "destructive", "success", "warning", "inputSurface",
             "codeSurface", "codeForeground",
         ] {
-            let (light, dark) = roleColor(role)
+            var (light, dark) = roleColor(role)
+            if role == "muted" {
+                // The renderer draws secondary text with `muted`, so the payload's
+                // text role wins; payloads that only name `muted` keep working.
+                let text = roleColor("mutedForeground")
+                light = text.light ?? light
+                dark = text.dark ?? dark
+            }
             guard light != nil || dark != nil else { continue }
             let color = AIUXColor(
                 light: parseColor(light ?? dark!) ?? Color.primary,

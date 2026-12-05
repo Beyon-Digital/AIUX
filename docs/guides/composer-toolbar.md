@@ -86,6 +86,20 @@ controls by composing `AIComposer` with your own buttons alongside it
 inside `AIConversation`'s layout, or fork the layout with the leaf
 components.
 
+## Placeholder, drafts, style and title bar
+
+| Expo / web prop | SwiftUI | Compose |
+| --- | --- | --- |
+| `composerPlaceholder` | `composerPlaceholder:` | `composerPlaceholder =` |
+| `defaultDraft` | `defaultDraft:` | `defaultDraft =` |
+| `composerStyle` (Expo) | `.aieComposerStyle(.solid)` | always solid |
+| `showHeader` | no title bar | `showHeader =` |
+
+- `defaultDraft` is read once per session. To keep drafts, store the text from
+  `aiux.composer.change` under your session id and pass it back when you show
+  that session again. Drafts of different sessions never mix.
+- `composerStyle="solid"` turns Liquid Glass off on iOS 26.
+
 ## Behavior notes
 
 - Custom tools render in the same hit target as built-ins — keep labels

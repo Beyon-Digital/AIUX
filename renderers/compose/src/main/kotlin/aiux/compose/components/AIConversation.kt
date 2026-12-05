@@ -17,6 +17,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,13 +63,21 @@ fun AIConversation(
     showComposer: Boolean = true,
     showContextBar: Boolean = true,
     composerToolbar: AIComposerToolbar = AIComposerToolbar.Default,
+    composerPlaceholder: String = "Send a message",
+    /** Text this session's composer starts with. Read once per session. */
+    defaultDraft: String? = null,
+    /** Whether `fullscreen` draws its title bar; turn it off under a host header. */
+    showHeader: Boolean = true,
     onAction: (AIUXAction) -> Unit = {},
 ) {
     val data = remember(snapshot) { aiuxChatData(snapshot) }
     val layout = remember(data) { aiuxChatLayout(data) }
     AIUXElementTheme {
         val footer: @Composable () -> Unit = {
-            ConversationFooter(data, layout, showComposer, composerToolbar, onAction)
+            ConversationFooter(
+                snapshot.sessionId, data, layout, showComposer,
+                composerToolbar, composerPlaceholder, defaultDraft, onAction,
+            )
         }
         val body: @Composable (Modifier) -> Unit = { bodyModifier ->
             Column(bodyModifier) {
@@ -79,7 +88,8 @@ fun AIConversation(
             }
         }
         when (mode) {
-            AIConversationMode.Fullscreen -> FullscreenConversation(snapshot, modifier, body, footer)
+            AIConversationMode.Fullscreen ->
+                FullscreenConversation(snapshot, showHeader, modifier, body, footer)
             AIConversationMode.Embedded -> Column(modifier.fillMaxSize().imePadding()) {
                 CompositionLocalProvider(LocalContentColor provides AIE.colors.foreground) {
                     body(Modifier.weight(1f))
@@ -94,6 +104,7 @@ fun AIConversation(
 @Composable
 private fun FullscreenConversation(
     snapshot: AIUXSnapshot,
+    showHeader: Boolean,
     modifier: Modifier,
     body: @Composable (Modifier) -> Unit,
     footer: @Composable () -> Unit,
@@ -105,7 +116,7 @@ private fun FullscreenConversation(
         containerColor = AIE.colors.background,
         contentColor = foreground,
         topBar = {
-            TopAppBar(
+            if (showHeader) TopAppBar(
                 title = {
                     Text(
                         snapshot.session?.title ?: "AIUX",
@@ -132,10 +143,13 @@ private fun FullscreenConversation(
 /** Suggestions and the composer, in the reading column. */
 @Composable
 private fun ConversationFooter(
+    sessionId: String,
     data: AIUXChatData,
     layout: AIUXChatLayout,
     showComposer: Boolean,
     toolbar: AIComposerToolbar,
+    placeholder: String,
+    defaultDraft: String?,
     onAction: (AIUXAction) -> Unit,
 ) {
     // Suggestions send a prompt, so they go with the composer.
@@ -152,12 +166,17 @@ private fun ConversationFooter(
                 },
                 modifier = Modifier.padding(horizontal = AIESpace.s4),
             )
-            AIComposer(
-                running = data.chat.status == AIEChatStatus.STREAMING,
-                // Attaching is gated by the session's `files.upload` capability.
-                toolbar = toolbar.copy(attach = toolbar.attach && data.chat.input?.canAttach != false),
-                onAction = onAction,
-            )
+            // The draft belongs to one session.
+            key(sessionId) {
+                AIComposer(
+                    running = data.chat.status == AIEChatStatus.STREAMING,
+                    // Attaching is gated by the session's `files.upload` capability.
+                    toolbar = toolbar.copy(attach = toolbar.attach && data.chat.input?.canAttach != false),
+                    placeholder = placeholder,
+                    defaultDraft = defaultDraft,
+                    onAction = onAction,
+                )
+            }
         }
     }
 }

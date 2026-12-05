@@ -223,6 +223,7 @@ private struct AIEMarkdownInline: View {
     let color: Color
     let citation: ((String) -> AnyView)?
 
+    @Environment(\.aieTheme) private var theme
     @AIEColors private var colors
     @ScaledMetric private var scale: CGFloat = 1
     @Environment(\.aieMarkdownCitationIDs) private var citationIDs
@@ -266,11 +267,14 @@ private struct AIEMarkdownInline: View {
             if run.link != nil { result[run.range].foregroundColor = colors.foreground }
             if intent.contains(.code) {
                 result[run.range].backgroundColor = colors.muted
+                if theme.fonts.mono != nil {
+                    result[run.range].font = theme.fonts.font(style, size: size, weight: weight, monospaced: true)
+                }
             }
             // Strong text is semibold, the heaviest weight in the type scale.
             if intent.contains(.stronglyEmphasized) {
-                var font = Font.system(size: size, weight: .semibold,
-                                       design: intent.contains(.code) ? .monospaced : .default)
+                var font = theme.fonts.font(style, size: size, weight: .semibold,
+                                            monospaced: intent.contains(.code))
                 if intent.contains(.emphasized) { font = font.italic() }
                 result[run.range].inlinePresentationIntent = nil
                 result[run.range].font = font

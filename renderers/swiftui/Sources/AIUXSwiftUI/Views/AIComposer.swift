@@ -27,13 +27,16 @@ public struct AIComposer: View {
     /// The session allows uploads; set by `AIConversation`.
     var canAttach = true
 
-    @State private var draft = AIEPromptInputState()
+    @State private var draft: AIEPromptInputState
 
     public init(
         runActive: Bool = false,
         placeholder: String = "Message…",
-        toolbar: AIUXComposerToolbar = .default
+        toolbar: AIUXComposerToolbar = .default,
+        defaultDraft: String? = nil
     ) {
+        // `State` keeps the first value, so later ones never undo typing.
+        _draft = State(initialValue: AIEPromptInputState(value: defaultDraft))
         self.runActive = runActive
         self.placeholder = placeholder
         self.toolbar = toolbar

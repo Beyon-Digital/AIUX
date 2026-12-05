@@ -63,6 +63,17 @@ class AIUXExpoModule : Module() {
             Prop("composerToolbar") { view: AIConversationView, toolbar: String ->
                 view.applyComposerToolbarJson(toolbar)
             }
+            Prop("composerPlaceholder") { view: AIConversationView, placeholder: String? ->
+                view.applyComposerPlaceholder(placeholder)
+            }
+            Prop("defaultDraft") { view: AIConversationView, draft: String? ->
+                view.applyDefaultDraft(draft)
+            }
+            // The Compose composer is always solid.
+            Prop("composerStyle") { _: AIConversationView, _: String -> }
+            Prop("showHeader") { view: AIConversationView, show: Boolean ->
+                view.applyShowHeader(show)
+            }
             Events("onAction", "onError", "onSnapshot")
 
             OnViewDestroys { view: AIConversationView ->

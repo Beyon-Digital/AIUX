@@ -18,6 +18,9 @@ public final class AIConversationView: ExpoView {
     private var mode: AIUXConversationMode = .fullscreen
     private var showComposer = true
     private var composerToolbarJson: String?
+    private var composerPlaceholder: String?
+    private var defaultDraft: String?
+    private var composerStyle: AIEComposerStyle = .automatic
 
     private var hostingController: UIHostingController<AnyView>?
     private var cancellables = Set<AnyCancellable>()
@@ -99,6 +102,25 @@ public final class AIConversationView: ExpoView {
         Task { @MainActor [weak self] in self?.rebuild() }
     }
 
+    func setComposerPlaceholder(_ value: String?) {
+        composerPlaceholder = value
+        Task { @MainActor [weak self] in self?.rebuild() }
+    }
+
+    func setDefaultDraft(_ value: String?) {
+        defaultDraft = value
+        Task { @MainActor [weak self] in self?.rebuild() }
+    }
+
+    func setComposerStyle(_ value: String) {
+        composerStyle = switch value {
+        case "glass": .glass
+        case "solid": .solid
+        default: .automatic
+        }
+        Task { @MainActor [weak self] in self?.rebuild() }
+    }
+
     @MainActor
     private func rebind() {
         guard let sessionId else { return }
@@ -154,7 +176,8 @@ public final class AIConversationView: ExpoView {
             AIConversation(
                 store: store,
                 mode: mode,
-                composerPlaceholder: "Message…",
+                composerPlaceholder: composerPlaceholder ?? "Message…",
+                defaultDraft: defaultDraft,
                 showsComposer: showComposer,
                 composerToolbar: Self.parseComposerToolbar(composerToolbarJson)
             )
@@ -168,6 +191,7 @@ public final class AIConversationView: ExpoView {
                         "payloadJson": payload,
                     ])
                 }
+                .aieComposerStyle(composerStyle)
         )
         if let themeJson, let theme = AIUXThemeJSON.parse(themeJson) {
             content = AnyView(content.aiuxTheme(theme))

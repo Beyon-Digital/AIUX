@@ -32,7 +32,7 @@ public struct AISurface: View {
             }
             AIUXNodeView(node: tree.root)
         }
-        .padding(theme.space(.sm))
+        .padding(theme.space(.md))
         .background(colors.surfaceElevated)
         .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.lg)))
         .overlay(
@@ -1261,23 +1261,36 @@ struct AIUXButtonStyleModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         let colors = theme.colors(for: scheme)
+        let shape = ButtonBorderShape.roundedRectangle(radius: theme.radius.radius(.sm))
         switch variant ?? .secondary {
         case .primary:
             content
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(shape)
+                .controlSize(.large)
                 .tint(colors.accent)
+                // The platform picks its own label colour on a tinted button;
+                // the theme says which one is readable on its accent.
+                .foregroundStyle(colors.accentForeground)
         case .destructive:
             content
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(shape)
+                .controlSize(.large)
                 .tint(colors.destructive)
+                .foregroundStyle(.white)
         case .secondary:
             content
                 .buttonStyle(.bordered)
+                .buttonBorderShape(shape)
+                .controlSize(.large)
                 .tint(colors.accent)
         case .ghost:
             content
                 .buttonStyle(.plain)
                 .foregroundStyle(colors.accent)
+                .padding(.horizontal, theme.space(.sm))
+                .frame(minHeight: 44)
         }
     }
 }

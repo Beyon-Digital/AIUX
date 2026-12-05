@@ -18,6 +18,7 @@ import type {
   AIConversationMode,
   AIUXAction,
   AIUXCapability,
+  AIUXComposerStyle,
   AIUXComposerToolbarSpec,
   AIUXContextEntity,
   AIUXErrorInfo,
@@ -55,6 +56,21 @@ export interface AIConversationProps {
    * pre-serialized JSON string.
    */
   composerToolbar?: AIUXComposerToolbarSpec | string;
+  /** What the empty composer says. */
+  composerPlaceholder?: string;
+  /**
+   * Text this session's composer starts with. Read once per session, so a host
+   * may store drafts from `aiux.composer.change` and pass them back; drafts of
+   * different sessions never mix.
+   */
+  defaultDraft?: string;
+  /** How the composer is drawn (default `automatic`). */
+  composerStyle?: AIUXComposerStyle;
+  /**
+   * Show the conversation's title bar (default true). Android and web draw
+   * one; turn it off under a host header. iOS draws none.
+   */
+  showHeader?: boolean;
   /**
    * Semantic `AIUXAction`s emitted by the native surface. The library never
    * executes them — it routes them to the host application (plan §10).
@@ -103,6 +119,10 @@ export function AIConversation(props: AIConversationProps) {
     mode = "fullscreen",
     showComposer = true,
     composerToolbar,
+    composerPlaceholder,
+    defaultDraft,
+    composerStyle = "automatic",
+    showHeader = true,
     onAction,
     onError,
     onSnapshot,
@@ -170,6 +190,10 @@ export function AIConversation(props: AIConversationProps) {
       mode={mode}
       showComposer={showComposer}
       composerToolbar={composerToolbarJson}
+      composerPlaceholder={composerPlaceholder}
+      defaultDraft={defaultDraft}
+      composerStyle={composerStyle}
+      showHeader={showHeader}
       style={style}
       onAction={(event: NativeSyntheticEvent<NativeActionEvent>) =>
         onAction?.(parseAction(event))

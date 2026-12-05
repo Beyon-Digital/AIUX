@@ -255,8 +255,9 @@ private fun RunText(
 ) {
     val colors = AIE.colors
     val inlineCitations = context.citation != null
-    val text = remember(runs, colors, inlineCitations) {
-        annotate(runs, colors, context.onLink, inlineCitations)
+    val codeFamily = AIE.fonts.mono ?: FontFamily.Monospace
+    val text = remember(runs, colors, inlineCitations, codeFamily) {
+        annotate(runs, colors, context.onLink, inlineCitations, codeFamily)
     }
     val inline = HashMap<String, InlineTextContent>()
     val citation = context.citation
@@ -298,13 +299,14 @@ private fun annotate(
     colors: AIEPalette,
     onLink: State<(String) -> Unit>,
     inlineCitations: Boolean,
+    codeFamily: FontFamily,
 ): AnnotatedString = buildAnnotatedString {
     fun styled(run: MdRun) {
         val span = SpanStyle(
             fontWeight = if (run.bold) FontWeight.SemiBold else null,
             fontStyle = if (run.italic) FontStyle.Italic else null,
             textDecoration = if (run.strike) TextDecoration.LineThrough else null,
-            fontFamily = if (run.code) FontFamily.Monospace else null,
+            fontFamily = if (run.code) codeFamily else null,
             background = if (run.code) colors.muted else Color.Unspecified,
         )
         withStyle(span) { append(run.text) }

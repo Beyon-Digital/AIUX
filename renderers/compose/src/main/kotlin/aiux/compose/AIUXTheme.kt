@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import aiux.elements.theme.AIEFonts
 import aiux.elements.theme.AIEMotionSettings
 import aiux.elements.theme.AIEPalette
 import aiux.elements.theme.AIETheme
@@ -100,7 +101,26 @@ data class AIUXTheme(
     val radii: AIUXRadii = AIUXRadii(),
     val motion: AIUXMotion = AIUXMotion.Full,
     val density: AIUXDensityMode = AIUXDensityMode.Comfortable,
+    /** Custom fonts for the elements; set with [withFonts] so the type roles follow. */
+    val fonts: AIEFonts = AIEFonts(),
 ) {
+    /** This theme in the host's fonts. A missing family keeps the current one. */
+    fun withFonts(fonts: AIEFonts): AIUXTheme {
+        fun TextStyle.inFamily(family: FontFamily?) = if (family == null) this else copy(fontFamily = family)
+        val heading = fonts.heading ?: fonts.sans
+        return copy(
+            fonts = fonts,
+            typography = typography.copy(
+                body = typography.body.inFamily(fonts.sans),
+                caption = typography.caption.inFamily(fonts.sans),
+                label = typography.label.inFamily(fonts.sans),
+                heading = typography.heading.inFamily(heading),
+                title = typography.title.inFamily(heading),
+                code = typography.code.inFamily(fonts.mono),
+            ),
+        )
+    }
+
     companion object {
         private val m3Light = lightColorScheme()
         private val m3Dark = darkColorScheme()
@@ -273,7 +293,13 @@ internal fun AIUXTheme.toAIEMotion(): AIEMotionSettings = when (motion) {
 internal fun AIUXElementTheme(content: @Composable () -> Unit) {
     val palette = AIUX.theme.toAIEPalette()
     // The AIUX theme already chose its scheme, so both slots get the same palette.
-    AIETheme(light = palette, dark = palette, motion = AIUX.theme.toAIEMotion(), content = content)
+    AIETheme(
+        light = palette,
+        dark = palette,
+        motion = AIUX.theme.toAIEMotion(),
+        fonts = AIUX.theme.fonts,
+        content = content,
+    )
 }
 
 private fun Color.luminance(): Float {

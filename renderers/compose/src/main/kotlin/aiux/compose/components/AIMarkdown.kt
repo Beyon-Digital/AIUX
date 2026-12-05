@@ -192,7 +192,7 @@ object MarkdownParser {
                         "~~" -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(inner) }
                         "`" -> withStyle(
                             SpanStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = theme.typography.code.fontFamily ?: FontFamily.Monospace,
                                 background = theme.colors.muted,
                                 fontSize = theme.typography.code.fontSize,
                             ),

@@ -39,6 +39,9 @@ public struct AIConversation: View {
     public var mode: AIUXConversationMode
     /// Optional override for the composer's placeholder text.
     public var composerPlaceholder: String
+    /// Text this session's composer starts with. Read once per session, so a
+    /// host may store drafts from `aiux.composer.change` and pass them back.
+    public var defaultDraft: String?
     /// Whether the composer renders in fullscreen mode (default true).
     public var showsComposer: Bool
     /// Composer toolbar customization (built-ins + custom tools).
@@ -48,12 +51,14 @@ public struct AIConversation: View {
         store: AIUXSessionStore,
         mode: AIUXConversationMode = .fullscreen,
         composerPlaceholder: String = "Message…",
+        defaultDraft: String? = nil,
         showsComposer: Bool = true,
         composerToolbar: AIUXComposerToolbar = .default
     ) {
         self.store = store
         self.mode = mode
         self.composerPlaceholder = composerPlaceholder
+        self.defaultDraft = defaultDraft
         self.showsComposer = showsComposer
         self.composerToolbar = composerToolbar
     }
@@ -121,7 +126,9 @@ public struct AIConversation: View {
                     .padding(.top, AIESpace.s2)
                 }
                 if composer {
+                    // The draft belongs to one session.
                     liveComposer(model)
+                        .id(ObjectIdentifier(store))
                 }
             }
             .frame(maxWidth: AIESize.column)
@@ -133,7 +140,8 @@ public struct AIConversation: View {
         var composer = AIComposer(
             runActive: model.chat.status == .streaming,
             placeholder: composerPlaceholder,
-            toolbar: composerToolbar
+            toolbar: composerToolbar,
+            defaultDraft: defaultDraft
         )
         composer.canAttach = model.chat.input?.canAttach ?? true
         return composer

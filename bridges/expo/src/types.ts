@@ -9,6 +9,13 @@
 /** Presentation mode for the native conversation surface (plan §14). */
 export type AIConversationMode = "fullscreen" | "embedded";
 
+/**
+ * How the composer is drawn. `automatic` is Liquid Glass on iOS 26 and a
+ * bordered field elsewhere; `solid` is the bordered field everywhere.
+ * Android and web composers are always solid.
+ */
+export type AIUXComposerStyle = "automatic" | "glass" | "solid";
+
 /** Color role names from the theme contract (plan §7). */
 export type AIUXColorRole =
   | "background"
@@ -44,7 +51,27 @@ export type AIUXColorRoles = Partial<Record<AIUXColorRole, AIUXColorValue>>;
  * `colors` may be flat (same palette for both appearances) or keyed by
  * `light`/`dark`.
  */
+/**
+ * A font family the host has registered (for example with `expo-font`). One
+ * name is the regular face. List a file per weight where weights ship as
+ * separate files; a missing weight is synthesized from the nearest one.
+ */
+export type AIUXFontFamily =
+  | string
+  | { regular: string; medium?: string; semibold?: string; bold?: string };
+
+export interface AIUXFonts {
+  /** Body text, labels and the composer. */
+  sans?: AIUXFontFamily;
+  /** Headings and titles; falls back to `sans`. */
+  heading?: AIUXFontFamily;
+  /** Code, terminals and other fixed-width text. */
+  mono?: AIUXFontFamily;
+}
+
 export interface AIUXThemeInput {
+  /** Custom fonts; the system fonts are used where one is missing. */
+  fonts?: AIUXFonts;
   colors?: AIUXColorRoles | { light?: AIUXColorRoles; dark?: AIUXColorRoles };
   spacing?: Partial<Record<"xs" | "sm" | "md" | "lg" | "xl", number>>;
   radius?: Partial<Record<"sm" | "md" | "lg" | "full", number>>;

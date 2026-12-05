@@ -88,6 +88,7 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
         self.blockEnd = blockEnd()
     }
 
+    @Environment(\.aieTheme) private var theme
     @AIEColors private var colors
 
     private var isInputDisabled: Bool { disabled || !isEnabled }
@@ -120,6 +121,7 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
         AIETextArea(
             text: $text,
             fontSize: fontSize,
+            fontName: theme.fonts.sans?.regular,
             color: colors.foreground,
             maxLines: maxLines,
             disabled: isInputDisabled,
@@ -130,7 +132,7 @@ public struct AIEInputGroup<BlockStart: View, BlockEnd: View>: View {
         .overlay(alignment: .topLeading) {
             if text.isEmpty {
                 Text(placeholder)
-                    .font(.system(size: fontSize))
+                    .font(theme.fonts.font(.base, size: fontSize))
                     .foregroundStyle(colors.mutedForeground)
                     .lineLimit(1)
                     .padding(AIEInputMetrics.inset)
@@ -195,6 +197,7 @@ private struct AIEInputGroupSurface: ViewModifier {
 private struct AIETextArea: UIViewRepresentable {
     @Binding var text: String
     let fontSize: CGFloat
+    var fontName: String? = nil
     let color: Color
     let maxLines: Int
     let disabled: Bool
@@ -232,11 +235,12 @@ private struct AIETextArea: UIViewRepresentable {
             view.text = text
             coordinator.syncedText = text
         }
-        if replaced || coordinator.fontSize != fontSize || coordinator.color != color {
-            view.font = .systemFont(ofSize: fontSize)
+        if replaced || coordinator.fontSize != fontSize || coordinator.fontName != fontName || coordinator.color != color {
+            view.font = fontName.flatMap { UIFont(name: $0, size: fontSize) } ?? .systemFont(ofSize: fontSize)
             view.textColor = UIColor(color)
             view.tintColor = UIColor(color)
             coordinator.fontSize = fontSize
+            coordinator.fontName = fontName
             coordinator.color = color
         }
         view.isEditable = !disabled
@@ -267,6 +271,7 @@ private struct AIETextArea: UIViewRepresentable {
         var parent: AIETextArea
         var syncedText = ""
         var fontSize: CGFloat?
+        var fontName: String?
         var color: Color?
 
         init(_ parent: AIETextArea) { self.parent = parent }
@@ -374,6 +379,7 @@ final class AIEUITextView: UITextView {
 private struct AIETextArea: NSViewRepresentable {
     @Binding var text: String
     let fontSize: CGFloat
+    var fontName: String? = nil
     let color: Color
     let maxLines: Int
     let disabled: Bool
@@ -425,11 +431,12 @@ private struct AIETextArea: NSViewRepresentable {
             // Undo steps refer to ranges of the replaced text.
             coordinator.undoManager.removeAllActions()
         }
-        if replaced || coordinator.fontSize != fontSize || coordinator.color != color {
-            view.font = .systemFont(ofSize: fontSize)
+        if replaced || coordinator.fontSize != fontSize || coordinator.fontName != fontName || coordinator.color != color {
+            view.font = fontName.flatMap { NSFont(name: $0, size: fontSize) } ?? .systemFont(ofSize: fontSize)
             view.textColor = NSColor(color)
             view.insertionPointColor = NSColor(color)
             coordinator.fontSize = fontSize
+            coordinator.fontName = fontName
             coordinator.color = color
         }
         view.isEditable = !disabled
@@ -443,7 +450,7 @@ private struct AIETextArea: NSViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
         let width = AIEInputMetrics.width(proposed: proposal.width, current: nsView.bounds.width)
         let inset = AIEInputMetrics.inset
-        let font = NSFont.systemFont(ofSize: fontSize)
+        let font = fontName.flatMap { NSFont(name: $0, size: fontSize) } ?? NSFont.systemFont(ofSize: fontSize)
         let current = (nsView.documentView as? NSTextView)?.string ?? text
         // A trailing newline (or nothing at all) still occupies a line.
         let measured = current.isEmpty || current.hasSuffix("\n") ? current + " " : current
@@ -465,6 +472,7 @@ private struct AIETextArea: NSViewRepresentable {
         var parent: AIETextArea
         var syncedText = ""
         var fontSize: CGFloat?
+        var fontName: String?
         var color: Color?
         let undoManager = UndoManager()
 
