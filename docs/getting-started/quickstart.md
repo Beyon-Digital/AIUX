@@ -69,7 +69,7 @@ Working reference: [`examples/web/src/host.ts`](../../examples/web/src/host.ts).
 ## Expo / React Native (SDK 57)
 
 ```sh
-npx expo install @beyond-digital/aiux-expo@0.3.1
+npx expo install @beyond-digital/aiux-expo@0.3.2
 npx expo prebuild          # custom native module — Expo Go cannot load it
 npx expo run:ios           # macOS + Xcode
 npx expo run:android
@@ -110,7 +110,7 @@ lifecycle: actions → events → transport → snapshot).
 
 ```sh
 mkdir -p Vendor/AIUX
-tar -xzf aiux-swift-package.tar.gz -C Vendor/AIUX   # from the v0.3.1 release
+tar -xzf aiux-swift-package.tar.gz -C Vendor/AIUX   # from the v0.3.2 release
 ```
 
 Add `.package(path: "Vendor/AIUX")` to your package dependencies and products
@@ -148,8 +148,8 @@ Extract `aiux-android-maven.tar.gz` to `Vendor/AIUX` and add
 `maven { url = uri("Vendor/AIUX/maven") }` to your repositories.
 
 ```kotlin
-implementation("in.beyondigital.aiux:compose:0.3.1")
-implementation("in.beyondigital.aiux:bindings:0.3.1")
+implementation("in.beyondigital.aiux:compose:0.3.2")
+implementation("in.beyondigital.aiux:bindings:0.3.2")
 ```
 
 ```kotlin
@@ -179,9 +179,9 @@ constants; `action.payload` is a kotlinx `JsonObject`.
 
 ```sh
 flutter pub add --override \
-  'aiux_ffi:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.3.1, path: bindings/dart}}'
+  'aiux_ffi:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.3.2, path: bindings/dart}}'
 flutter pub add \
-  'beyond_aiux:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.3.1, path: renderers/flutter}}'
+  'beyond_aiux:{git: {url: https://github.com/Beyon-Digital/AIUX, ref: v0.3.2, path: renderers/flutter}}'
 ```
 
 You must also ship the native `libaiux_capi` for your target (see
@@ -205,7 +205,7 @@ AiuxTheme(
 ## Rust (core only)
 
 ```sh
-cargo add aiux-session --git https://github.com/Beyon-Digital/AIUX --tag v0.3.1
+cargo add aiux-session --git https://github.com/Beyon-Digital/AIUX --tag v0.3.2
 ```
 
 ```rust

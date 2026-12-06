@@ -72,3 +72,6 @@ bridges/expo/android/vendor/
 bindings/wasm/js/LICENSES/
 renderers/web/LICENSES/
 bridges/expo/LICENSES/
+
+# Local tool settings
+.claude/

@@ -3,7 +3,8 @@
 This guide lists what changed when the element libraries landed. These changes
 ship in release `0.3.0`.
 
-Upgrading from 0.3.0: read [Changes in 0.3.1](#changes-in-031).
+Upgrading from 0.3.1: read [Changes in 0.3.2](#changes-in-032). Upgrading from 0.3.0: read
+[Changes in 0.3.1](#changes-in-031) first.
 
 Summary of the breaking changes:
 
@@ -209,3 +210,33 @@ var(--aie-default-background))`. See [theming](guides/theming.md#web).
   device dSYM ships in `AIUXCoreFFI.dSYMs/`.
 - A composer at its maximum height no longer shows half of the next line.
 
+## Changes in 0.3.2
+
+Three additive surface fields, one rendering change, and a few look-and-feel changes. Nothing is removed,
+but **a host that sends the new fields needs the 0.3.2 core**: the 0.3.1 core
+rejects them and drops the whole surface.
+
+### Surface fields (the core, SwiftUI, web)
+
+- `image.size` (`sm`, `md`, `lg`) draws a fixed square, cropped to fill. With
+  `radius: "full"` it is a circle.
+- `list.plain` draws a list's rows without a bullet or number.
+- `listItem.avatar` draws a picture as a circle in place of the row's icon. It takes
+  the same URIs as `image`. An inline `data:image/…` URI needs no fetch, so a host
+  can send a picture that sits behind a sign-in.
+
+`actions.alignment` was already accepted. SwiftUI and web now draw an `actions` node that
+sets it as one compact row, aligned that way, instead of the theme's own layout.
+
+Compose reads `list.plain` and keeps the row's icon until it draws images. Flutter
+reads `list.plain`; it does not draw `listItem` yet.
+
+### Hosts
+
+- A host can set the composer and the fonts the elements use.
+- iOS surface buttons follow the theme's shape and label colour, and secondary text
+  in Expo on iOS uses `mutedForeground`.
+- Message actions and glass surface styling for the conversation views.
+
+Before upgrading: a host that sends `image.size`, `list.plain` or `listItem.avatar` to a
+0.3.1 core has its surface rejected, so send them only after the core is on 0.3.2.

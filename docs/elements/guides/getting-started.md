@@ -20,7 +20,7 @@ host code sends the message somewhere; no backend is included.
 Install the renderer and React 19:
 
 ```sh
-pnpm add @beyond-digital/aiux-web@0.3.1 react@19 react-dom@19
+pnpm add @beyond-digital/aiux-web@0.3.2 react@19 react-dom@19
 ```
 
 Import the stylesheet once, then the element views. The parent of `ChatView`
@@ -65,7 +65,7 @@ and replace it when something changes. See
 ## SwiftUI
 
 Download `aiux-swift-package.tar.gz` from the
-[release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.1), extract it
+[release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.2), extract it
 into `Vendor/AIUX`, and link the `AIUXElements` product. The
 element library has no dependency on the Rust core, so you do not need
 `AIUXSwiftUI` unless you use the session-driven `AIConversation`.
@@ -128,13 +128,13 @@ the draft do not carry over.
 ## Compose
 
 Download `aiux-android-maven.tar.gz` from the
-[release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.1), extract it
+[release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.2), extract it
 into `Vendor/AIUX`, and add `maven { url = uri("Vendor/AIUX/maven") }` to your
 repositories alongside Google and Maven Central. The library brings its own
 Compose BOM and `kotlinx-serialization-json`.
 
 ```kotlin
-implementation("in.beyondigital.aiux:elements:0.3.1")
+implementation("in.beyondigital.aiux:elements:0.3.2")
 ```
 
 From a source checkout, use `implementation(project(":renderers:compose-elements"))`
@@ -170,7 +170,7 @@ fun FirstScreen() {
 Install the bridge and let Expo align the versions:
 
 ```sh
-npx expo install @beyond-digital/aiux-expo@0.3.1
+npx expo install @beyond-digital/aiux-expo@0.3.2
 npx expo prebuild
 ```
 
