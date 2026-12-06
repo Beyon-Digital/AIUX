@@ -2788,6 +2788,19 @@ public struct AIECollapsible<Trigger: View, Content: View>: View {
 }
 ```
 
+#### `AIEGlass`
+
+Source: [`renderers/swiftui/Sources/AIUXElements/Primitives/AIEComposerStyle.swift`](../../../renderers/swiftui/Sources/AIUXElements/Primitives/AIEComposerStyle.swift).
+
+The shape shared by Liquid Glass containers.
+
+```swift
+public enum AIEGlass {
+    /** SPEC size for the glass composer, and for cards that sit with it. */
+    public static let radius: CGFloat = 24
+}
+```
+
 #### `AIEComposerStyle`
 
 Source: [`renderers/swiftui/Sources/AIUXElements/Primitives/AIEComposerStyle.swift`](../../../renderers/swiftui/Sources/AIUXElements/Primitives/AIEComposerStyle.swift).
@@ -2840,6 +2853,12 @@ public extension View {
      *         .aieComposerDock { AIEPromptInputView(data: input) }
      */
     func aieComposerDock<Footer: View>(@ViewBuilder footer: () -> Footer) -> some View
+
+    /**
+     * Docks `footer` at the bottom with nothing painted behind it, so content
+     * passes underneath: for a footer that sits over chrome the host draws.
+     */
+    func aieFloatingDock<Footer: View>(@ViewBuilder footer: () -> Footer) -> some View
 }
 ```
 
@@ -4787,6 +4806,13 @@ export interface AIElementProps<T> {
    * `key` per conversation so scroll position and draft do not carry over.
    */
   sizing?: AIElementSizing | undefined;
+  /**
+   * How a prompt input is drawn (iOS). `"glass"` uses Liquid Glass with round
+   * controls where the system has it.
+   */
+  composerStyle?: AIUXComposerStyle | undefined;
+  /** What a prompt input's leading button is for (iOS, default `"files"`). */
+  attachKind?: "files" | "options" | undefined;
 }
 ```
 
@@ -4836,6 +4862,12 @@ export type AIUXColorRoles = Partial<Record<AIUXColorRole, AIUXColorValue>>;
 export interface AIUXThemeInput {
   /** Custom fonts; the system fonts are used where one is missing. */
   fonts?: AIUXFonts;
+  /**
+   * How surface cards are drawn on iOS. `"glass"` gives them the glass
+   * composer's shape and material, with capsule buttons stacked at full width.
+   * Other platforms keep bordered cards.
+   */
+  surfaceStyle?: "bordered" | "glass";
   colors?: AIUXColorRoles | { light?: AIUXColorRoles; dark?: AIUXColorRoles };
   spacing?: Partial<Record<"xs" | "sm" | "md" | "lg" | "xl", number>>;
   radius?: Partial<Record<"sm" | "md" | "lg" | "full", number>>;

@@ -63,6 +63,7 @@ private struct AIEButtonBody: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.aieIsClosing) private var isClosing
     @Environment(\.aieFloatsOverContent) private var floats
+    @Environment(\.aieRoundIconDiameter) private var roundIconDiameter
     @State private var isHovered = false
 
     private var isActive: Bool { isEnabled && (configuration.isPressed || isHovered) }
@@ -91,14 +92,18 @@ private struct AIEButtonBody: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: AIERadius.md)
+        let round = size.isIcon ? roundIconDiameter : nil
+        let height = round ?? size.height
+        let shape = RoundedRectangle(
+            cornerRadius: round.map { $0 / 2 } ?? AIERadius.md,
+            style: round == nil ? .continuous : .circular)
         HStack(spacing: size.spacing) { configuration.label }
             .aieText(size.textStyle, weight: .medium)
             .lineLimit(1)
             .underline(variant == .link && isActive)
             .foregroundStyle(foreground)
             .padding(.horizontal, size.horizontalPadding)
-            .frame(minWidth: size.isIcon ? size.height : nil, minHeight: size.height)
+            .frame(minWidth: size.isIcon ? height : nil, minHeight: height)
             .background(background, in: shape)
             // Outline fills can be translucent; text passing behind must not show.
             .background(floats && variant == .outline ? colors.background : .clear, in: shape)
@@ -113,6 +118,19 @@ private struct AIEButtonBody: View {
             .opacity(isEnabled || isClosing ? 1 : 0.5)
             .aieHitTarget()
             .onHover { isHovered = $0 }
+    }
+}
+
+private struct AIERoundIconDiameterKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    /// When set, icon buttons are circles of this diameter, as in a glass
+    /// composer. The touch target stays 44 pt.
+    var aieRoundIconDiameter: CGFloat? {
+        get { self[AIERoundIconDiameterKey.self] }
+        set { self[AIERoundIconDiameterKey.self] = newValue }
     }
 }
 

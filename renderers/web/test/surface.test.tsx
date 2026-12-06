@@ -252,3 +252,82 @@ describe("AISurface — semantic primitives → DOM/ARIA", () => {
     expect(screen.getByText(/unsupported surface node/i)).toBeInTheDocument();
   });
 });
+
+describe("AISurface — aligned actions and sized images", () => {
+  const actions = (alignment?: SurfaceNode["alignment"]): SurfaceNode => ({
+    type: "actions",
+    ...(alignment ? { alignment } : {}),
+    children: [{ type: "button", label: "Go", action: { id: "go" } }],
+  });
+
+  it("draws actions with an alignment as an inline row aligned that way", () => {
+    const expected = {
+      start: "flex-start",
+      center: "center",
+      end: "flex-end",
+      stretch: "flex-start",
+    } as const;
+    for (const [alignment, justify] of Object.entries(expected)) {
+      const { unmount } = renderSurface(actions(alignment as keyof typeof expected));
+      const group = screen.getByRole("group");
+      expect(group).toHaveClass("aiux-actions", "aiux-actions--inline");
+      expect(group.style.justifyContent).toBe(justify);
+      expect(group.style.alignItems).toBe("center");
+      unmount();
+    }
+  });
+
+  it("leaves actions without an alignment as they were", () => {
+    renderSurface(actions());
+    const group = screen.getByRole("group");
+    expect(group.className).toBe("aiux-actions");
+    expect(group.style.justifyContent).toBe("");
+    expect(group.style.alignItems).toBe("");
+  });
+
+  it("draws a sized image as a fixed square, round when the radius is full", () => {
+    renderSurface({
+      type: "image",
+      src: "data:image/png;base64,AAAA",
+      alt: "Portrait",
+      size: "md",
+      radius: "full",
+    });
+    const image = screen.getByRole("img", { name: "Portrait" });
+    expect(image).toHaveClass("aiux-surf-image", "aiux-surf-image--md");
+    expect(image.style.borderRadius).toBe("var(--aiux-radius-full)");
+  });
+
+  it("leaves an image without a size in its own shape", () => {
+    renderSurface({ type: "image", src: "https://example.com/a.png", alt: "Wide" });
+    expect(screen.getByRole("img", { name: "Wide" }).className).toBe("aiux-surf-image");
+  });
+
+  it("draws a plain list without bullets and a row's picture in place of its icon", () => {
+    const { container } = renderSurface({
+      type: "list",
+      plain: true,
+      children: [
+        {
+          type: "listItem",
+          title: "Dev, 29",
+          icon: "person",
+          avatar: "data:image/png;base64,AAAA",
+        },
+      ],
+    });
+    expect(container.querySelector("ul")).toHaveClass("aiux-list--plain");
+    expect(container.querySelector("img.aiux-list-item__avatar")).not.toBeNull();
+    expect(container.querySelector(".aiux-list-item__main svg")).toBeNull();
+  });
+
+  it("falls back to the icon when a row's picture is not an allowed source", () => {
+    const { container } = renderSurface({
+      type: "list",
+      children: [
+        { type: "listItem", title: "Dev", icon: "person", avatar: "javascript:alert(1)" },
+      ],
+    });
+    expect(container.querySelector("img")).toBeNull();
+  });
+});

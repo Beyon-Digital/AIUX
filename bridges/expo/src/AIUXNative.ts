@@ -22,7 +22,13 @@ export interface NativeViewProps {
   composerPlaceholder?: string | undefined;
   defaultDraft?: string | undefined;
   composerStyle?: AIUXComposerStyle | undefined;
+  /** `AIUXMessageActionsSpec` serialized to JSON. */
+  messageActions?: string | undefined;
   showHeader?: boolean | undefined;
+  /** Points of the view's top edge the host covers. */
+  topInset?: number | undefined;
+  /** Points of the view's bottom edge the host covers. */
+  bottomInset?: number | undefined;
   style?: unknown;
   children?: unknown;
 }

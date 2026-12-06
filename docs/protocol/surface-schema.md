@@ -37,6 +37,21 @@ Shared layout props on containers: `gap` (`xs|sm|md|lg|xl`), `padding`,
 (`start|center|end|spaceBetween|spaceAround|spaceEvenly`); `stack` adds
 `direction`; `card` adds `title`.
 
+An `actions` node that sets `alignment` is drawn by the SwiftUI and web
+renderers as one compact row, aligned that way, which wraps when it does not
+fit; without `alignment` it keeps the theme's own layout. An `image` node may
+set `size` (`sm` 32, `md` 44, `lg` 64 points) to draw a fixed square cropped
+to fill; `radius: "full"` then makes it a circle. Cores up to 0.3.1 reject
+`size` on an `image` node.
+
+A `list` may set `plain: true` to draw its rows without a bullet or number.
+A `listItem` may set `avatar`, a picture drawn as a 44-point circle in place
+of `icon`; it takes the same URIs as `image`. An inline `data:image/…` URI
+needs no fetch, so a host can send a picture that sits behind a sign-in. The
+SwiftUI and web renderers draw it; Compose keeps the icon until it draws
+images, and Flutter does not draw `listItem` yet. Cores up to 0.3.1 reject
+both fields.
+
 `table` takes `headers` + `rows`; cells may be literals or typed objects
 `{"type": "text|number|badge|action"}` with `ColumnAlign`.
 

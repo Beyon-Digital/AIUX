@@ -24,7 +24,14 @@ import { AIConversation } from "@beyond-digital/aiux-expo";
   (`AIUXThemeInput` object or JSON string, including custom `fonts`), `mode`,
   `showComposer`, `composerToolbar`, `composerPlaceholder`, `defaultDraft`
   (read once per session), `composerStyle` (`"solid"` turns Liquid Glass off),
-  `showHeader` (Android and web), and the optional bootstrap props
+  `showHeader` (Android and web), `messageActions` (iOS and web: which of
+  `copy`, `retry`, `good`, `bad`, `edit` to offer under messages, with the
+  latest messages and saved `feedback` set separately; none by default),
+  `topInset` / `bottomInset` (iOS and web: how far the host's own chrome, such
+  as a see-through header or a floating composer, covers each edge, measured
+  from the view's edge including any status bar or home indicator; messages
+  scroll under it and can be scrolled clear), and
+  the optional bootstrap props
   `context`/`capabilities`/`title`. Events:
   `onAction`, `onError`, `onSnapshot` (throttled native-side ~150 ms).
 - `createAIUXSession({ sessionId, title?, context?, capabilities? })` —
@@ -89,6 +96,9 @@ import { AIReasoning } from "@beyond-digital/aiux-expo/elements";
 CSS-style strings (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()/rgba()`); `colors`
 may be flat or `{ light, dark }` scoped. `spacing`, `radius`, `motion`
 (`"reduced"` or `{ duration }`), `density`, and `colorScheme` are supported.
+
+`surfaceStyle: "glass"` (iOS) gives surface cards the glass composer's shape and
+material, with capsule buttons stacked at full width.
 
 ## Native dependencies
 

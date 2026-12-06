@@ -4,13 +4,16 @@ import type {
 } from "@beyond-digital/aiux-protocol-types/elements";
 import {
   useCallback,
+  useEffect,
   useMemo,
   useState,
+  type CSSProperties,
   type JSX,
   type KeyboardEvent,
 } from "react";
 import { AIComposer } from "./AIComposer.jsx";
 import { AIContextBar } from "./AIContextBar.jsx";
+import { offerMessageActions, type AiuxMessageActions } from "./messageActions.js";
 import { AIMessage, useElementEvents, usePartRenderer } from "./AIMessage.jsx";
 import {
   AiuxRenderContext,
@@ -80,6 +83,15 @@ export interface AIConversationProps {
   defaultDraft?: string | undefined;
   /** Show the title bar (default true). Turn it off under a host header. */
   showHeader?: boolean | undefined;
+  /** Footer actions offered under messages (none by default). */
+  messageActions?: AiuxMessageActions | undefined;
+  /**
+   * How far the host's own chrome covers the top of the conversation, in CSS
+   * pixels: messages scroll under it and can be scrolled clear below it.
+   */
+  topInset?: number | undefined;
+  /** The same for the bottom edge, for example under a floating composer. */
+  bottomInset?: number | undefined;
 }
 
 const sessionKeys = new WeakMap<object, number>();
@@ -96,6 +108,49 @@ function sessionKey(session: object): number {
 }
 
 const ARTICLE_SELECTOR = ".aiux-msg";
+
+/** Where a new turn settles below the top of what the reader can see. */
+const ANCHOR_PEEK = 64;
+
+/** A usable inset: undefined stays so, and anything that is no distance is none. */
+function covered(inset: number | undefined): number | undefined {
+  if (inset === undefined) return undefined;
+  return Number.isFinite(inset) ? Math.max(0, inset) : 0;
+}
+
+/** Attributes and variables that hand the covered edges to the stylesheet. */
+function insetProps(top: number | undefined, bottom: number | undefined) {
+  return {
+    attributes: {
+      "data-aiux-inset-top": top === undefined ? undefined : "",
+      "data-aiux-inset-bottom": bottom === undefined ? undefined : "",
+    },
+    style: {
+      ...(top === undefined ? undefined : { "--aiux-inset-top": `${top}px` }),
+      ...(bottom === undefined
+        ? undefined
+        : { "--aiux-inset-bottom": `${bottom}px` }),
+    },
+  };
+}
+
+/**
+ * Over a covered bottom edge the footer floats above the list, so the list has
+ * to know how tall it is to scroll its last row clear.
+ */
+function useFooterHeight(root: HTMLElement | null, floating: boolean) {
+  useEffect(() => {
+    const footer = root?.querySelector<HTMLElement>('[data-slot="chat-footer"]');
+    if (!root || !footer || !floating) return;
+    const measure = () =>
+      root.style.setProperty("--aiux-footer-height", `${footer.offsetHeight}px`);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(footer);
+    return () => observer.disconnect();
+  });
+}
 
 function themeProps(theme: AiuxTheme | undefined) {
   const resolved = resolveTheme(theme);
@@ -124,6 +179,9 @@ export function AIConversation({
   composerPlaceholder,
   defaultDraft,
   showHeader = true,
+  messageActions,
+  topInset,
+  bottomInset,
 }: AIConversationProps): JSX.Element {
   // `useAiuxSession` must run unconditionally — it is a hook.
   const resolvedById = useAiuxSession(sessionId);
@@ -146,6 +204,9 @@ export function AIConversation({
       composerPlaceholder={composerPlaceholder}
       defaultDraft={defaultDraft}
       showHeader={showHeader}
+      messageActions={messageActions}
+      topInset={topInset}
+      bottomInset={bottomInset}
     />
   );
 }
@@ -186,6 +247,9 @@ function AIConversationLive({
   composerPlaceholder,
   defaultDraft,
   showHeader,
+  messageActions,
+  topInset,
+  bottomInset,
 }: {
   session: AiuxSessionLike;
 } & Omit<AIConversationProps, "session" | "sessionId">): JSX.Element {
@@ -210,8 +274,8 @@ function AIConversationLive({
     [theme, onAction, entities, customNodes, capabilities, snapshot.session],
   );
   const data = useMemo(
-    () => toChatData(snapshot, { capabilities }),
-    [snapshot, capabilities],
+    () => offerMessageActions(toChatData(snapshot, { capabilities }), messageActions),
+    [snapshot, capabilities, messageActions],
   );
 
   const contextEntities = useMemo(() => {
@@ -237,6 +301,10 @@ function AIConversationLive({
   );
   // Overlays portal into the themed root so they inherit its variables.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const top = covered(topInset);
+  const bottom = covered(bottomInset);
+  const insets = insetProps(top, bottom);
+  useFooterHeight(root, bottom !== undefined);
 
   const title = snapshot.session?.title ?? "Conversation";
 
@@ -248,7 +316,8 @@ function AIConversationLive({
           className={`aiux aiux--${mode} ${scheme}${drop.active ? " aiux--drop" : ""}`}
           data-aiux-theme={scheme}
           data-aiux-density={theme.density}
-          style={style}
+          style={{ ...style, ...insets.style } as CSSProperties}
+          {...insets.attributes}
           {...drop.props}
         >
           {showHeader === false ? null : (
@@ -270,6 +339,13 @@ function AIConversationLive({
             attachmentsEnabled={attachmentsEnabled}
             composerPlaceholder={composerPlaceholder}
             defaultDraft={defaultDraft}
+            // A bar of our own already takes the covered edge.
+            anchorPeek={
+              ANCHOR_PEEK +
+              (showHeader === false && contextEntities.length === 0
+                ? (top ?? 0)
+                : 0)
+            }
           />
 
           {drop.active ? (
@@ -304,12 +380,14 @@ function ConversationBody({
   attachmentsEnabled,
   composerPlaceholder,
   defaultDraft,
+  anchorPeek,
 }: {
   snapshot: AiuxSnapshot;
   data: AiuxChatData;
   attachmentsEnabled: boolean;
   composerPlaceholder?: string | undefined;
   defaultDraft?: string | undefined;
+  anchorPeek: number;
 }) {
   const { onAction } = useAiuxRenderContext();
   const onEvent = useElementEvents();
@@ -362,6 +440,7 @@ function ConversationBody({
       ) : (
         <ChatConversation
           role="presentation"
+          previousItemPeek={anchorPeek}
           scrollerClassName="aiux-scroller"
           viewportProps={{
             className: "aiux-feed",

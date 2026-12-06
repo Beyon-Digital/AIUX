@@ -62,6 +62,9 @@ enum AIUXThemeJSON {
         var theme = AIUXTheme.default
         if let root = try? JSONSerialization.jsonObject(with: Data(themeJson.utf8)) as? [String: Any] {
             theme.fonts = AIUXFontsJSON.parse(root["fonts"])
+            if let name = root["surfaceStyle"] as? String, let style = AIUXSurfaceStyle(rawValue: name) {
+                theme.surfaceStyle = style
+            }
         }
         theme.colors = mergeColors(base: theme.colors, colors: payload.colors)
         theme.spacing = mergeSpacing(base: theme.spacing, values: payload.spacing)

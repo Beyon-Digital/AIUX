@@ -6,6 +6,7 @@ export {
 export { AIComposer, type AIComposerProps } from "./AIComposer.jsx";
 export { AIContextBar } from "./AIContextBar.jsx";
 export { AIMessage, type AIMessageProps } from "./AIMessage.jsx";
+export type { AiuxMessageActions } from "./messageActions.js";
 export {
   toChatData,
   toChatMessage,

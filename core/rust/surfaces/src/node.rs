@@ -55,7 +55,8 @@ pub enum Radius {
     Full,
 }
 
-/// Cross-axis alignment within a container.
+/// Cross-axis alignment within a container. An `actions` node that sets one
+/// is drawn as a compact inline row aligned that way.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Alignment {
@@ -131,7 +132,8 @@ pub enum Tone {
     Destructive,
 }
 
-/// Icon size (semantic, resolved by renderer theme).
+/// Semantic size of an icon (resolved by renderer theme) or of a fixed square
+/// image.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum IconSize {
@@ -396,6 +398,10 @@ pub enum SurfaceNode {
         /// Accessibility label.
         #[serde(skip_serializing_if = "Option::is_none")]
         alt: Option<String>,
+        /// Draws the image as a fixed square, cropped to fill: `sm` 32, `md`
+        /// 44, `lg` 64 points. Without it the image keeps its own shape.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        size: Option<IconSize>,
         /// Layout properties.
         #[serde(flatten)]
         layout: Layout,
@@ -450,6 +456,9 @@ pub enum SurfaceNode {
         /// Ordered (numbered) list when true.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         ordered: bool,
+        /// Draws the rows without a bullet or number when true.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        plain: bool,
         /// Layout properties.
         #[serde(flatten)]
         layout: Layout,
@@ -744,6 +753,11 @@ pub enum SurfaceNode {
         /// Optional leading icon.
         #[serde(skip_serializing_if = "Option::is_none")]
         icon: Option<String>,
+        /// Optional leading picture, drawn as a circle in place of `icon`.
+        /// Same URI rules as `image`; an inline `data:image/…` URI needs no
+        /// fetch, so a host can send a picture that sits behind a sign-in.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        avatar: Option<String>,
         /// Action emitted when the row is activated.
         #[serde(skip_serializing_if = "Option::is_none")]
         action: Option<Action>,

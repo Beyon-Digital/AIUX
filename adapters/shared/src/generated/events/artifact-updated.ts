@@ -343,6 +343,10 @@ export type SurfaceNode =
        */
       radius?: Radius | null;
       /**
+       * Draws the image as a fixed square, cropped to fill: `sm` 32, `md` 44, `lg` 64 points. Without it the image keeps its own shape.
+       */
+      size?: IconSize | null;
+      /**
        * Image URI (host-mediated resolution).
        */
       src: string;
@@ -490,6 +494,10 @@ export type SurfaceNode =
        * Inner padding.
        */
       padding?: Padding | null;
+      /**
+       * Draws the rows without a bullet or number when true.
+       */
+      plain?: boolean;
       /**
        * Corner radius.
        */
@@ -1043,6 +1051,10 @@ export type SurfaceNode =
        */
       alignment?: Alignment | null;
       /**
+       * Optional leading picture, drawn as a circle in place of `icon`. Same URI rules as `image`; an inline `data:image/…` URI needs no fetch, so a host can send a picture that sits behind a sign-in.
+       */
+      avatar?: string | null;
+      /**
        * Nested content rendered under the row.
        */
       children?: SurfaceNode[];
@@ -1144,7 +1156,7 @@ export type SurfaceNode =
       [k: string]: unknown | undefined;
     };
 /**
- * Cross-axis alignment within a container.
+ * Cross-axis alignment within a container. An `actions` node that sets one is drawn as a compact inline row aligned that way.
  */
 export type Alignment = "start" | "center" | "end" | "stretch";
 /**
@@ -1172,7 +1184,7 @@ export type StackDirection = "vertical" | "horizontal";
  */
 export type TextVariant = "body" | "caption" | "label" | "emphasis" | "strong" | "muted";
 /**
- * Icon size (semantic, resolved by renderer theme).
+ * Semantic size of an icon (resolved by renderer theme) or of a fixed square image.
  */
 export type IconSize = "sm" | "md" | "lg";
 /**

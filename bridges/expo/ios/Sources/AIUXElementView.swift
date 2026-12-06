@@ -36,6 +36,8 @@ public final class AIUXElementView: ExpoView {
         model.theme = AIUXElementTheme(json: pending.themeJson)
         model.props = pending
         hostingController.overrideUserInterfaceStyle = model.theme.style
+        // Glass casts a soft edge past its shape; clipping it draws a hard box behind the corners.
+        clipsToBounds = pending.composerStyle != "glass"
         // An intrinsic element sits inside the host's layout, which already
         // handles safe areas. A filling one still avoids the keyboard.
         hostingController.safeAreaRegions = pending.fillsHost ? .keyboard : []

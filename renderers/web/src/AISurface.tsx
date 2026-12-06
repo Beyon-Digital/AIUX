@@ -263,9 +263,14 @@ function SurfaceNodeView({ node }: { node: SurfaceNode }): JSX.Element | null {
           </span>
         );
       }
+      // A size asks for a fixed square, cropped to fill.
+      const side =
+        node.size === "sm" || node.size === "md" || node.size === "lg"
+          ? ` aiux-surf-image--${node.size}`
+          : "";
       return (
         <img
-          className="aiux-surf-image"
+          className={`aiux-surf-image${side}`}
           style={style}
           src={src}
           alt={node.alt ?? ""}
@@ -315,7 +320,10 @@ function SurfaceNodeView({ node }: { node: SurfaceNode }): JSX.Element | null {
     case "list": {
       const ListTag = node.ordered ? "ol" : "ul";
       return (
-        <ListTag className="aiux-list" style={style}>
+        <ListTag
+          className={node.plain ? "aiux-list aiux-list--plain" : "aiux-list"}
+          style={style}
+        >
           {(node.children ?? []).map((child, i) => (
             <li key={i} className="aiux-list__item">
               <SurfaceNodeView node={child} />
@@ -438,12 +446,27 @@ function SurfaceNodeView({ node }: { node: SurfaceNode }): JSX.Element | null {
       return <ListItemNode node={node} style={style} />;
     case "custom":
       return <CustomNode node={node} style={style} />;
-    case "actions":
+    case "actions": {
+      // An alignment asks for one compact row, aligned along its length.
+      const along = node.alignment
+        ? node.alignment === "stretch"
+          ? "flex-start"
+          : ALIGN[node.alignment]
+        : undefined;
       return (
-        <div className="aiux-actions" role="group" style={style}>
+        <div
+          className={`aiux-actions${node.alignment ? " aiux-actions--inline" : ""}`}
+          role="group"
+          style={
+            node.alignment
+              ? { ...style, alignItems: "center", justifyContent: along }
+              : style
+          }
+        >
           <SurfaceChildren children={node.children} />
         </div>
       );
+    }
     default:
       return (
         <div className="aiux-missing" role="note" style={style}>
@@ -563,9 +586,15 @@ function ListItemNode({
 }) {
   const { onAction } = useAiuxRenderContext();
   const fields = useContext(FieldContext);
+  // The same scheme allowlist as `image`; a blocked picture falls back to the icon.
+  const avatar = node.avatar ? safeImageSrc(node.avatar) : "";
   const body = (
     <>
-      {node.icon ? <AiuxIcon name={node.icon} /> : null}
+      {avatar ? (
+        <img className="aiux-list-item__avatar" src={avatar} alt="" />
+      ) : node.icon ? (
+        <AiuxIcon name={node.icon} />
+      ) : null}
       <span className="aiux-list-item__text">
         <span className="aiux-list-item__title">{node.title}</span>
         {node.subtitle ? (

@@ -127,6 +127,53 @@ a.aiux-context__chip:hover {
   background: var(--aiux-color-user-surface);
 }
 
+/* ── Edges a host covers ────────────────────────────────────────────── */
+
+/* Messages scroll under the host's chrome; only their content is held back. */
+.aiux[data-aiux-inset-top]
+  > .aiux-chat:first-child
+  [data-slot="message-scroller-content"] {
+  padding-block-start: calc(var(--aiux-inset-top) + 0.75rem);
+}
+
+.aiux[data-aiux-inset-top] > .aiux-chat:first-child [data-slot="chat-empty"] {
+  padding-block-start: var(--aiux-inset-top);
+}
+
+/* A title or context bar of our own starts below the covered edge. */
+.aiux[data-aiux-inset-top] > :first-child:not(.aiux-chat) {
+  margin-block-start: var(--aiux-inset-top);
+}
+
+.aiux[data-aiux-inset-bottom] .aiux-chat {
+  position: relative;
+}
+
+.aiux[data-aiux-inset-bottom] [data-slot="chat-footer"] {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: var(--aiux-inset-bottom);
+}
+
+.aiux[data-aiux-inset-bottom] [data-slot="message-scroller-content"] {
+  padding-block-end: calc(
+    var(--aiux-inset-bottom) + var(--aiux-footer-height, 0px) + 0.75rem
+  );
+}
+
+.aiux[data-aiux-inset-bottom] [data-slot="chat-empty"] {
+  padding-block-end: calc(
+    var(--aiux-inset-bottom) + var(--aiux-footer-height, 0px)
+  );
+}
+
+.aiux[data-aiux-inset-bottom]
+  [data-slot="message-scroller-button"][data-direction="end"] {
+  inset-block-end: calc(
+    var(--aiux-inset-bottom) + var(--aiux-footer-height, 0px) + 1rem
+  );
+}
+
 /* Typed line breaks survive markdown. */
 .aiux [data-role="user"] [data-slot="bubble-content"] p {
   white-space: pre-wrap;
@@ -662,6 +709,29 @@ a.aiux-attachment:hover {
   max-inline-size: 100%;
 }
 
+.aiux-surf-image--sm,
+.aiux-surf-image--md,
+.aiux-surf-image--lg {
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--aiux-radius-sm);
+}
+
+.aiux-surf-image--sm {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.aiux-surf-image--md {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.aiux-surf-image--lg {
+  inline-size: 64px;
+  block-size: 64px;
+}
+
 .aiux-divider {
   border: 0;
   border-block-start: 1px solid var(--_border);
@@ -698,6 +768,12 @@ ul.aiux-list {
 
 ol.aiux-list {
   list-style: decimal;
+}
+
+ul.aiux-list--plain,
+ol.aiux-list--plain {
+  list-style: none;
+  padding-inline-start: 0;
 }
 
 .aiux-list {
@@ -737,6 +813,13 @@ ol.aiux-list {
   flex-direction: row;
   gap: var(--aiux-space-sm);
   flex-wrap: wrap;
+}
+
+/* A ghost button in a row has no box to show, but keeps a full touch target. */
+.aiux-actions--inline > .aiux-btn--ghost {
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
 }
 
 .aiux-menu {
@@ -850,6 +933,14 @@ ol.aiux-list {
   border: 0;
   padding: 0;
   text-align: start;
+}
+
+.aiux-list-item__avatar {
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .aiux-list-item__main--action {

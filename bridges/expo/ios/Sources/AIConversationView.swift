@@ -18,9 +18,12 @@ public final class AIConversationView: ExpoView {
     private var mode: AIUXConversationMode = .fullscreen
     private var showComposer = true
     private var composerToolbarJson: String?
+    private var messageActions: AIUXMessageActions?
     private var composerPlaceholder: String?
     private var defaultDraft: String?
     private var composerStyle: AIEComposerStyle = .automatic
+    private var topInset: CGFloat?
+    private var bottomInset: CGFloat?
 
     private var hostingController: UIHostingController<AnyView>?
     private var cancellables = Set<AnyCancellable>()
@@ -121,6 +124,21 @@ public final class AIConversationView: ExpoView {
         Task { @MainActor [weak self] in self?.rebuild() }
     }
 
+    func setTopInset(_ value: Double?) {
+        topInset = value.map { CGFloat($0) }
+        Task { @MainActor [weak self] in self?.rebuild() }
+    }
+
+    func setBottomInset(_ value: Double?) {
+        bottomInset = value.map { CGFloat($0) }
+        Task { @MainActor [weak self] in self?.rebuild() }
+    }
+
+    func setMessageActionsJson(_ value: String?) {
+        messageActions = value.flatMap(AIUXMessageActions.init(json:))
+        Task { @MainActor [weak self] in self?.rebuild() }
+    }
+
     @MainActor
     private func rebind() {
         guard let sessionId else { return }
@@ -178,8 +196,11 @@ public final class AIConversationView: ExpoView {
                 mode: mode,
                 composerPlaceholder: composerPlaceholder ?? "Message…",
                 defaultDraft: defaultDraft,
+                messageActions: messageActions,
                 showsComposer: showComposer,
-                composerToolbar: Self.parseComposerToolbar(composerToolbarJson)
+                composerToolbar: Self.parseComposerToolbar(composerToolbarJson),
+                topInset: topInset,
+                bottomInset: bottomInset
             )
                 .onAIUXAction { [weak self] action in
                     let payload = (try? String(

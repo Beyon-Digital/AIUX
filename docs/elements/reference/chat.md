@@ -200,6 +200,8 @@ export type ChatConversationProps = ComponentProps<typeof MessageScrollerContent
   scrollerClassName?: string | undefined;
   /** Roles and handlers for the scrolling element. */
   viewportProps?: ComponentProps<typeof MessageScrollerViewport> | undefined;
+  /** Room left above a settled anchor row. */
+  previousItemPeek?: number | undefined;
 };
 ```
 
@@ -213,6 +215,7 @@ export function ChatConversation({
   className,
   scrollerClassName,
   viewportProps,
+  previousItemPeek = 64,
   children,
   ...props
 }: ChatConversationProps)
@@ -1640,5 +1643,9 @@ function AIChat(props: {
   theme?: AIUXThemeInput | string | undefined;
   /** Defaults to `"intrinsic"`, except `AIChat`, which defaults to `"fill"`. Native chat always fills: it scrolls its own content. Give `AIChat` a `key` per conversation so scroll position and draft do not carry over. */
   sizing?: AIElementSizing | undefined; // default "fill"
+  /** How a prompt input is drawn (iOS). `"glass"` uses Liquid Glass with round controls where the system has it. */
+  composerStyle?: AIUXComposerStyle | undefined;
+  /** What a prompt input's leading button is for (iOS, default `"files"`). */
+  attachKind?: "files" | "options" | undefined;
 })
 ```

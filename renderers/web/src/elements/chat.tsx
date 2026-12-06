@@ -223,6 +223,8 @@ export type ChatConversationProps = ComponentProps<typeof MessageScrollerContent
   scrollerClassName?: string | undefined;
   /** Roles and handlers for the scrolling element. */
   viewportProps?: ComponentProps<typeof MessageScrollerViewport> | undefined;
+  /** Room left above a settled anchor row. */
+  previousItemPeek?: number | undefined;
 };
 
 /**
@@ -233,6 +235,7 @@ export function ChatConversation({
   className,
   scrollerClassName,
   viewportProps,
+  previousItemPeek = 64,
   children,
   ...props
 }: ChatConversationProps) {
@@ -241,7 +244,7 @@ export function ChatConversation({
       autoScroll
       defaultScrollPosition="last-anchor"
       scrollEdgeThreshold={8}
-      scrollPreviousItemPeek={64}
+      scrollPreviousItemPeek={previousItemPeek}
     >
       <MessageScroller className={cn("flex-1", scrollerClassName)}>
         <MessageScrollerViewport {...viewportProps}>

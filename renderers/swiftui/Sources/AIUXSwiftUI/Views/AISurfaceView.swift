@@ -23,8 +23,13 @@ public struct AISurface: View {
     }
 
     public var body: some View {
+        // A surface its host has emptied leaves no card behind.
+        if tree.name != nil || !tree.root.isBlank { card }
+    }
+
+    private var card: some View {
         let colors = theme.colors(for: colorScheme)
-        VStack(alignment: .leading, spacing: theme.space(.xs)) {
+        return VStack(alignment: .leading, spacing: theme.space(.xs)) {
             if let name = tree.name {
                 Text(name)
                     .font(theme.typography.caption)
@@ -33,14 +38,91 @@ public struct AISurface: View {
             AIUXNodeView(node: tree.root)
         }
         .padding(theme.space(.md))
-        .background(colors.surfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.lg)))
-        .overlay(
-            RoundedRectangle(cornerRadius: theme.radius.radius(.lg))
-                .strokeBorder(colors.border, lineWidth: 1)
-        )
+        .modifier(AIUXSurfaceContainer(theme: theme, colors: colors))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Surface \(tree.name ?? tree.id), revision \(tree.revision)")
+    }
+}
+
+extension AIUXSurfaceNode {
+    /// A surface root with nothing in it.
+    var isBlank: Bool {
+        if case .surface(let children, _) = self { return children.isEmpty }
+        return false
+    }
+}
+
+/// The card a surface sits in.
+private struct AIUXSurfaceContainer: ViewModifier {
+    let theme: AIUXTheme
+    let colors: AIUXResolvedColors
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macOS 26.0, *), theme.surfaceStyle == .glass {
+            content.glassEffect(
+                .regular,
+                in: RoundedRectangle(cornerRadius: theme.surfaceRadius, style: .continuous))
+        } else {
+            solid(content)
+        }
+        #else
+        solid(content)
+        #endif
+    }
+
+    private func solid(_ content: Content) -> some View {
+        let shape = RoundedRectangle(
+            cornerRadius: theme.surfaceRadius,
+            style: theme.surfaceStyle == .glass ? .continuous : .circular)
+        return content
+            .background(colors.surfaceElevated)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(colors.border, lineWidth: 1))
+    }
+}
+
+private struct AIUXButtonsFillKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Set where a surface's buttons each take the full width.
+    var aiuxButtonsFill: Bool {
+        get { self[AIUXButtonsFillKey.self] }
+        set { self[AIUXButtonsFillKey.self] = newValue }
+    }
+}
+
+private struct AIUXActionsInlineKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Set inside an `actions` row, whose buttons are compact.
+    var aiuxActionsInline: Bool {
+        get { self[AIUXActionsInlineKey.self] }
+        set { self[AIUXActionsInlineKey.self] = newValue }
+    }
+}
+
+/// A button's text, stretched where the surface stacks its actions.
+private struct AIUXButtonLabel: View {
+    @Environment(\.aiuxButtonsFill) private var fills
+    @Environment(\.aiuxActionsInline) private var inline
+
+    let text: String
+    /// Set for a button with no shape of its own, so all of it takes the tap.
+    var minTarget: CGFloat?
+
+    var body: some View {
+        Text(text)
+            // In a row, a label wider than the row takes more lines.
+            .fixedSize(horizontal: false, vertical: inline)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: fills ? .infinity : nil)
+            .frame(minWidth: inline ? minTarget : nil, minHeight: minTarget)
+            .contentShape(Rectangle())
     }
 }
 
@@ -51,6 +133,7 @@ struct AIUXNodeView: View {
     @Environment(\.aiuxTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.aiuxAction) private var emit
+    @Environment(\.aiuxActionsInline) private var inlineActions
 
     let node: AIUXSurfaceNode
 
@@ -126,8 +209,8 @@ struct AIUXNodeView: View {
                 .padding(theme.padding(layout.padding))
                 .accessibilityLabel(name)
 
-        case .image(let src, let alt, let layout):
-            AIUXSurfaceImage(src: src, alt: alt)
+        case .image(let src, let alt, let size, let layout):
+            AIUXSurfaceImage(src: src, alt: alt, side: size?.imageSide, radius: layout.radius)
                 .padding(theme.padding(layout.padding))
 
         case .badge(let text, let tone, let icon, let layout):
@@ -146,13 +229,15 @@ struct AIUXNodeView: View {
             AIUXKeyValueView(items: items)
                 .padding(theme.padding(layout.padding))
 
-        case .list(let children, let ordered, let layout):
+        case .list(let children, let ordered, let plain, let layout):
             VStack(alignment: .leading, spacing: theme.space(layout.gap ?? .xs)) {
                 ForEach(Array(children.enumerated()), id: \.offset) { index, child in
                     HStack(alignment: .firstTextBaseline, spacing: theme.space(.sm)) {
-                        Text(ordered ? "\(index + 1)." : "•")
-                            .font(theme.typography.body)
-                            .foregroundStyle(theme.colors(for: colorScheme).muted)
+                        if !plain {
+                            Text(ordered ? "\(index + 1)." : "•")
+                                .font(theme.typography.body)
+                                .foregroundStyle(theme.colors(for: colorScheme).muted)
+                        }
                         AIUXNodeView(node: child)
                     }
                 }
@@ -167,9 +252,13 @@ struct AIUXNodeView: View {
             Button {
                 emit(action)
             } label: {
-                Text(label)
+                AIUXButtonLabel(
+                    text: label,
+                    minTarget: (inlineActions || theme.stacksSurfaceActions) && variant == .ghost
+                        ? 44 : nil)
             }
-            .modifier(AIUXButtonStyleModifier(variant: variant, theme: theme, scheme: colorScheme))
+            .modifier(AIUXButtonStyleModifier(
+                variant: variant, theme: theme, scheme: colorScheme, compact: inlineActions))
             .disabled(disabled)
             .padding(theme.padding(layout.padding))
             .accessibilityLabel(label)
@@ -309,11 +398,12 @@ struct AIUXNodeView: View {
             )
             .padding(theme.padding(layout.padding))
 
-        case .listItem(let title, let subtitle, let icon, let action, let children, let layout):
+        case .listItem(let title, let subtitle, let icon, let avatar, let action, let children, let layout):
             AIUXListItemView(
                 title: title,
                 subtitle: subtitle,
                 icon: icon,
+                avatar: avatar,
                 action: action,
                 children: children
             )
@@ -324,17 +414,45 @@ struct AIUXNodeView: View {
                 .padding(theme.padding(layout.padding))
 
         case .actions(let children, let layout):
-            HStack(spacing: theme.space(layout.gap ?? .sm)) {
-                Spacer(minLength: 0)
-                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
-                    AIUXNodeView(node: child)
+            if let alignment = layout.alignment {
+                AIUXWrapRow(spacing: theme.space(layout.gap ?? .sm), alignment: alignment) {
+                    ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                        AIUXNodeView(node: child)
+                    }
                 }
+                .environment(\.aiuxActionsInline, true)
+                .environment(\.aiuxButtonsFill, false)
+                .padding(.top, theme.stacksSurfaceActions ? theme.space(.xs) : 0)
+                .padding(theme.padding(layout.padding))
+            } else if theme.stacksSurfaceActions {
+                VStack(spacing: theme.space(layout.gap ?? .xs)) {
+                    ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                        AIUXNodeView(node: child)
+                    }
+                }
+                .environment(\.aiuxButtonsFill, true)
+                .padding(.top, theme.space(.sm))
+                // A text button carries its own air; the card needs less under it.
+                .padding(.bottom, endsInTextButton(children) ? -theme.space(.sm) : 0)
+                .padding(theme.padding(layout.padding))
+            } else {
+                HStack(spacing: theme.space(layout.gap ?? .sm)) {
+                    Spacer(minLength: 0)
+                    ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                        AIUXNodeView(node: child)
+                    }
+                }
+                .padding(theme.padding(layout.padding))
             }
-            .padding(theme.padding(layout.padding))
 
         case .unknown(let type):
             AIUXUnsupported(kind: "surface node", detail: type)
         }
+    }
+
+    private func endsInTextButton(_ children: [AIUXSurfaceNode]) -> Bool {
+        guard case .button(_, _, let variant, _, _) = children.last else { return false }
+        return variant == .ghost
     }
 
     private func headingFont(_ level: Int?) -> Font {
@@ -468,6 +586,80 @@ struct AIUXFlowStack: View {
         case .stretch: return .center // stretch handled per-child
         default: return .top
         }
+    }
+}
+
+/// The row an aligned `actions` node draws. What doesn't fit moves to the next
+/// line, so labels are never cut off at large type sizes.
+struct AIUXWrapRow: Layout {
+    let spacing: CGFloat
+    let alignment: AIUXAlignment
+
+    /// Item indices per line, filled in order.
+    static func lines(_ widths: [CGFloat], spacing: CGFloat, within maxWidth: CGFloat) -> [[Int]] {
+        var lines: [[Int]] = []
+        var used: CGFloat = 0
+        for (index, width) in widths.enumerated() {
+            if !lines.isEmpty, used + spacing + width <= maxWidth {
+                lines[lines.count - 1].append(index)
+                used += spacing + width
+            } else {
+                lines.append([index])
+                used = width
+            }
+        }
+        return lines
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        let sizes = measure(subviews, within: maxWidth)
+        let lines = Self.lines(sizes.map(\.width), spacing: spacing, within: maxWidth)
+        let height = lines.map { self.height(of: $0, sizes) }.reduce(0, +)
+            + spacing * CGFloat(max(lines.count - 1, 0))
+        // The row takes the width offered, so that it has room to align in.
+        let widest = lines.map { width(of: $0, sizes) }.max() ?? 0
+        return CGSize(width: maxWidth.isFinite ? maxWidth : widest, height: height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        let sizes = measure(subviews, within: bounds.width)
+        var y = bounds.minY
+        for line in Self.lines(sizes.map(\.width), spacing: spacing, within: bounds.width) {
+            let lineHeight = height(of: line, sizes)
+            let spare = bounds.width - width(of: line, sizes)
+            var x = bounds.minX
+            switch alignment {
+            case .center: x += spare / 2
+            case .end: x += spare
+            case .start, .stretch: break
+            }
+            for index in line {
+                subviews[index].place(
+                    at: CGPoint(x: x, y: y + lineHeight / 2), anchor: .leading,
+                    proposal: ProposedViewSize(sizes[index]))
+                x += sizes[index].width + spacing
+            }
+            y += lineHeight + spacing
+        }
+    }
+
+    private func measure(_ subviews: Subviews, within maxWidth: CGFloat) -> [CGSize] {
+        subviews.map { subview in
+            let ideal = subview.sizeThatFits(.unspecified)
+            guard ideal.width > maxWidth else { return ideal }
+            return subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+        }
+    }
+
+    private func width(of line: [Int], _ sizes: [CGSize]) -> CGFloat {
+        line.map { sizes[$0].width }.reduce(0, +) + spacing * CGFloat(max(line.count - 1, 0))
+    }
+
+    private func height(of line: [Int], _ sizes: [CGSize]) -> CGFloat {
+        line.map { sizes[$0].height }.max() ?? 0
     }
 }
 
@@ -649,22 +841,57 @@ struct AIBadge: View {
     }
 }
 
+extension AIUXIconSize {
+    /// Side of a fixed square image, in points.
+    var imageSide: CGFloat {
+        switch self {
+        case .sm: return 32
+        case .md: return 44
+        case .lg: return 64
+        }
+    }
+}
+
 /// Surface `image` node.
 struct AIUXSurfaceImage: View {
     @Environment(\.aiuxTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.aiuxRemoteURLPolicy) private var remoteURLPolicy
 
     let src: String
     let alt: String?
+    /// Set to draw a fixed square, cropped to fill.
+    var side: CGFloat? = nil
+    /// Honoured by a fixed square; `full` makes it a circle.
+    var radius: AIUXRadius? = nil
 
     var body: some View {
-        if let url = URL(string: src), remoteURLPolicy(url) {
-            imageContent(for: url)
+        if let side {
+            content
+                .frame(width: side, height: side)
+                .clipShape(squareShape)
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(alt ?? "Image")
+                // An empty `alt` marks the image as decoration.
+                .accessibilityHidden(alt == "")
+        } else if allowedURL != nil {
+            content
                 .clipShape(RoundedRectangle(cornerRadius: theme.radius.radius(.sm)))
                 .accessibilityLabel(alt ?? "Image")
         } else {
-            AIUXUnsupported(kind: "image", detail: src)
+            unavailable
         }
+    }
+
+    private var allowedURL: URL? {
+        URL(string: src).flatMap { remoteURLPolicy($0) ? $0 : nil }
+    }
+
+    private var squareShape: AnyShape {
+        radius == .full
+            ? AnyShape(Circle())
+            : AnyShape(RoundedRectangle(cornerRadius: theme.radius.radius(radius ?? .sm)))
     }
 
     // Inline `data:image/…` decodes locally — a refused URI (oversized,
@@ -672,24 +899,52 @@ struct AIUXSurfaceImage: View {
     // the decode cap. Everything else AsyncImage fetches (approved-but-
     // unfetchable schemes degrade via .failure).
     @ViewBuilder
-    private func imageContent(for url: URL) -> some View {
-        if url.scheme?.lowercased() == "data" {
-            if let image = aiuxDecodeDataImage(url) {
-                image.resizable().scaledToFit()
+    private var content: some View {
+        if let url = allowedURL {
+            if url.scheme?.lowercased() == "data" {
+                if let image = aiuxDecodeDataImage(url) {
+                    scaled(image)
+                } else {
+                    unavailable
+                }
             } else {
-                AIUXUnsupported(kind: "image", detail: src)
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        scaled(image)
+                    case .failure:
+                        unavailable
+                    default:
+                        ProgressView()
+                            .frame(maxWidth: .infinity, minHeight: side == nil ? 60 : nil)
+                    }
+                }
             }
         } else {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
-                    image.resizable().scaledToFit()
-                case .failure:
-                    AIUXUnsupported(kind: "image", detail: src)
-                default:
-                    ProgressView()
-                        .frame(maxWidth: .infinity, minHeight: 60)
-                }
+            unavailable
+        }
+    }
+
+    @ViewBuilder
+    private func scaled(_ image: Image) -> some View {
+        if side == nil {
+            image.resizable().scaledToFit()
+        } else {
+            image.resizable().scaledToFill()
+        }
+    }
+
+    /// A fixed square has no room for the written placeholder.
+    @ViewBuilder
+    private var unavailable: some View {
+        if side == nil {
+            AIUXUnsupported(kind: "image", detail: src)
+        } else {
+            let colors = theme.colors(for: colorScheme)
+            ZStack {
+                colors.surface
+                Image(systemName: "photo")
+                    .foregroundStyle(colors.muted)
             }
         }
     }
@@ -1160,8 +1415,9 @@ struct AIUXFormView: View {
                 }
                 emit(AIUXAction(id: submit.id, payload: payload))
             } label: {
-                Text(submitLabel ?? "Submit")
+                AIUXButtonLabel(text: submitLabel ?? "Submit")
             }
+            .environment(\.aiuxButtonsFill, theme.stacksSurfaceActions)
             .modifier(AIUXButtonStyleModifier(variant: .primary, theme: theme, scheme: colorScheme))
             .disabled(disabled)
         }
@@ -1180,6 +1436,8 @@ struct AIUXListItemView: View {
     let title: String
     let subtitle: String?
     let icon: String?
+    /// A picture drawn as a circle in place of the icon.
+    var avatar: String? = nil
     let action: AIUXAction?
     let children: [AIUXSurfaceNode]
 
@@ -1202,7 +1460,9 @@ struct AIUXListItemView: View {
     private var row: some View {
         let colors = theme.colors(for: colorScheme)
         let content = HStack(spacing: theme.space(.sm)) {
-            if let icon {
+            if let avatar {
+                AIUXSurfaceImage(src: avatar, alt: "", side: AIUXIconSize.md.imageSide, radius: .full)
+            } else if let icon {
                 Image(systemName: aiuxIconName(icon))
                     .foregroundStyle(colors.muted)
             }
@@ -1257,17 +1517,22 @@ struct AIUXButtonStyleModifier: ViewModifier {
     let variant: AIUXButtonVariant?
     let theme: AIUXTheme
     let scheme: ColorScheme
+    /// Set in an inline `actions` row.
+    var compact = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         let colors = theme.colors(for: scheme)
-        let shape = ButtonBorderShape.roundedRectangle(radius: theme.radius.radius(.sm))
+        // Glass cards take the system's capsule, which sits concentric in their corners.
+        let shape: ButtonBorderShape = theme.surfaceStyle == .glass
+            ? .capsule
+            : .roundedRectangle(radius: theme.radius.radius(.sm))
         switch variant ?? .secondary {
         case .primary:
             content
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(shape)
-                .controlSize(.large)
+                .controlSize(size)
                 .tint(colors.accent)
                 // The platform picks its own label colour on a tinted button;
                 // the theme says which one is readable on its accent.
@@ -1276,23 +1541,31 @@ struct AIUXButtonStyleModifier: ViewModifier {
             content
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(shape)
-                .controlSize(.large)
+                .controlSize(size)
                 .tint(colors.destructive)
                 .foregroundStyle(.white)
         case .secondary:
             content
                 .buttonStyle(.bordered)
                 .buttonBorderShape(shape)
-                .controlSize(.large)
+                .controlSize(size)
                 .tint(colors.accent)
         case .ghost:
-            content
-                .buttonStyle(.plain)
-                .foregroundStyle(colors.accent)
-                .padding(.horizontal, theme.space(.sm))
-                .frame(minHeight: 44)
+            if theme.surfaceStyle == .glass {
+                content
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(colors.accent)
+            } else {
+                content
+                    .buttonStyle(.plain)
+                    .foregroundStyle(colors.accent)
+                    .padding(.horizontal, theme.space(.sm))
+                    .frame(minHeight: 44)
+            }
         }
     }
+
+    private var size: ControlSize { compact ? .regular : .large }
 }
 
 // MARK: - Icon mapping

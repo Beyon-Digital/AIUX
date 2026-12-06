@@ -149,16 +149,13 @@ private struct AIEInputGroupSurface: ViewModifier {
     let glass: Bool
     let focused: Bool
 
-    /// SPEC size for the glass composer.
-    private static var glassRadius: CGFloat { 24 }
-
     @Environment(\.colorScheme) private var scheme
     @AIEColors private var colors
 
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, macOS 26.0, *), glass {
-            let shape = RoundedRectangle(cornerRadius: Self.glassRadius, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: AIEGlass.radius, style: .continuous)
             content
                 .glassEffect(.regular.interactive(), in: shape)
                 .overlay { ring(shape) }

@@ -72,6 +72,12 @@ export interface AIUXFonts {
 export interface AIUXThemeInput {
   /** Custom fonts; the system fonts are used where one is missing. */
   fonts?: AIUXFonts;
+  /**
+   * How surface cards are drawn on iOS. `"glass"` gives them the glass
+   * composer's shape and material, with capsule buttons stacked at full width.
+   * Other platforms keep bordered cards.
+   */
+  surfaceStyle?: "bordered" | "glass";
   colors?: AIUXColorRoles | { light?: AIUXColorRoles; dark?: AIUXColorRoles };
   spacing?: Partial<Record<"xs" | "sm" | "md" | "lg" | "xl", number>>;
   radius?: Partial<Record<"sm" | "md" | "lg" | "full", number>>;
@@ -145,6 +151,24 @@ export interface AIUXComposerToolSpec {
   label: string;
   /** Stock glyph (defaults to `"sparkle"`). */
   glyph?: AIUXComposerGlyphName;
+}
+
+/** A footer action under a message. */
+export type AIUXMessageActionName = "copy" | "retry" | "good" | "bad" | "edit";
+
+/**
+ * The footer actions to offer under messages. Only messages with words that have
+ * finished arriving get them; each press emits an `aiux.message.*` action.
+ */
+export interface AIUXMessageActionsSpec {
+  assistant?: AIUXMessageActionName[];
+  /** Used instead of `assistant` on the last assistant message. */
+  latestAssistant?: AIUXMessageActionName[];
+  user?: AIUXMessageActionName[];
+  /** Used instead of `user` on the last user message. */
+  latestUser?: AIUXMessageActionName[];
+  /** What the reader already thought of a message, by message id. */
+  feedback?: Record<string, "good" | "bad">;
 }
 
 /**

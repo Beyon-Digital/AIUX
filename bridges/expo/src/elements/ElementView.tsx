@@ -41,6 +41,8 @@ export interface NativeElementViewProps {
   propsJson: string;
   theme?: string | undefined;
   sizing: AIElementSizing;
+  composerStyle?: AIElementProps<unknown>["composerStyle"];
+  attachKind?: AIElementProps<unknown>["attachKind"];
   style?: StyleProp<ViewStyle>;
   onLayout?: ((event: LayoutChangeEvent) => void) | undefined;
   onElementEvent?: (event: NativeSyntheticEvent<NativeElementEvent>) => void;
@@ -74,6 +76,8 @@ export function createNativeElement<T>(
     style,
     theme,
     sizing = defaultSizing,
+    composerStyle,
+    attachKind,
   }: AIElementProps<T>) {
     const propsJson = useMemo(() => JSON.stringify(data), [data]);
     const themeJson = useMemo(
@@ -86,9 +90,9 @@ export function createNativeElement<T>(
     const cacheKey = useMemo(
       () =>
         sizing === "intrinsic"
-          ? heightKey(element, propsJson, themeJson)
+          ? heightKey(element, `${propsJson}${composerStyle ?? ""}`, themeJson)
           : undefined,
-      [sizing, propsJson, themeJson],
+      [sizing, propsJson, themeJson, composerStyle],
     );
 
     // The content height the native view measured. iOS is sized by this alone;
@@ -130,6 +134,8 @@ export function createNativeElement<T>(
         propsJson={propsJson}
         theme={themeJson}
         sizing={sizing}
+        composerStyle={composerStyle}
+        attachKind={attachKind}
         style={[sizingStyle, style]}
         onLayout={
           fromCache
