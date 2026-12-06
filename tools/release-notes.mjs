@@ -95,6 +95,15 @@ if (tagName === "v0.1.1") {
   console.log("");
   console.log("Install: `npm install @beyond-digital/aiux-web@0.3.1 @beyond-digital/aiux-core@0.3.1` or `npx expo install @beyond-digital/aiux-expo@0.3.1`. See [all consumer commands](https://github.com/Beyon-Digital/AIUX/blob/v0.3.1/docs/integration/install.md).");
   console.log("");
+} else if (tagName === "v0.3.2") {
+  console.log("Adds `image.size`, `list.plain` and `listItem.avatar` to the surface schema (core, SwiftUI and web; Compose and Flutter read `list.plain`), draws an `actions` node that sets `alignment` as one compact row, lets hosts set the composer and fonts, and brings message actions and glass surface styling to the conversation views.");
+  console.log("");
+  console.log(`**Check before upgrading** ([changes in 0.3.2](https://github.com/Beyon-Digital/AIUX/blob/v0.3.2/docs/elements/migration-0.3.md#changes-in-032)): the 0.3.1 core rejects the new surface fields and drops the whole surface, so send them only to a 0.3.2 core.`);
+  console.log("");
+  console.log("Physical devices and screen readers were not checked. CI validates package contents, clean JS/WASM installs and native consumer compilation; compilation does not establish manual accessibility coverage.");
+  console.log("");
+  console.log("Install: `npm install @beyond-digital/aiux-web@0.3.2 @beyond-digital/aiux-core@0.3.2` or `npx expo install @beyond-digital/aiux-expo@0.3.2`. See [all consumer commands](https://github.com/Beyon-Digital/AIUX/blob/v0.3.2/docs/integration/install.md).");
+  console.log("");
 } else if (tagName.includes("-")) {
   const v = tagName.slice(1);
   console.log(`Release candidate ${v}: published to the npm \`next\` dist-tag and marked as a GitHub prerelease. This is not a stable release — npm \`latest\` continues to resolve the most recent stable version. Every versioned manifest on this tag carries ${v}; verify integrity via \`release-manifest.json\` and \`SHA256SUMS\`.`);

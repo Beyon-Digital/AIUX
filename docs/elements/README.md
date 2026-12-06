@@ -69,14 +69,14 @@ emits and the platform names.
 - [Compose](compose.md): data views, composables, theme
 - [Expo](expo.md): native element views, props, sizing
 - [Migration to 0.3](migration-0.3.md): changes from the earlier renderers, and in
-  0.3.1
+  0.3.1 and 0.3.2
 
 ## Status and release
 
 - The elements ship from release `0.3.0`. Web and Expo are published to npm under
   the `@beyond-digital` scope on the `latest` tag.
 - SwiftUI and Compose ship as bundles on the
-  [GitHub release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.1):
+  [GitHub release](https://github.com/Beyon-Digital/AIUX/releases/tag/v0.3.2):
   a local Swift package and a local Maven repository. They are not on Maven
   Central or a Swift package registry. See
   [installation](../integration/install.md).

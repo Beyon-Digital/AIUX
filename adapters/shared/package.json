@@ -1,6 +1,6 @@
 {
   "name": "@beyond-digital/aiux-protocol-types",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "AIUX Protocol v1 TypeScript types, generated from protocol/schemas/v1.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

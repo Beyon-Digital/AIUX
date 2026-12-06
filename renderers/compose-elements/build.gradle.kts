@@ -43,7 +43,7 @@ dependencies {
 }
 
 group = "in.beyondigital.aiux"
-version = "0.3.1"
+version = "0.3.2"
 android { publishing { singleVariant("release") } }
 afterEvaluate {
     publishing {

@@ -4,7 +4,7 @@ apply plugin: 'maven-publish'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 group = 'in.beyondigital.aiux'
-version = '0.3.1'
+version = '0.3.2'
 
 buildscript {
   def expoModulesCorePlugin = new File(project(":expo-modules-core").projectDir.absolutePath, "ExpoModulesCorePlugin.gradle")
@@ -28,7 +28,7 @@ android {
   namespace "aiux.expo"
 
   defaultConfig {
-    versionName "0.3.1"
+    versionName "0.3.2"
   }
 
   buildFeatures {
@@ -38,14 +38,14 @@ android {
 
 dependencies {
   if (file('vendor/maven').exists()) {
-    implementation 'in.beyondigital.aiux:compose:0.3.1'
-    implementation 'in.beyondigital.aiux:bindings:0.3.1'
-    implementation 'in.beyondigital.aiux:elements:0.3.1'
+    implementation 'in.beyondigital.aiux:compose:0.3.2'
+    implementation 'in.beyondigital.aiux:bindings:0.3.2'
+    implementation 'in.beyondigital.aiux:elements:0.3.2'
   } else {
     // Source checkout development uses the example's composite build.
-    implementation 'aiux:compose:0.3.1'
-    implementation 'aiux:bindings:0.3.1'
-    implementation 'aiux:elements:0.3.1'
+    implementation 'aiux:compose:0.3.2'
+    implementation 'aiux:bindings:0.3.2'
+    implementation 'aiux:elements:0.3.2'
   }
 
   // `ExpoView.stateWrapper` is a React Native type.
