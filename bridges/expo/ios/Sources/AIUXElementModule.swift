@@ -23,6 +23,12 @@ public class AIUXElementModule: Module {
             Prop("sizing") { (view: AIUXElementView, sizing: String) in
                 view.pending.fill = sizing == "fill"
             }
+            Prop("composerStyle") { (view: AIUXElementView, style: String?) in
+                view.pending.composerStyle = style
+            }
+            Prop("attachKind") { (view: AIUXElementView, kind: String?) in
+                view.pending.attachKind = kind
+            }
 
             OnViewDidUpdateProps { (view: AIUXElementView) in
                 view.applyProps()

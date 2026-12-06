@@ -42,6 +42,8 @@ export type {
   AIUXFontFamily,
   AIUXFonts,
   AIUXComposerToolbarSpec,
+  AIUXMessageActionName,
+  AIUXMessageActionsSpec,
   AIUXComposerToolSpec,
   AIUXColorRole,
   AIUXColorRoles,

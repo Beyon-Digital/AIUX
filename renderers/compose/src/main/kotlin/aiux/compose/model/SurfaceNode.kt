@@ -89,8 +89,8 @@ sealed class AISurfaceNode {
     data class Divider(override val style: AIUXNodeStyle) : AISurfaceNode()
     data class Spacer(override val style: AIUXNodeStyle, val size: AIGap = AIGap.Md) : AISurfaceNode()
     data class KeyValue(override val style: AIUXNodeStyle, val items: List<AIUXKeyValueItem>) : AISurfaceNode()
-    data class ListNode(override val style: AIUXNodeStyle, val ordered: Boolean = false, val children: List<AISurfaceNode>) : AISurfaceNode()
-    data class ListItem(override val style: AIUXNodeStyle, val title: String, val subtitle: String? = null, val icon: String? = null, val action: AIUXAction? = null, val children: List<AISurfaceNode>) : AISurfaceNode()
+    data class ListNode(override val style: AIUXNodeStyle, val ordered: Boolean = false, val plain: Boolean = false, val children: List<AISurfaceNode>) : AISurfaceNode()
+    data class ListItem(override val style: AIUXNodeStyle, val title: String, val subtitle: String? = null, val icon: String? = null, val avatar: String? = null, val action: AIUXAction? = null, val children: List<AISurfaceNode>) : AISurfaceNode()
     data class Table(override val style: AIUXNodeStyle, val headers: List<String>, val columns: List<AIUXTableColumn>, val rows: List<List<AITableCell>>, val caption: String? = null) : AISurfaceNode()
     data class Button(override val style: AIUXNodeStyle, val label: String, val action: AIUXAction, val variant: AIButtonVariant = AIButtonVariant.Primary, val disabled: Boolean = false) : AISurfaceNode()
     data class Menu(override val style: AIUXNodeStyle, val label: String, val items: List<AIUXMenuItem>) : AISurfaceNode()
@@ -173,6 +173,7 @@ object SurfaceNodeParser {
             "list" -> AISurfaceNode.ListNode(
                 style,
                 ordered = obj["ordered"].aiuxBool() ?: false,
+                plain = obj["plain"].aiuxBool() ?: false,
                 children = children(),
             )
             "table" -> {
@@ -323,6 +324,7 @@ object SurfaceNodeParser {
                 title = obj["title"]?.aiuxString() ?: return null,
                 subtitle = obj["subtitle"]?.aiuxString(),
                 icon = obj["icon"]?.aiuxString(),
+                avatar = obj["avatar"]?.aiuxString(),
                 action = AIUXAction.fromJson(obj["action"] as? JsonObject),
                 children = children(),
             )

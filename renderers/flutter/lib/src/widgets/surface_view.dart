@@ -220,7 +220,7 @@ class AiuxNodeView extends StatelessWidget {
           ],
         ));
 
-      case AiuxList(:final children, :final ordered):
+      case AiuxList(:final children, :final ordered, :final plain):
         return padded(Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -232,10 +232,12 @@ class AiuxNodeView extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ordered ? '${i + 1}.' : '•',
-                        style: theme.typography.body
-                            .copyWith(color: colors.muted)),
-                    SizedBox(width: theme.space(AiuxGap.sm)),
+                    if (!plain) ...[
+                      Text(ordered ? '${i + 1}.' : '•',
+                          style: theme.typography.body
+                              .copyWith(color: colors.muted)),
+                      SizedBox(width: theme.space(AiuxGap.sm)),
+                    ],
                     Expanded(child: AiuxNodeView(node: children[i])),
                   ],
                 ),

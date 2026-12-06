@@ -177,6 +177,16 @@ public enum AIUXDensity: String, Equatable, Sendable {
     }
 }
 
+/// How surface cards and their buttons are drawn.
+public enum AIUXSurfaceStyle: String, Sendable {
+    /// A bordered card with the theme's radii.
+    case bordered
+    /// A card in the shape and material of the glass composer, with the
+    /// system's capsule buttons stacked at full width. Without Liquid Glass the
+    /// card is solid and keeps that shape.
+    case glass
+}
+
 /// The complete AIUX theme. Views read it via `@Environment(\.aiuxTheme)` and
 /// resolve colors against `@Environment(\.colorScheme)`.
 public struct AIUXTheme {
@@ -190,6 +200,16 @@ public struct AIUXTheme {
     public var fonts = AIEFonts() {
         didSet { typography = typography.using(fonts) }
     }
+    /// How surfaces are drawn.
+    public var surfaceStyle = AIUXSurfaceStyle.bordered
+
+    /// The corner radius of a surface card.
+    public var surfaceRadius: CGFloat {
+        surfaceStyle == .glass ? AIEGlass.radius : radius.radius(.lg)
+    }
+
+    /// Whether a surface's actions sit one above the other at full width.
+    public var stacksSurfaceActions: Bool { surfaceStyle == .glass }
 
     /// The palette for a given appearance.
     public func colors(for scheme: ColorScheme) -> AIUXResolvedColors {

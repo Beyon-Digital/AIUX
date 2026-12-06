@@ -8,7 +8,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useColorScheme, View } from "react-native";
 
 import type { AIConversationProps } from "./AIConversation";
-import type { AIUXComposerToolbarSpec, AIUXSnapshot } from "./types";
+import type {
+  AIUXComposerToolbarSpec,
+  AIUXMessageActionsSpec,
+  AIUXSnapshot,
+} from "./types";
 import { toWebTheme } from "./webConversationTheme";
 import type { WebSessionView } from "./webModule";
 import { webModule, webSessions } from "./webRuntime";
@@ -21,6 +25,18 @@ const HOST_CSS = `
 [data-aiux-expo] > .aiux--fullscreen { flex: 1 1 0; block-size: auto; min-block-size: 0; }
 [data-aiux-expo="no-composer"] .aiux-composer { display: none; }
 `;
+
+/** The native views take JSON, so a host may pass it here too. */
+function parseActions(
+  actions: AIUXMessageActionsSpec | string | undefined,
+): AIUXMessageActionsSpec | undefined {
+  if (typeof actions !== "string") return actions;
+  try {
+    return JSON.parse(actions) as AIUXMessageActionsSpec;
+  } catch {
+    return undefined;
+  }
+}
 
 function attachHidden(
   toolbar: AIUXComposerToolbarSpec | string | undefined,
@@ -51,6 +67,9 @@ export function AIConversation(props: AIConversationProps) {
     composerPlaceholder,
     defaultDraft,
     showHeader = true,
+    topInset,
+    bottomInset,
+    messageActions,
     onAction,
     onError,
     onSnapshot,
@@ -127,6 +146,7 @@ export function AIConversation(props: AIConversationProps) {
     () => toWebTheme(theme, systemDark),
     [theme, systemDark],
   );
+  const offered = useMemo(() => parseActions(messageActions), [messageActions]);
   const noAttach = attachHidden(composerToolbar);
   const rendererCapabilities = useMemo(
     () => (noAttach ? [{ id: "files.upload", enabled: false }] : undefined),
@@ -155,6 +175,9 @@ export function AIConversation(props: AIConversationProps) {
           composerPlaceholder={composerPlaceholder}
           defaultDraft={defaultDraft}
           showHeader={showHeader}
+          topInset={topInset}
+          bottomInset={bottomInset}
+          messageActions={offered}
           onAction={(action: AiuxAction) =>
             onAction?.({ id: action.id, payload: { ...action.payload } })
           }

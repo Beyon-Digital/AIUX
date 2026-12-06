@@ -16,6 +16,11 @@ import AIUXElements
 //   - `.embedded`   — message stream and suggestions for embedding in host
 //                     chrome (the host may place its own `AIComposer`).
 //
+// A host that draws its own chrome over the conversation (a see-through
+// navigation bar, a floating composer) gives the covered distance as
+// `topInset` / `bottomInset`: messages scroll under it and can be scrolled
+// clear of it.
+//
 // The view is driven by an `AIUXSessionStore` and emits actions via the
 // `aiuxAction` environment — it holds no business logic.
 
@@ -42,34 +47,60 @@ public struct AIConversation: View {
     /// Text this session's composer starts with. Read once per session, so a
     /// host may store drafts from `aiux.composer.change` and pass them back.
     public var defaultDraft: String?
+    /// Footer actions offered under messages; nil shows none.
+    public var messageActions: AIUXMessageActions?
     /// Whether the composer renders in fullscreen mode (default true).
     public var showsComposer: Bool
     /// Composer toolbar customization (built-ins + custom tools).
     public var composerToolbar: AIUXComposerToolbar
+    /// How far the host's own chrome covers the top of this view, in points
+    /// from the view's edge. A number takes that edge over from the system
+    /// safe area, so include a status bar the chrome spans; nil (default)
+    /// leaves the edge to the system.
+    public var topInset: CGFloat?
+    /// The same for the bottom edge, for example under a floating composer.
+    /// Include a home indicator the chrome spans. The keyboard is not counted.
+    public var bottomInset: CGFloat?
 
     public init(
         store: AIUXSessionStore,
         mode: AIUXConversationMode = .fullscreen,
         composerPlaceholder: String = "Message…",
         defaultDraft: String? = nil,
+        messageActions: AIUXMessageActions? = nil,
         showsComposer: Bool = true,
-        composerToolbar: AIUXComposerToolbar = .default
+        composerToolbar: AIUXComposerToolbar = .default,
+        topInset: CGFloat? = nil,
+        bottomInset: CGFloat? = nil
     ) {
         self.store = store
         self.mode = mode
         self.composerPlaceholder = composerPlaceholder
         self.defaultDraft = defaultDraft
+        self.messageActions = messageActions
         self.showsComposer = showsComposer
         self.composerToolbar = composerToolbar
+        self.topInset = topInset
+        self.bottomInset = bottomInset
+    }
+
+    /// A usable inset: nil stays nil, and anything that is no distance is none.
+    static func covered(_ inset: CGFloat?) -> CGFloat? {
+        inset.map { $0.isFinite ? max(0, $0) : 0 }
     }
 
     public var body: some View {
         let elementTheme = theme.elementTheme
         let palette = colorScheme == .dark ? elementTheme.dark : elementTheme.light
-        let model = AIUXChatMapping.chatModel(from: store.snapshot, allowsImageURL: remoteURLPolicy)
+        let model = offering(AIUXChatMapping.chatModel(from: store.snapshot, allowsImageURL: remoteURLPolicy))
         let presentation = AIUXConversationPresentation(model: model)
 
         let composer = mode == .fullscreen && showsComposer
+        let top = Self.covered(topInset)
+        let bottom = Self.covered(bottomInset)
+        // Over a covered bottom edge the suggestions float with the messages
+        // passing behind them, instead of ending the list.
+        let floatsSuggestions = !composer && bottom != nil
 
         VStack(spacing: 0) {
             if mode == .fullscreen, !store.snapshot.context.isEmpty {
@@ -97,14 +128,24 @@ public struct AIConversation: View {
             .aieComposerDock {
                 if composer { footer(presentation, model: model) }
             }
+            .aieFloatingDock {
+                if floatsSuggestions { footer(presentation, model: model) }
+            }
 
-            if !composer { footer(presentation, model: model) }
+            if !composer && !floatsSuggestions { footer(presentation, model: model) }
         }
+        .modifier(AIUXHostInsets(top: top, bottom: bottom))
         .background(palette.background)
         .foregroundStyle(palette.foreground)
         .aieTheme(elementTheme)
         // Republish the resolved entity index to every child view.
         .environment(\.aiuxRenderModel, store.renderModel)
+    }
+
+    private func offering(_ model: AIUXChatModel) -> AIUXChatModel {
+        var offered = model
+        messageActions?.apply(to: &offered)
+        return offered
     }
 
     // MARK: - Footer
@@ -184,5 +225,56 @@ public struct AIConversation: View {
                 .foregroundStyle(colors.muted)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Hands the edges a host covers over to the host: the system safe area is
+/// dropped there and the covered distance takes its place, so it is counted
+/// once however the view is embedded. Content scrolls under the distance. The
+/// keyboard's safe area stays.
+private struct AIUXHostInsets: ViewModifier {
+    let top: CGFloat?
+    let bottom: CGFloat?
+
+    private var taken: Edge.Set {
+        var edges: Edge.Set = []
+        if top != nil { edges.insert(.top) }
+        if bottom != nil { edges.insert(.bottom) }
+        return edges
+    }
+
+    func body(content: Content) -> some View {
+        bars(content).ignoresSafeArea(.container, edges: taken)
+    }
+
+    @ViewBuilder
+    private func bars(_ content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, macOS 26.0, *) {
+            // A bar gets the system's scroll edge effect under it, which keeps
+            // the host's chrome readable without a solid backing.
+            content
+                .scrollEdgeEffectStyle(.soft, for: .vertical)
+                .safeAreaBar(edge: .top, spacing: 0) { room(top) }
+                .safeAreaBar(edge: .bottom, spacing: 0) { room(bottom) }
+        } else {
+            plain(content)
+        }
+        #else
+        plain(content)
+        #endif
+    }
+
+    private func plain(_ content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .top, spacing: 0) { room(top) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { room(bottom) }
+    }
+
+    private func room(_ height: CGFloat?) -> some View {
+        Color.clear
+            .frame(height: height ?? 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

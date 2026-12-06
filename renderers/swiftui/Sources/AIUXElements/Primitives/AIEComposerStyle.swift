@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// The shape shared by Liquid Glass containers.
+public enum AIEGlass {
+    /// SPEC size for the glass composer, and for cards that sit with it.
+    public static let radius: CGFloat = 24
+}
+
 /// How a composer is drawn.
 ///
 /// Liquid Glass needs iOS or macOS 26 and a Swift 6.2 or later compiler.
@@ -68,6 +74,14 @@ public extension View {
     ///         .aieComposerDock { AIEPromptInputView(data: input) }
     func aieComposerDock<Footer: View>(@ViewBuilder footer: () -> Footer) -> some View {
         modifier(AIEComposerDock(footer: footer()))
+    }
+
+    /// Docks `footer` at the bottom with nothing painted behind it, so content
+    /// passes underneath: for a footer that sits over chrome the host draws.
+    func aieFloatingDock<Footer: View>(@ViewBuilder footer: () -> Footer) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            footer().environment(\.aieComposerInChat, true)
+        }
     }
 }
 

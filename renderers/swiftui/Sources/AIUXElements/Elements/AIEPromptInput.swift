@@ -71,6 +71,35 @@ public struct AIEPromptInputState: Equatable, Sendable {
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
+// MARK: - Controls
+
+/// Diameter of the round controls in a glass composer.
+private let aieGlassControlDiameter: CGFloat = 28
+
+/// What the composer's leading button is for. Either way it emits
+/// `aiux.composer.attach`.
+public enum AIEPromptInputAttachKind: String, Sendable {
+    case files, options
+}
+
+private struct AIEPromptInputAttachKindKey: EnvironmentKey {
+    static let defaultValue = AIEPromptInputAttachKind.files
+}
+
+public extension EnvironmentValues {
+    var aiePromptInputAttachKind: AIEPromptInputAttachKind {
+        get { self[AIEPromptInputAttachKindKey.self] }
+        set { self[AIEPromptInputAttachKindKey.self] = newValue }
+    }
+}
+
+public extension View {
+    /// Draws the leading button of composers in this view as files or options.
+    func aiePromptInputAttachKind(_ kind: AIEPromptInputAttachKind) -> some View {
+        environment(\.aiePromptInputAttachKind, kind)
+    }
+}
+
 // MARK: - Slots
 
 /// The composer: attachments above a growing text area, then `actions` and the
@@ -91,6 +120,9 @@ public struct AIEPromptInput<Attachments: View, Actions: View>: View {
     private let onStop: () -> Void
     private let attachments: Attachments
     private let actions: Actions
+
+    @Environment(\.aieComposerStyle) private var composerStyle
+    @Environment(\.aieComposerInChat) private var inChat
 
     /// `onSend` also fires for hardware Return; it is ignored unless `canSend`.
     public init(
@@ -129,6 +161,9 @@ public struct AIEPromptInput<Attachments: View, Actions: View>: View {
                     AIEPromptInputSubmitButton(
                         submit: submit, canSend: canSend, onSend: onSend, onStop: onStop)
                 }
+                .environment(
+                    \.aieRoundIconDiameter,
+                    composerStyle.usesGlass(inChat: inChat) ? aieGlassControlDiameter : nil)
             }
         )
     }
@@ -155,18 +190,20 @@ public struct AIEPromptInputAttachments: View {
     }
 }
 
-/// The plus button that asks for files.
+/// The leading button: a plus that asks for files, or an options button.
 public struct AIEPromptInputAttachButton: View {
     private let action: () -> Void
+
+    @Environment(\.aiePromptInputAttachKind) private var kind
 
     public init(action: @escaping () -> Void) {
         self.action = action
     }
 
     public var body: some View {
-        Button(action: action) { AIEIcon(.plus) }
+        Button(action: action) { AIEIcon(kind == .options ? .ellipsis : .plus) }
             .buttonStyle(.aie(.outline, size: .iconSm))
-            .accessibilityLabel("Attach files")
+            .accessibilityLabel(kind == .options ? "Options" : "Attach files")
     }
 }
 

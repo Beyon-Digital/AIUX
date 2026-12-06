@@ -59,6 +59,9 @@ public class AIUXExpoModule: Module {
             Prop("composerToolbar") { (view: AIConversationView, toolbar: String) in
                 view.setComposerToolbarJson(toolbar)
             }
+            Prop("messageActions") { (view: AIConversationView, actions: String?) in
+                view.setMessageActionsJson(actions)
+            }
             Prop("composerPlaceholder") { (view: AIConversationView, placeholder: String?) in
                 view.setComposerPlaceholder(placeholder)
             }
@@ -67,6 +70,12 @@ public class AIUXExpoModule: Module {
             }
             Prop("composerStyle") { (view: AIConversationView, style: String) in
                 view.setComposerStyle(style)
+            }
+            Prop("topInset") { (view: AIConversationView, inset: Double?) in
+                view.setTopInset(inset)
+            }
+            Prop("bottomInset") { (view: AIConversationView, inset: Double?) in
+                view.setBottomInset(inset)
             }
             // The SwiftUI conversation has no title bar to hide.
             Prop("showHeader") { (_: AIConversationView, _: Bool) in }

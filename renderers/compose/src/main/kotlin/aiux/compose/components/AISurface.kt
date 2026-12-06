@@ -308,12 +308,14 @@ fun SurfaceNodeView(
         ) {
             node.children.forEachIndexed { index, child ->
                 Row {
-                    Text(
-                        if (node.ordered) "${index + 1}." else "•",
-                        style = theme.typography.body,
-                        color = theme.colors.mutedForeground,
-                        modifier = Modifier.padding(end = theme.spacing.sm),
-                    )
+                    if (!node.plain) {
+                        Text(
+                            if (node.ordered) "${index + 1}." else "•",
+                            style = theme.typography.body,
+                            color = theme.colors.mutedForeground,
+                            modifier = Modifier.padding(end = theme.spacing.sm),
+                        )
+                    }
                     SurfaceNodeView(child, onAction = onAction)
                 }
             }

@@ -48,7 +48,8 @@ public enum AIUXTone: String, Codable, Sendable {
     case `default`, accent, muted, success, warning, destructive
 }
 
-/// Icon size (semantic, resolved by renderer theme).
+/// Semantic size of an icon (resolved by renderer theme) or of a fixed square
+/// image.
 public enum AIUXIconSize: String, Codable, Sendable {
     case sm, md, lg
 }
@@ -234,8 +235,8 @@ public enum AIUXSurfaceNode: Equatable, Sendable {
     case code(code: String, language: String?, layout: AIUXNodeLayout)
     /// Named icon.
     case icon(name: String, size: AIUXIconSize?, layout: AIUXNodeLayout)
-    /// Image by URI.
-    case image(src: String, alt: String?, layout: AIUXNodeLayout)
+    /// Image by URI. `size` draws it as a fixed square, cropped to fill.
+    case image(src: String, alt: String?, size: AIUXIconSize?, layout: AIUXNodeLayout)
     /// Small labelled indicator.
     case badge(text: String, tone: AIUXTone?, icon: String?, layout: AIUXNodeLayout)
     /// Visual separator.
@@ -245,9 +246,9 @@ public enum AIUXSurfaceNode: Equatable, Sendable {
     /// Key/value pairs.
     case keyValue(items: [AIUXKeyValueItem], layout: AIUXNodeLayout)
     /// Ordered or unordered list of nodes.
-    case list(children: [AIUXSurfaceNode], ordered: Bool, layout: AIUXNodeLayout)
+    case list(children: [AIUXSurfaceNode], ordered: Bool, plain: Bool, layout: AIUXNodeLayout)
     /// Structured list row — direct child of `list` only (ADR 0007).
-    case listItem(title: String, subtitle: String?, icon: String?, action: AIUXAction?, children: [AIUXSurfaceNode], layout: AIUXNodeLayout)
+    case listItem(title: String, subtitle: String?, icon: String?, avatar: String?, action: AIUXAction?, children: [AIUXSurfaceNode], layout: AIUXNodeLayout)
     /// Semantic table.
     case table(headers: [String], columns: [AIUXTableColumn], rows: [[AIUXTableCell]], caption: String?, layout: AIUXNodeLayout)
     /// Action button.
@@ -273,7 +274,8 @@ public enum AIUXSurfaceNode: Equatable, Sendable {
     /// Form scope — submit emits its `AIUXAction` with collected `fields`
     /// folded into the payload (ADR 0007).
     case form(children: [AIUXSurfaceNode], submit: AIUXAction, submitLabel: String?, disabled: Bool, layout: AIUXNodeLayout)
-    /// Action row/container; children are `button`/`menu` nodes.
+    /// Action container; children are `button`/`menu` nodes. A layout
+    /// `alignment` asks for one compact inline row.
     case actions(children: [AIUXSurfaceNode], layout: AIUXNodeLayout)
     /// Host-registered custom node kind (ADR 0007).
     case custom(kind: String, props: [String: AIUXJSONValue], children: [AIUXSurfaceNode], layout: AIUXNodeLayout)
@@ -326,10 +328,10 @@ public enum AIUXSurfaceNode: Equatable, Sendable {
              .stack(let children, _, _),
              .row(let children, _),
              .grid(let children, _, _),
-             .list(let children, _, _),
+             .list(let children, _, _, _),
              .field(let children, _, _, _, _, _, _),
              .form(let children, _, _, _, _),
-             .listItem(_, _, _, _, let children, _),
+             .listItem(_, _, _, _, _, let children, _),
              .custom(_, _, let children, _),
              .actions(let children, _):
             return children
@@ -346,15 +348,15 @@ public enum AIUXSurfaceNode: Equatable, Sendable {
              .menu(_, _, let l), .actions(_, let l),
              .card(_, _, let l), .stack(_, _, let l), .grid(_, _, let l),
              .heading(_, _, let l), .text(_, _, let l), .code(_, _, let l),
-             .icon(_, _, let l), .image(_, _, let l), .badge(_, _, _, let l),
-             .list(_, _, let l), .table(_, _, _, _, let l),
+             .icon(_, _, let l), .image(_, _, _, let l), .badge(_, _, _, let l),
+             .list(_, _, _, let l), .table(_, _, _, _, let l),
              .progress(_, _, _, let l), .status(_, _, let l),
              .button(_, _, _, _, let l), .checkbox(_, _, _, _, _, _, let l),
              .input(_, _, _, _, _, _, _, _, let l), .select(_, _, _, _, _, _, _, _, let l),
              .textarea(_, _, _, _, _, _, _, _, let l),
              .radio(_, _, _, _, _, _, _, let l),
              .field(_, _, _, _, _, _, let l), .form(_, _, _, _, let l),
-             .listItem(_, _, _, _, _, let l), .custom(_, _, _, let l):
+             .listItem(_, _, _, _, _, _, let l), .custom(_, _, _, let l):
             return l
         case .unknown:
             return AIUXNodeLayout()
@@ -366,7 +368,7 @@ extension AIUXSurfaceNode: Decodable {
     private enum CodingKeys: String, CodingKey {
         case type
         case children, direction, columns, text, level, variant, markdown, code
-        case language, name, size, src, alt, tone, items, ordered, headers, rows
+        case language, name, size, src, alt, tone, items, ordered, plain, avatar, headers, rows
         case caption, label, action, disabled, value, max, inputType, required
         case placeholder, checked, title, options
         case errorText, helperText, submit, submitLabel, kind, props, subtitle
@@ -437,6 +439,7 @@ extension AIUXSurfaceNode: Decodable {
             self = .image(
                 src: try c.decodeIfPresent(String.self, forKey: .src) ?? "",
                 alt: try c.decodeIfPresent(String.self, forKey: .alt),
+                size: (try? c.decodeIfPresent(AIUXIconSize.self, forKey: .size)) ?? nil,
                 layout: layout
             )
         case "badge":
@@ -462,6 +465,7 @@ extension AIUXSurfaceNode: Decodable {
             self = .list(
                 children: try children(),
                 ordered: (try? c.decodeIfPresent(Bool.self, forKey: .ordered)) ?? false,
+                plain: (try? c.decodeIfPresent(Bool.self, forKey: .plain)) ?? false,
                 layout: layout
             )
         case "table":
@@ -583,6 +587,7 @@ extension AIUXSurfaceNode: Decodable {
                 title: try c.decodeIfPresent(String.self, forKey: .title) ?? "",
                 subtitle: try c.decodeIfPresent(String.self, forKey: .subtitle),
                 icon: try c.decodeIfPresent(String.self, forKey: .icon),
+                avatar: try c.decodeIfPresent(String.self, forKey: .avatar),
                 action: try c.decodeIfPresent(AIUXAction.self, forKey: .action),
                 children: try children(),
                 layout: layout
@@ -646,10 +651,11 @@ extension AIUXSurfaceNode: Encodable {
             try c.encode("icon", forKey: .type)
             try c.encode(name, forKey: .name)
             try c.encodeIfPresent(size, forKey: .size)
-        case .image(let src, let alt, _):
+        case .image(let src, let alt, let size, _):
             try c.encode("image", forKey: .type)
             try c.encode(src, forKey: .src)
             try c.encodeIfPresent(alt, forKey: .alt)
+            try c.encodeIfPresent(size, forKey: .size)
         case .badge(let text, let tone, let icon, _):
             try c.encode("badge", forKey: .type)
             try c.encode(text, forKey: .text)
@@ -663,15 +669,17 @@ extension AIUXSurfaceNode: Encodable {
         case .keyValue(let items, _):
             try c.encode("keyValue", forKey: .type)
             try c.encode(items, forKey: .items)
-        case .list(let children, let ordered, _):
+        case .list(let children, let ordered, let plain, _):
             try c.encode("list", forKey: .type)
             try c.encode(children, forKey: .children)
             try c.encode(ordered, forKey: .ordered)
-        case .listItem(let title, let subtitle, let icon, let action, let children, _):
+            if plain { try c.encode(plain, forKey: .plain) }
+        case .listItem(let title, let subtitle, let icon, let avatar, let action, let children, _):
             try c.encode("listItem", forKey: .type)
             try c.encode(title, forKey: .title)
             try c.encodeIfPresent(subtitle, forKey: .subtitle)
             try c.encodeIfPresent(icon, forKey: .icon)
+            try c.encodeIfPresent(avatar, forKey: .avatar)
             try c.encodeIfPresent(action, forKey: .action)
             try c.encode(children, forKey: .children)
         case .table(let headers, let columns, let rows, let caption, _):

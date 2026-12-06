@@ -572,6 +572,10 @@ export type SurfaceNode = NodeBase & {
   icon?: string;
   items?: KeyValueItem[] | SelectOption[] | MenuItem[];
   ordered?: boolean;
+  /** `list`: draw the rows without a bullet or number. */
+  plain?: boolean;
+  /** `listItem`: a picture drawn as a circle in place of `icon`. */
+  avatar?: string;
   headers?: string[];
   /** `table`: cell matrix; `textarea`: row count. */
   rows?: TableCell[][] | number;

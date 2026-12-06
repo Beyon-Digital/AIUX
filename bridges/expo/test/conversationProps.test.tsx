@@ -44,4 +44,22 @@ describe("native conversation props", () => {
     expect(seen.at(-1)?.composerPlaceholder).toBeUndefined();
     expect(seen.at(-1)?.defaultDraft).toBeUndefined();
   });
+
+  it("hands the edges the host covers to the native view", () => {
+    renderToStaticMarkup(<AIConversation sessionId="s" topInset={96} bottomInset={0} />);
+    expect(seen.at(-1)).toMatchObject({ topInset: 96, bottomInset: 0 });
+  });
+
+  it("leaves both edges to the platform when the host covers neither", () => {
+    renderToStaticMarkup(<AIConversation sessionId="s" />);
+    expect(seen.at(-1)?.topInset).toBeUndefined();
+    expect(seen.at(-1)?.bottomInset).toBeUndefined();
+  });
+
+  it("hands the offered message actions across as JSON", () => {
+    renderToStaticMarkup(
+      <AIConversation sessionId="s" messageActions={{ latestUser: ["edit"], feedback: { m1: "bad" } }} />,
+    );
+    expect(JSON.parse(seen.at(-1)?.messageActions as string)).toEqual({ latestUser: ["edit"], feedback: { m1: "bad" } });
+  });
 });

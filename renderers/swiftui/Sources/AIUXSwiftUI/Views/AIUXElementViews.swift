@@ -28,6 +28,46 @@ struct AIUXElementEvents: DynamicProperty {
 }
 
 /// A message body: attachments, parts in order, the thinking line and errors.
+/// A message's note and the actions offered under it.
+struct AIUXMessageFooter: View {
+    let message: AIEChatMessageData
+    let onEvent: AIEEventHandler
+
+    @State private var copy = AIEMessageCopyState()
+
+    var body: some View {
+        let presentation = AIEChatMessagePresentation(message: message)
+        let actions = AIEMessagePresentation(data: presentation.data).actions
+        HStack(spacing: AIESpace.s2) {
+            if let note = message.footer, !note.isEmpty { Text(note) }
+            if !actions.isEmpty {
+                AIEMessageActions(
+                    actions: actions,
+                    feedback: message.feedback,
+                    isCopied: copy.isCopied,
+                    onAction: { perform($0, presentation) }
+                )
+                // The buttons' own padding already lines their icons up with the text.
+                .padding(.horizontal, -AIESpace.s3)
+            }
+        }
+        .task(id: copy.presses) {
+            guard copy.isCopied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { copy.expire() }
+        }
+    }
+
+    private func perform(_ action: AIEMessageAction, _ presentation: AIEChatMessagePresentation) {
+        if action == .copy {
+            AIEClipboard.copy(presentation.data.text)
+            copy.copy()
+            AccessibilityNotification.Announcement("Copied").post()
+        }
+        onEvent(presentation.event(for: action))
+    }
+}
+
 struct AIUXMessageContent: View {
     let message: AIEChatMessageData
     let thinking: Bool
@@ -40,12 +80,12 @@ struct AIUXMessageContent: View {
     private var isUser: Bool { message.role == .user }
 
     var body: some View {
-        if let footer = message.footer {
+        if message.footer != nil || !(message.actions ?? []).isEmpty {
             AIEMessageRow(
                 align: isUser ? .end : .start,
                 header: message.header,
                 avatar: { EmptyView() },
-                footer: { Text(footer) },
+                footer: { AIUXMessageFooter(message: message, onEvent: events.handler) },
                 content: { column }
             )
         } else {

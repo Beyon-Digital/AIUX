@@ -22,6 +22,7 @@ import type {
   AIUXComposerToolbarSpec,
   AIUXContextEntity,
   AIUXErrorInfo,
+  AIUXMessageActionsSpec,
   AIUXSnapshot,
   AIUXThemeInput,
 } from "./types";
@@ -67,10 +68,28 @@ export interface AIConversationProps {
   /** How the composer is drawn (default `automatic`). */
   composerStyle?: AIUXComposerStyle;
   /**
+   * Footer actions under messages (none by default). iOS and web.
+   * Accepts the spec object or a pre-serialized JSON string.
+   */
+  messageActions?: AIUXMessageActionsSpec | string;
+  /**
    * Show the conversation's title bar (default true). Android and web draw
    * one; turn it off under a host header. iOS draws none.
    */
   showHeader?: boolean;
+  /**
+   * How far the host's own chrome covers the top of this view, in points from
+   * the view's edge: messages scroll under it and can be scrolled clear below
+   * it. iOS and web. A number takes that edge over from the system safe area,
+   * so include a status bar the chrome spans; leave it out to keep the
+   * platform's own behaviour.
+   */
+  topInset?: number;
+  /**
+   * The same for the bottom edge, for example under a floating composer.
+   * Include a home indicator the chrome spans; the keyboard is not counted.
+   */
+  bottomInset?: number;
   /**
    * Semantic `AIUXAction`s emitted by the native surface. The library never
    * executes them — it routes them to the host application (plan §10).
@@ -122,7 +141,10 @@ export function AIConversation(props: AIConversationProps) {
     composerPlaceholder,
     defaultDraft,
     composerStyle = "automatic",
+    messageActions,
     showHeader = true,
+    topInset,
+    bottomInset,
     onAction,
     onError,
     onSnapshot,
@@ -180,6 +202,16 @@ export function AIConversation(props: AIConversationProps) {
     [composerToolbar],
   );
 
+  const messageActionsJson = useMemo(
+    () =>
+      messageActions === undefined
+        ? undefined
+        : typeof messageActions === "string"
+          ? messageActions
+          : JSON.stringify(messageActions),
+    [messageActions],
+  );
+
   const NativeView = getNativeView();
   if (!NativeView) return <RNView style={style}>{fallback}</RNView>;
 
@@ -193,7 +225,10 @@ export function AIConversation(props: AIConversationProps) {
       composerPlaceholder={composerPlaceholder}
       defaultDraft={defaultDraft}
       composerStyle={composerStyle}
+      messageActions={messageActionsJson}
       showHeader={showHeader}
+      topInset={topInset}
+      bottomInset={bottomInset}
       style={style}
       onAction={(event: NativeSyntheticEvent<NativeActionEvent>) =>
         onAction?.(parseAction(event))

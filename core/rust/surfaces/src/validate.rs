@@ -75,13 +75,13 @@ fn allowed_keys(kind: &str) -> Option<&'static [&'static str]> {
         "markdown" => &["markdown"],
         "code" => &["code", "language"],
         "icon" => &["name", "size"],
-        "image" => &["src", "alt"],
+        "image" => &["src", "alt", "size"],
         "badge" => &["text", "tone", "icon"],
         "divider" => &[],
         "spacer" => &["size"],
         "keyValue" => &["items"],
-        "list" => &["children", "ordered"],
-        "listItem" => &["title", "subtitle", "icon", "action", "children"],
+        "list" => &["children", "ordered", "plain"],
+        "listItem" => &["title", "subtitle", "icon", "avatar", "action", "children"],
         "table" => &["headers", "columns", "rows", "caption"],
         "button" => &["label", "action", "variant", "disabled"],
         "menu" => &["label", "items"],
@@ -505,7 +505,12 @@ fn validate_node(
                 }
             }
         }
-        SurfaceNode::ListItem { title, action, .. } => {
+        SurfaceNode::ListItem {
+            title,
+            avatar,
+            action,
+            ..
+        } => {
             if !ctx.parent_is_list {
                 return Err(SurfaceError::new(
                     "listItem may only appear as a direct child of list",
@@ -513,6 +518,9 @@ fn validate_node(
             }
             if title.is_empty() {
                 return Err(SurfaceError::new("listItem title must be non-empty"));
+            }
+            if avatar.as_deref() == Some("") {
+                return Err(SurfaceError::new("listItem avatar must be non-empty"));
             }
             if let Some(action) = action {
                 validate_action(action, depth, payload)?;
@@ -673,6 +681,55 @@ mod tests {
                {"type":"actions","children":[{"type":"text","text":"x"}]}]}}"#,
         );
         assert!(validate(&tree).is_err());
+    }
+
+    #[test]
+    fn image_size_accepted_and_preserved() {
+        let root = serde_json::json!({"type": "surface", "children": [
+            {"type": "image", "src": "data:image/png;base64,AAAA", "alt": "",
+             "size": "md", "radius": "full"},
+            {"type": "actions", "alignment": "start", "children": [
+                {"type": "button", "label": "Go", "action": {"id": "go"}}
+            ]}
+        ]});
+        validate_raw(&root).unwrap();
+        let tree = parse(&serde_json::json!({"id": "s1", "root": root}).to_string());
+        validate(&tree).unwrap();
+        let wire = serde_json::to_value(&tree.root).unwrap();
+        assert_eq!(wire["children"][0]["size"], "md");
+        assert_eq!(wire["children"][0]["radius"], "full");
+        assert_eq!(wire["children"][1]["alignment"], "start");
+    }
+
+    #[test]
+    fn plain_list_and_avatar_row_accepted_and_preserved() {
+        let root = serde_json::json!({"type": "surface", "children": [
+            {"type": "list", "plain": true, "children": [
+                {"type": "listItem", "title": "Dev, 29", "subtitle": "Closest",
+                 "avatar": "data:image/png;base64,AAAA",
+                 "action": {"id": "open"}}
+            ]}
+        ]});
+        validate_raw(&root).unwrap();
+        let tree = parse(&serde_json::json!({"id": "s1", "root": root}).to_string());
+        validate(&tree).unwrap();
+        let wire = serde_json::to_value(&tree.root).unwrap();
+        assert_eq!(wire["children"][0]["plain"], true);
+        assert_eq!(wire["children"][0]["children"][0]["avatar"], "data:image/png;base64,AAAA");
+    }
+
+    #[test]
+    fn empty_avatar_rejected() {
+        let tree = parse(
+            r#"{"id":"s1","root":{"type":"list","children":[{"type":"listItem","title":"A","avatar":""}]}}"#,
+        );
+        assert!(validate(&tree).is_err());
+    }
+
+    #[test]
+    fn image_unknown_size_rejected() {
+        let json = r#"{"type":"image","src":"https://x/a.png","size":"huge"}"#;
+        assert!(serde_json::from_str::<crate::node::SurfaceNode>(json).is_err());
     }
 
     #[test]

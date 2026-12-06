@@ -21,7 +21,7 @@
       "type": "object"
     },
     "Alignment": {
-      "description": "Cross-axis alignment within a container.",
+      "description": "Cross-axis alignment within a container. An `actions` node that sets one is drawn as a compact inline row aligned that way.",
       "enum": [
         "start",
         "center",
@@ -193,7 +193,7 @@
       "type": "string"
     },
     "IconSize": {
-      "description": "Icon size (semantic, resolved by renderer theme).",
+      "description": "Semantic size of an icon (resolved by renderer theme) or of a fixed square image.",
       "enum": [
         "sm",
         "md",
@@ -1240,6 +1240,17 @@
               ],
               "description": "Corner radius."
             },
+            "size": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/IconSize"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Draws the image as a fixed square, cropped to fill: `sm` 32, `md` 44, `lg` 64 points. Without it the image keeps its own shape."
+            },
             "src": {
               "description": "Image URI (host-mediated resolution).",
               "type": "string"
@@ -1637,6 +1648,10 @@
                 }
               ],
               "description": "Inner padding."
+            },
+            "plain": {
+              "description": "Draws the rows without a bullet or number when true.",
+              "type": "boolean"
             },
             "radius": {
               "anyOf": [
@@ -2927,6 +2942,13 @@
                 }
               ],
               "description": "Cross-axis alignment."
+            },
+            "avatar": {
+              "description": "Optional leading picture, drawn as a circle in place of `icon`. Same URI rules as `image`; an inline `data:image/…` URI needs no fetch, so a host can send a picture that sits behind a sign-in.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "children": {
               "description": "Nested content rendered under the row.",

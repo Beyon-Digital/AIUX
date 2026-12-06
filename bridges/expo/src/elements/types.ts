@@ -2,7 +2,7 @@ import type { ElementEvent } from "@beyond-digital/aiux-protocol-types/elements"
 import type { FunctionComponent } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 
-import type { AIUXThemeInput } from "../types.js";
+import type { AIUXComposerStyle, AIUXThemeInput } from "../types.js";
 
 /**
  * `"intrinsic"`: the element owns its height and follows its content.
@@ -27,6 +27,13 @@ export interface AIElementProps<T> {
    * `key` per conversation so scroll position and draft do not carry over.
    */
   sizing?: AIElementSizing | undefined;
+  /**
+   * How a prompt input is drawn (iOS). `"glass"` uses Liquid Glass with round
+   * controls where the system has it.
+   */
+  composerStyle?: AIUXComposerStyle | undefined;
+  /** What a prompt input's leading button is for (iOS, default `"files"`). */
+  attachKind?: "files" | "options" | undefined;
 }
 
 export type AIElementComponent<T> = FunctionComponent<AIElementProps<T>>;

@@ -23,6 +23,16 @@ class SurfaceNodeTest {
             ?: error("failed to parse node: $src")
 
     @Test
+    fun parsesPlainListAndRowPicture() {
+        val list = node("""{"type":"list","plain":true,"children":[{"type":"listItem","title":"Dev","avatar":"data:image/png;base64,AAAA"}]}""")
+        assertIs<AISurfaceNode.ListNode>(list)
+        assertTrue(list.plain)
+        val row = assertIs<AISurfaceNode.ListItem>(list.children.single())
+        assertEquals("data:image/png;base64,AAAA", row.avatar)
+        assertEquals(false, assertIs<AISurfaceNode.ListNode>(node("""{"type":"list","children":[]}""")).plain)
+    }
+
+    @Test
     fun parsesFullPrimitiveSet() {
         val cases = mapOf(
             """{"type":"surface","children":[]}""" to AISurfaceNode.Surface::class,

@@ -9,6 +9,22 @@ final class AIUXSurfaceNodeTests: XCTestCase {
 
     private let decoder = JSONDecoder()
 
+    /// A plain list and a row with a picture keep both on the wire.
+    func testPlainListAndAvatarRowRoundTrip() throws {
+        let json = #"{"type":"list","plain":true,"children":[{"type":"listItem","title":"Dev","avatar":"data:image/png;base64,AAAA","action":{"id":"open"}}]}"#
+        let node = try decoder.decode(AIUXSurfaceNode.self, from: Data(json.utf8))
+        guard case .list(let children, _, let plain, _) = node, plain,
+              case .listItem(_, _, _, let avatar, _, _, _) = children[0] else {
+            return XCTFail("expected a plain list holding a row with an avatar")
+        }
+        XCTAssertEqual(avatar, "data:image/png;base64,AAAA")
+        let again = try JSONSerialization.jsonObject(with: JSONEncoder().encode(node)) as? [String: Any]
+        XCTAssertEqual(again?["plain"] as? Bool, true)
+        let ordinary = try decoder.decode(AIUXSurfaceNode.self, from: Data(#"{"type":"list","children":[]}"#.utf8))
+        guard case .list(_, _, let ordinaryPlain, _) = ordinary else { return XCTFail("expected a list") }
+        XCTAssertFalse(ordinaryPlain)
+    }
+
     /// Every primitive's discriminant, in schema order.
     func testAllPrimitivesDecodeAndResolve() throws {
         let cases: [(json: String, kind: String)] = [

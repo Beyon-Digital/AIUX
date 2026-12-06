@@ -246,6 +246,7 @@ sealed class AiuxSurfaceNode {
         return AiuxList(
             children: _children(json),
             ordered: _bool(json, 'ordered'),
+            plain: _bool(json, 'plain'),
             layout: layout);
       case 'table':
         return AiuxTable(
@@ -462,10 +463,18 @@ class AiuxKeyValue extends AiuxSurfaceNode {
 
 /// Ordered or unordered list of nodes.
 class AiuxList extends AiuxSurfaceNode {
-  const AiuxList({required this.children, required this.ordered, super.layout});
+  const AiuxList({
+    required this.children,
+    required this.ordered,
+    this.plain = false,
+    super.layout,
+  });
   @override
   final List<AiuxSurfaceNode> children;
   final bool ordered;
+
+  /// Draws the rows without a bullet or number.
+  final bool plain;
   @override
   String get kind => 'list';
 }

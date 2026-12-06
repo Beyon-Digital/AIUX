@@ -12,9 +12,24 @@ struct AIUXElementProps {
     var propsJson = "{}"
     var themeJson: String?
     var fill = false
+    /// "glass" or "solid" for a prompt input; anything else is automatic.
+    var composerStyle: String?
+    var attachKind: String?
 
     /// Chat scrolls its own content, so it never sizes to it.
     var fillsHost: Bool { fill || element == "chat" }
+
+    var resolvedComposerStyle: AIEComposerStyle {
+        switch composerStyle {
+        case "glass": .glass
+        case "solid": .solid
+        default: .automatic
+        }
+    }
+
+    var resolvedAttachKind: AIEPromptInputAttachKind {
+        attachKind.flatMap(AIEPromptInputAttachKind.init(rawValue:)) ?? .files
+    }
 }
 
 final class AIUXElementModel: ObservableObject {
@@ -29,6 +44,8 @@ struct AIUXElementRootView: View {
 
     var body: some View {
         sized
+            .aieComposerStyle(model.props.resolvedComposerStyle)
+            .aiePromptInputAttachKind(model.props.resolvedAttachKind)
             .aieTheme(model.theme.values)
             .transformEnvironment(\.colorScheme) { scheme in
                 scheme = model.theme.forcedScheme ?? scheme
