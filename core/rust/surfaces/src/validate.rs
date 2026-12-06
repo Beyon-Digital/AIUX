@@ -715,7 +715,10 @@ mod tests {
         validate(&tree).unwrap();
         let wire = serde_json::to_value(&tree.root).unwrap();
         assert_eq!(wire["children"][0]["plain"], true);
-        assert_eq!(wire["children"][0]["children"][0]["avatar"], "data:image/png;base64,AAAA");
+        assert_eq!(
+            wire["children"][0]["children"][0]["avatar"],
+            "data:image/png;base64,AAAA"
+        );
     }
 
     #[test]

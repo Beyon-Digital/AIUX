@@ -268,6 +268,34 @@ public struct AIEPromptInputState: Equatable, Sendable {
 }
 ```
 
+### `AIEPromptInputAttachKind`
+
+What the composer's leading button is for. Either way it emits
+`aiux.composer.attach`.
+
+```swift
+public enum AIEPromptInputAttachKind: String, Sendable {
+    case files, options
+}
+```
+
+### `EnvironmentValues (extension)`
+
+```swift
+public extension EnvironmentValues {
+    var aiePromptInputAttachKind: AIEPromptInputAttachKind { get set }
+}
+```
+
+### `View (extension)`
+
+```swift
+public extension View {
+    /** Draws the leading button of composers in this view as files or options. */
+    func aiePromptInputAttachKind(_ kind: AIEPromptInputAttachKind) -> some View
+}
+```
+
 ### `AIEPromptInput`
 
 The composer: attachments above a growing text area, then `actions` and the
@@ -308,7 +336,7 @@ public struct AIEPromptInputAttachments: View {
 
 ### `AIEPromptInputAttachButton`
 
-The plus button that asks for files.
+The leading button: a plus that asks for files, or an options button.
 
 ```swift
 public struct AIEPromptInputAttachButton: View {
@@ -646,5 +674,9 @@ function AIPromptInput(props: {
   theme?: AIUXThemeInput | string | undefined;
   /** Defaults to `"intrinsic"`, except `AIChat`, which defaults to `"fill"`. Native chat always fills: it scrolls its own content. Give `AIChat` a `key` per conversation so scroll position and draft do not carry over. */
   sizing?: AIElementSizing | undefined; // default "intrinsic"
+  /** How a prompt input is drawn (iOS). `"glass"` uses Liquid Glass with round controls where the system has it. */
+  composerStyle?: AIUXComposerStyle | undefined;
+  /** What a prompt input's leading button is for (iOS, default `"files"`). */
+  attachKind?: "files" | "options" | undefined;
 })
 ```
